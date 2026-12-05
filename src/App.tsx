@@ -9,6 +9,7 @@ import { ComplianceSecurityViews } from './components/ComplianceSecurityViews';
 import { AdminCenterView } from './components/AdminCenterView';
 import { TeamGrowthViews } from './components/TeamGrowthViews';
 import { QuickSearchModal } from './components/QuickSearchModal';
+import { TransparentLogo } from './components/TransparentLogo';
 import { AddModalType, AddRecordModal } from './components/AddRecordModal';
 import {
   initialAgreements,
@@ -329,7 +330,19 @@ export function App() {
           adminEmail={adminEmail}
         />
 
-        <main className="mx-auto w-full max-w-[1450px] flex-1 px-4 pt-6 pb-12 sm:px-7">
+        {/* Centered theme-matched logo watermark behind main workspace */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0 flex items-center justify-center pt-[66px] select-none lg:ps-[210px]"
+        >
+          <TransparentLogo
+            src="./kh-logo.jpg"
+            alt=""
+            className="workspace-watermark w-[min(420px,55vw)] h-auto object-contain"
+          />
+        </div>
+
+        <main className="relative z-10 mx-auto w-full max-w-[1450px] flex-1 px-4 pt-6 pb-12 sm:px-7">
           {activePage === 'dashboard' && (
             <DashboardView
               lang={lang}

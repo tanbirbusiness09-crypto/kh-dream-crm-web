@@ -4,8 +4,8 @@
 :root {
   --bg-page: #f4f6fb;
   --bg-header: rgba(255, 255, 255, 0.9);
-  --bg-card: #ffffff;
-  --bg-card-subtle: #f8faff;
+  --bg-card: rgba(255, 255, 255, 0.9);
+  --bg-card-subtle: rgba(248, 250, 255, 0.86);
   --border-warm: #e2e8f0;
   --text-primary: #0f172a;
   --text-muted: #64748b;
@@ -23,8 +23,8 @@
 .dark {
   --bg-page: #0b1020;
   --bg-header: rgba(15, 23, 42, 0.9);
-  --bg-card: #131b31;
-  --bg-card-subtle: #192340;
+  --bg-card: rgba(19, 27, 49, 0.88);
+  --bg-card-subtle: rgba(25, 35, 64, 0.82);
   --border-warm: #273454;
   --text-primary: #f1f5f9;
   --text-muted: #94a3b8;
@@ -160,10 +160,23 @@ body {
 .crm-card {
   position: relative;
   background-color: var(--bg-card);
+  backdrop-filter: blur(2px);
   border: 1px solid var(--border-warm);
   box-shadow: var(--shadow-card);
   overflow: hidden;
   transition: transform var(--motion-micro) var(--motion-ease-out), box-shadow var(--motion-micro) var(--motion-ease-out), border-color var(--motion-micro) ease;
+}
+
+/* Theme-matched centered workspace logo watermark */
+.workspace-watermark {
+  opacity: 0.07;
+  filter: saturate(1.05);
+  transition: opacity var(--motion-micro) ease, filter var(--motion-micro) ease;
+}
+
+.dark .workspace-watermark {
+  opacity: 0.08;
+  filter: brightness(1.35) saturate(1.1);
 }
 
 .crm-card::before {
