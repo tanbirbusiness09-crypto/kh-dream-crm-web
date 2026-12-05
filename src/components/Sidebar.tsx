@@ -253,7 +253,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }}
               title={t.dashboard}
               aria-label={t.dashboard}
-              className="flex items-center justify-center rounded-full px-4 py-2 outline-none transition-all duration-200 hover:scale-105 focus-visible:ring-2 focus-visible:ring-[#dc1e2a]/60 dark:bg-white dark:shadow-[0_10px_24px_-8px_rgba(0,0,0,0.65)]"
+              className="flex items-center justify-center rounded-xl px-2 py-1 outline-none transition-all duration-200 hover:scale-105 focus-visible:ring-2 focus-visible:ring-[#dc1e2a]/60"
             >
               <TransparentLogo
                 src="./kh-logo.jpg"
