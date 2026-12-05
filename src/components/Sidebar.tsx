@@ -1,0 +1,294 @@
+import React from 'react';
+import {
+  Briefcase,
+  CheckSquare,
+  ClipboardList,
+  FilePlus2,
+  FileSignature,
+  FileSpreadsheet,
+  ListOrdered,
+  Settings2,
+  UserPlus,
+  Users,
+  X,
+} from 'lucide-react';
+import { Language, PageId } from '../types/crm';
+import { translations } from '../data/translations';
+import { TransparentLogo } from './TransparentLogo';
+
+interface SidebarProps {
+  activePage: PageId;
+  onNavigate: (page: PageId) => void;
+  onNewInvoice: () => void;
+  clientCount: number;
+  overdueCount: number;
+  lang: Language;
+  mobileOpen: boolean;
+  onCloseMobile: () => void;
+}
+
+type Tone = [light: string, base: string, dark: string];
+
+interface NavItem {
+  key: string;
+  label: string;
+  icon: React.ReactNode;
+  tone: Tone;
+  noFill?: boolean;
+  page?: PageId;
+  action?: () => void;
+  badge?: number;
+  activeOn: PageId[];
+}
+
+/** Curated jewel-tone 3D palette harmonizing with KH Dream's Navy & Crimson brand: [highlight, body, shadow]. */
+const TONES: Record<string, Tone> = {
+  dashboard: ['#ff5c6a', '#dc1e2a', '#8c0d17'],
+  client: ['#5ca4ff', '#1d4ed8', '#112c85'],
+  clientTask: ['#38e2d1', '#0d9488', '#085650'],
+  agreement: ['#a78bfa', '#6d28d9', '#3f1387'],
+  quotation: ['#fbbf24', '#d97706', '#8a4303'],
+  invoice: ['#fb7185', '#e11d48', '#8c0d2c'],
+  invoiceList: ['#38bdf8', '#0284c7', '#074e7a'],
+  manageService: ['#818cf8', '#4338ca', '#261e7a'],
+  saudi: ['#34d399', '#059669', '#05543b'],
+  khedma: ['#60a5fa', '#1e3a8a', '#101f54'],
+  employeeTask: ['#22d3ee', '#0891b2', '#065369'],
+  marketing: ['#f472b6', '#db2777', '#871147'],
+  consulting: ['#c084fc', '#9333ea', '#561594'],
+  development: ['#f59e0b', '#b45309', '#6e2e03'],
+};
+
+export const Sidebar: React.FC<SidebarProps> = ({
+  activePage,
+  onNavigate,
+  onNewInvoice,
+  clientCount,
+  overdueCount,
+  lang,
+  mobileOpen,
+  onCloseMobile,
+}) => {
+  const t = translations[lang];
+  const iconSize = 20;
+  const strokeWidth = 2.2;
+
+  const groups: { title: string; items: NavItem[] }[] = [
+    {
+      title: t.groupClientOps,
+      items: [
+        {
+          key: 'client',
+          label: t.navClient,
+          icon: <Users size={iconSize} strokeWidth={strokeWidth} />,
+          tone: TONES.client,
+          page: 'client-list',
+          badge: clientCount,
+          activeOn: ['client-list', 'client-dossier'],
+        },
+        {
+          key: 'client-task',
+          label: t.navClientTask,
+          icon: <CheckSquare size={iconSize} strokeWidth={strokeWidth} />,
+          tone: TONES.clientTask,
+          page: 'client-tasks',
+          activeOn: ['client-tasks'],
+        },
+        {
+          key: 'agreement',
+          label: t.navAgreement,
+          icon: <FileSignature size={iconSize} strokeWidth={strokeWidth} />,
+          tone: TONES.agreement,
+          page: 'agreements',
+          activeOn: ['agreements'],
+        },
+        {
+          key: 'quotation',
+          label: t.navQuotation,
+          icon: <FileSpreadsheet size={iconSize} strokeWidth={strokeWidth} />,
+          tone: TONES.quotation,
+          page: 'quotations',
+          activeOn: ['quotations'],
+        },
+      ],
+    },
+    {
+      title: t.groupBilling,
+      items: [
+        {
+          key: 'invoice',
+          label: t.navInvoice,
+          icon: <FilePlus2 size={iconSize} strokeWidth={strokeWidth} />,
+          tone: TONES.invoice,
+          action: onNewInvoice,
+          activeOn: [],
+        },
+        {
+          key: 'invoice-list',
+          label: t.navInvoiceList,
+          icon: <ListOrdered size={iconSize} strokeWidth={strokeWidth} />,
+          tone: TONES.invoiceList,
+          noFill: true,
+          page: 'invoices',
+          badge: overdueCount,
+          activeOn: ['invoices'],
+        },
+        {
+          key: 'manage-service',
+          label: t.navManageService,
+          icon: <Settings2 size={iconSize} strokeWidth={strokeWidth} />,
+          tone: TONES.manageService,
+          page: 'manage-services',
+          activeOn: ['manage-services'],
+        },
+      ],
+    },
+    {
+      title: t.groupCompliance,
+      items: [
+        {
+          key: 'saudi',
+          label: t.navSaudiAdd,
+          icon: <UserPlus size={iconSize} strokeWidth={strokeWidth} />,
+          tone: TONES.saudi,
+          page: 'saudization',
+          activeOn: ['saudization'],
+        },
+        {
+          key: 'khedma',
+          label: t.navKhedma,
+          icon: <Briefcase size={iconSize} strokeWidth={strokeWidth} />,
+          tone: TONES.khedma,
+          page: 'khedma',
+          activeOn: ['khedma'],
+        },
+      ],
+    },
+    {
+      title: t.groupTeam,
+      items: [
+        {
+          key: 'employee-task',
+          label: t.navEmployeeTask,
+          icon: <ClipboardList size={iconSize} strokeWidth={strokeWidth} />,
+          tone: TONES.employeeTask,
+          page: 'employee-tasks',
+          activeOn: ['employee-tasks'],
+        },
+      ],
+    },
+  ];
+
+  const renderButton = (item: NavItem) => {
+    const isActive = item.activeOn.includes(activePage);
+    const iconEl = item.icon as React.ReactElement<Record<string, unknown>>;
+    return (
+      <button
+        key={item.key}
+        aria-label={item.label}
+        aria-current={isActive ? 'page' : undefined}
+        onClick={() => {
+          if (item.action) item.action();
+          if (item.page) onNavigate(item.page);
+          onCloseMobile();
+        }}
+        className={`nav-item-btn group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-[#dc1e2a]/50 ${
+          isActive ? 'nav-item-active' : ''
+        }`}
+      >
+        <span className="nav-icon-box">
+          {React.cloneElement(iconEl, {
+            size: 19,
+            strokeWidth: 2,
+            stroke: 'currentColor',
+            fill: 'none',
+          })}
+        </span>
+        <span
+          className={`min-w-0 flex-1 truncate text-[13.5px] font-semibold ${
+            isActive
+              ? 'text-white'
+              : 'text-[#1b2566] group-hover:text-[#0f172a] dark:text-slate-200 dark:group-hover:text-white'
+          }`}
+        >
+          {item.label}
+        </span>
+        {item.badge !== undefined && item.badge > 0 && (
+          <span
+            className={`z-10 flex h-[20px] min-w-[20px] shrink-0 items-center justify-center rounded-full px-1.5 text-[10.5px] font-bold shadow-xs ${
+              isActive
+                ? 'bg-white text-[#1b2566]'
+                : item.key === 'invoice-list'
+                ? 'bg-[#dc1e2a] text-white'
+                : 'bg-[#1b2566] text-white dark:bg-white/20 dark:text-white'
+            }`}
+          >
+            {item.badge}
+          </span>
+        )}
+      </button>
+    );
+  };
+
+  return (
+    <>
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs lg:hidden"
+          onClick={onCloseMobile}
+        />
+      )}
+
+      <aside
+        className={`sidebar-surface fixed inset-y-0 start-0 z-50 flex w-[210px] flex-col items-stretch transition-transform duration-200 max-lg:shadow-2xl lg:sticky lg:top-0 lg:h-screen lg:w-[210px] lg:translate-x-0 rtl:lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full rtl:translate-x-full'
+          }`}
+      >
+        {/* Logo Header: left-aligned, seamless in light mode, clean rounded white shape behind logo in dark mode */}
+        <div className="relative shrink-0 px-3 pt-5 pb-3">
+          <div className="flex w-full items-center justify-between">
+            <button
+              onClick={() => {
+                onNavigate('dashboard');
+                onCloseMobile();
+              }}
+              title={t.dashboard}
+              aria-label={t.dashboard}
+              className="flex items-center justify-center rounded-full px-4 py-2 outline-none transition-all duration-200 hover:scale-105 focus-visible:ring-2 focus-visible:ring-[#dc1e2a]/60 dark:bg-white dark:shadow-[0_10px_24px_-8px_rgba(0,0,0,0.65)]"
+            >
+              <TransparentLogo
+                src="./kh-logo.jpg"
+                alt="KH Dream"
+                className="h-11 w-auto shrink-0"
+              />
+            </button>
+            <button
+              onClick={onCloseMobile}
+              className="rounded-lg p-1 text-[color:var(--text-muted)] hover:bg-black/5 dark:hover:bg-white/10 lg:hidden"
+              aria-label="Close navigation"
+            >
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex min-h-0 flex-1 flex-col items-stretch overflow-y-auto overflow-x-hidden px-3 pt-2 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <nav className="flex w-full flex-col items-stretch" aria-label="Main navigation">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              {groups.map((group, index) => (
+                <div key={group.title} className={`flex flex-col gap-1.5 ${index > 0 ? 'mt-2.5' : ''}`}>
+                  {group.items.map(renderButton)}
+                </div>
+              ))}
+            </div>
+          </nav>
+        </div>
+
+        {/* Footer status */}
+        <div className="flex items-center justify-center gap-2 py-3.5">
+          <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
+          <span className="text-[12px] font-semibold text-[color:var(--text-primary)]">{t.riyadhOffice}</span>
+        </div>
+      </aside>
+    </>
+  );
+};

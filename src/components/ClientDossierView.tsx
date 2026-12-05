@@ -1,0 +1,829 @@
+import React, { useState } from 'react';
+import {
+  Building2,
+  Check,
+  Copy,
+  Edit3,
+  Eye,
+  EyeOff,
+  FileText,
+  FolderOpen,
+  Globe,
+  Link2,
+  Plus,
+  Receipt,
+  Save,
+  ShieldCheck,
+  Trash2,
+  Upload,
+  Users,
+} from 'lucide-react';
+import {
+  Client,
+  ClientDocument,
+  ClientFile,
+  ClientMember,
+  ClientPortalCred,
+  ClientTask,
+  Invoice,
+  SaudiEmployee,
+} from '../types/crm';
+
+interface ClientDossierViewProps {
+  clients: Client[];
+  selectedClientId: string;
+  onSelectClient: (id: string) => void;
+  invoices: Invoice[];
+  tasks: ClientTask[];
+  saudiEmployees: SaudiEmployee[];
+  onUpdateClient: (client: Client) => void;
+}
+
+type DossierTab =
+  | 'profile'
+  | 'files'
+  | 'portals'
+  | 'invoices'
+  | 'tasks'
+  | 'saudization'
+  | 'documents'
+  | 'members';
+
+export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
+  clients,
+  selectedClientId,
+  onSelectClient,
+  invoices,
+  tasks,
+  saudiEmployees,
+  onUpdateClient,
+}) => {
+  const [activeTab, setActiveTab] = useState<DossierTab>('profile');
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  // Edit profile state
+  const [editingContact, setEditingContact] = useState(false);
+  const [editingCompany, setEditingCompany] = useState(false);
+
+  // Portals state
+  const [newPlatform, setNewPlatform] = useState<ClientPortalCred['platform']>('Absher');
+  const [newPortalUser, setNewPortalUser] = useState('');
+  const [newPortalPass, setNewPortalPass] = useState('');
+  const [newPortalExp, setNewPortalExp] = useState('');
+  const [visiblePasswords, setVisiblePasswords] = useState<Record<string, boolean>>({});
+
+  // Document & Expiry state
+  const [docTitle, setDocTitle] = useState('');
+  const [docCategory, setDocCategory] = useState('CR Certificate');
+  const [docExpiry, setDocExpiry] = useState('2027-01-15');
+
+  // File upload state
+  const [fileCategory, setFileCategory] = useState('Commercial');
+
+  // Member state
+  const [memberName, setMemberName] = useState('');
+  const [memberRole, setMemberRole] = useState('Partner');
+  const [memberId, setMemberId] = useState('');
+  const [memberShare, setMemberShare] = useState('50');
+
+  const client = clients.find((c) => c.id === selectedClientId) ?? clients[0];
+
+  if (!client) {
+    return (
+      <div className="crm-card rounded-2xl p-8 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
+        No clients available. Add a client first.
+      </div>
+    );
+  }
+
+  const clientInvoices = invoices.filter((i) => i.clientId === client.id || i.clientName === client.companyName);
+  const clientTasks = tasks.filter((t) => t.clientId === client.id || t.clientName === client.companyName);
+  const clientSaudi = saudiEmployees.filter((s) => s.clientName === client.companyName);
+  const dueBalance = clientInvoices.reduce((sum, i) => sum + Math.max(0, i.total - i.paid), 0);
+  const clientFiles = client.files ?? [];
+
+  const copyText = (key: string, value: string) => {
+    navigator.clipboard?.writeText(value);
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey(null), 1600);
+  };
+
+  const patchClient = (patch: Partial<Client>) => {
+    onUpdateClient({ ...client, ...patch });
+  };
+
+  const handleAddPortal = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newPortalUser.trim()) return;
+    const item: ClientPortalCred = {
+      id: `p-${Date.now()}`,
+      platform: newPlatform,
+      username: newPortalUser.trim(),
+      password: newPortalPass.trim() || '••••••••',
+      expiry: newPortalExp || undefined,
+    };
+    patchClient({ portals: [...client.portals, item] });
+    setNewPortalUser('');
+    setNewPortalPass('');
+    setNewPortalExp('');
+  };
+
+  const handleAddDocument = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!docTitle.trim()) return;
+    const today = new Date('2026-12-05');
+    const exp = new Date(docExpiry);
+    const daysLeft = Math.ceil((exp.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+    const status: ClientDocument['status'] =
+      daysLeft < 0 ? 'Expired' : daysLeft <= 60 ? 'Expiring Soon' : 'Valid';
+    const doc: ClientDocument = {
+      id: `doc-${Date.now()}`,
+      title: docTitle.trim(),
+      category: docCategory,
+      expiryDate: docExpiry,
+      daysLeft,
+      status,
+    };
+    patchClient({ documents: [doc, ...client.documents] });
+    setDocTitle('');
+  };
+
+  const handleUploadFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const newFile: ClientFile = {
+      id: `file-${Date.now()}`,
+      name: f.name,
+      category: fileCategory,
+      size: `${Math.max(1, Math.round(f.size / 1024))} KB`,
+      uploadedAt: '5 Dec 2026',
+    };
+    patchClient({ files: [newFile, ...clientFiles] });
+    e.target.value = '';
+  };
+
+  const handleAddMember = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!memberName.trim()) return;
+    const m: ClientMember = {
+      id: `m-${Date.now()}`,
+      name: memberName.trim(),
+      role: memberRole.trim() || 'Partner',
+      idNumber: memberId.trim() || '1090000000',
+      sharePercent: Math.min(100, Math.max(0, Number(memberShare) || 0)),
+    };
+    patchClient({ members: [...client.members, m] });
+    setMemberName('');
+    setMemberId('');
+  };
+
+  const tabs: { id: DossierTab; label: string; count?: number }[] = [
+    { id: 'profile', label: 'Company Profile' },
+    { id: 'files', label: 'Company Files', count: clientFiles.length },
+    { id: 'portals', label: 'Government Portals', count: client.portals.length },
+    { id: 'invoices', label: 'Invoices', count: clientInvoices.length },
+    { id: 'tasks', label: 'Tasks', count: clientTasks.length },
+    { id: 'saudization', label: 'Saudization', count: clientSaudi.length },
+    { id: 'documents', label: 'Documents & Expiry', count: client.documents.length },
+    { id: 'members', label: 'Members', count: client.members.length },
+  ];
+
+  const inputStyle = {
+    borderColor: 'var(--border-warm)',
+    backgroundColor: 'var(--bg-card)',
+    color: 'var(--text-primary)',
+  };
+
+  return (
+    <div className="page-enter space-y-5">
+      {/* Top Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-[24px] font-bold">Client Dossier</h1>
+          <p className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
+            Unified corporate profile, government portal vault, billing & compliance
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <select
+            value={client.id}
+            onChange={(e) => {
+              onSelectClient(e.target.value);
+              setEditingContact(false);
+              setEditingCompany(false);
+            }}
+            className="rounded-xl border px-3.5 py-2 text-[13px] font-semibold outline-none"
+            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-warm)' }}
+          >
+            {clients.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.clientCode} · {c.companyName}
+              </option>
+            ))}
+          </select>
+
+          <button
+            onClick={() => copyText('portal-link', `${window.location.origin}/portal/${client.clientCode}`)}
+            className="inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-[13px] font-semibold transition-colors hover:border-[#1b2566]"
+            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-warm)' }}
+          >
+            {copiedKey === 'portal-link' ? <Check size={15} className="text-emerald-500" /> : <Link2 size={15} className="text-[#dc1e2a]" />}
+            <span>{copiedKey === 'portal-link' ? 'Portal Link Copied' : 'Client Portal Link'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Client Summary Header */}
+      <div className="hero-surface brand-pattern rounded-[18px] p-6 text-white">
+        <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-md bg-white/15 px-2.5 py-0.5 font-mono text-xs font-bold">
+                {client.clientCode}
+              </span>
+              <span className="rounded-full bg-[#dc1e2a] px-2.5 py-0.5 text-[11px] font-bold">
+                {client.clientType}
+              </span>
+              <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
+                {client.status}
+              </span>
+            </div>
+            <h2 className="mt-2 text-[22px] font-extrabold">
+              {client.companyName}{' '}
+              <span className="text-base font-normal text-slate-300">· {client.arabicName}</span>
+            </h2>
+            <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-200">
+              <span>CONTACT: <strong>{client.name}</strong></span>
+              <span>MOBILE: <strong>{client.phone}</strong></span>
+              <span>CR: <strong>{client.crNumber}</strong></span>
+              <span>MISA: <strong>{client.misaNumber}</strong></span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {[
+              { label: 'Due Balance', value: `${dueBalance.toLocaleString('en-US', { minimumFractionDigits: 2 })} SAR` },
+              { label: 'Active Tasks', value: clientTasks.length },
+              { label: 'Saudi Staff', value: clientSaudi.length },
+              { label: 'Documents', value: client.documents.length },
+            ].map((stat) => (
+              <div key={stat.label} className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5">
+                <div className="text-[11px] text-slate-300">{stat.label}</div>
+                <div className="mt-0.5 text-sm font-extrabold">{stat.value}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* 8-Tab Navigation */}
+      <div className="flex flex-wrap gap-1.5 border-b pb-2.5" style={{ borderColor: 'var(--border-warm)' }}>
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12.5px] font-semibold transition-colors ${
+              activeTab === tab.id
+                ? 'bg-[#1b2566] text-white shadow-xs'
+                : 'hover:bg-black/5 dark:hover:bg-white/5'
+            }`}
+          >
+            <span>{tab.label}</span>
+            {tab.count !== undefined && (
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                  activeTab === tab.id ? 'bg-white/20 text-white' : 'bg-[#dc1e2a]/12 text-[#dc1e2a]'
+                }`}
+              >
+                {tab.count}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {/* TAB 1: COMPANY PROFILE (Editable) */}
+      {activeTab === 'profile' && (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          {/* Contact Person Card */}
+          <div className="crm-card rounded-2xl p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="flex items-center gap-2 text-[15.5px] font-bold">
+                <Users size={17} className="text-[#dc1e2a]" /> Contact Person
+              </h3>
+              <button
+                onClick={() => setEditingContact((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold hover:border-[#1b2566]"
+                style={{ borderColor: 'var(--border-warm)' }}
+              >
+                {editingContact ? <><Save size={13} className="text-emerald-500" /> Done</> : <><Edit3 size={13} /> Edit</>}
+              </button>
+            </div>
+            <div className="space-y-2.5 text-[13px]">
+              {([
+                { key: 'name', label: 'Full Name' },
+                { key: 'email', label: 'Email' },
+                { key: 'phone', label: 'Mobile' },
+                { key: 'idIqama', label: 'ID / Iqama' },
+                { key: 'dob', label: 'Date of Birth' },
+                { key: 'nationality', label: 'Nationality' },
+                { key: 'address', label: 'Address' },
+              ] as const).map((row) => (
+                <div
+                  key={row.key}
+                  className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2"
+                  style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[11px] font-semibold uppercase" style={{ color: 'var(--text-muted)' }}>
+                      {row.label}
+                    </div>
+                    {editingContact ? (
+                      <input
+                        value={client[row.key]}
+                        onChange={(e) => patchClient({ [row.key]: e.target.value })}
+                        className="mt-1 w-full rounded-lg border px-2 py-1 text-xs outline-none"
+                        style={inputStyle}
+                      />
+                    ) : (
+                      <div className="truncate font-semibold">{client[row.key]}</div>
+                    )}
+                  </div>
+                  {!editingContact && (
+                    <button onClick={() => copyText(row.key, client[row.key])} className="rounded-lg p-1.5 hover:bg-black/5" title="Copy">
+                      {copiedKey === row.key ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Company Details Card */}
+          <div className="crm-card rounded-2xl p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="flex items-center gap-2 text-[15.5px] font-bold">
+                <Building2 size={17} className="text-[#1b2566] dark:text-blue-300" /> Company Details
+              </h3>
+              <button
+                onClick={() => setEditingCompany((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold hover:border-[#1b2566]"
+                style={{ borderColor: 'var(--border-warm)' }}
+              >
+                {editingCompany ? <><Save size={13} className="text-emerald-500" /> Done</> : <><Edit3 size={13} /> Edit</>}
+              </button>
+            </div>
+            <div className="space-y-2.5 text-[13px]">
+              {([
+                { key: 'companyName', label: 'English Name' },
+                { key: 'arabicName', label: 'Arabic Name' },
+                { key: 'clientCode', label: 'Client ID' },
+                { key: 'crNumber', label: 'CR Number' },
+                { key: 'misaNumber', label: 'MISA Licence Number' },
+                { key: 'licenceType', label: 'Licence Type' },
+                { key: 'commercialActivity', label: 'Main Activity' },
+                { key: 'shortAddress', label: 'Short Address' },
+              ] as const).map((row) => (
+                <div
+                  key={row.key}
+                  className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2"
+                  style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[11px] font-semibold uppercase" style={{ color: 'var(--text-muted)' }}>
+                      {row.label}
+                    </div>
+                    {editingCompany ? (
+                      <input
+                        value={client[row.key]}
+                        onChange={(e) => patchClient({ [row.key]: e.target.value })}
+                        className="mt-1 w-full rounded-lg border px-2 py-1 text-xs outline-none"
+                        style={inputStyle}
+                      />
+                    ) : (
+                      <div className="truncate font-semibold">{client[row.key]}</div>
+                    )}
+                  </div>
+                  {!editingCompany && (
+                    <button onClick={() => copyText(`comp-${row.key}`, client[row.key])} className="rounded-lg p-1.5 hover:bg-black/5" title="Copy">
+                      {copiedKey === `comp-${row.key}` ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: COMPANY FILES */}
+      {activeTab === 'files' && (
+        <div className="crm-card space-y-4 rounded-2xl p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="flex items-center gap-2 text-[15.5px] font-bold">
+              <FolderOpen size={17} className="text-[#1b2566] dark:text-blue-300" /> Company Files Vault
+            </h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={fileCategory}
+                onChange={(e) => setFileCategory(e.target.value)}
+                className="rounded-xl border px-3 py-1.5 text-xs font-semibold outline-none"
+                style={inputStyle}
+              >
+                <option>Commercial</option>
+                <option>MISA / Legal</option>
+                <option>Tax / ZATCA</option>
+                <option>Contracts</option>
+              </select>
+              <label className="brand-cta inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs">
+                <Upload size={14} /> Upload File
+                <input type="file" className="hidden" onChange={handleUploadFile} />
+              </label>
+            </div>
+          </div>
+
+          {clientFiles.length === 0 ? (
+            <div className="py-10 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
+              No files uploaded yet for {client.companyName}.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {clientFiles.map((f) => (
+                <div
+                  key={f.id}
+                  className="flex items-center justify-between rounded-xl border px-4 py-2.5 text-sm"
+                  style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                >
+                  <div>
+                    <div className="font-bold">{f.name}</div>
+                    <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                      {f.category} · {f.size} · Uploaded {f.uploadedAt}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => patchClient({ files: clientFiles.filter((x) => x.id !== f.id) })}
+                    className="rounded-lg border p-1.5 text-red-500 hover:bg-red-500/10"
+                    style={{ borderColor: 'var(--border-warm)' }}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 3: GOVERNMENT PORTALS */}
+      {activeTab === 'portals' && (
+        <div className="crm-card space-y-4 rounded-2xl p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="flex items-center gap-2 text-[15.5px] font-bold">
+              <Globe size={17} className="text-[#dc1e2a]" /> Government Portals Vault
+            </h3>
+            <form onSubmit={handleAddPortal} className="flex flex-wrap items-center gap-2">
+              <select
+                value={newPlatform}
+                onChange={(e) => setNewPlatform(e.target.value as ClientPortalCred['platform'])}
+                className="rounded-xl border px-3 py-1.5 text-xs font-semibold outline-none"
+                style={inputStyle}
+              >
+                {(['MISA', 'Qiwa', 'Muqeem', 'Mudad', 'ZATCA', 'Chamber', 'CR', 'Absher'] as const).map((p) => (
+                  <option key={p} value={p}>{p}</option>
+                ))}
+              </select>
+              <input
+                required
+                value={newPortalUser}
+                onChange={(e) => setNewPortalUser(e.target.value)}
+                placeholder="Username / ID"
+                className="rounded-xl border px-3 py-1.5 text-xs outline-none"
+                style={inputStyle}
+              />
+              <input
+                value={newPortalPass}
+                onChange={(e) => setNewPortalPass(e.target.value)}
+                placeholder="Password"
+                className="rounded-xl border px-3 py-1.5 text-xs outline-none"
+                style={inputStyle}
+              />
+              <input
+                type="date"
+                value={newPortalExp}
+                onChange={(e) => setNewPortalExp(e.target.value)}
+                className="rounded-xl border px-2.5 py-1.5 text-xs outline-none"
+                style={inputStyle}
+              />
+              <button type="submit" className="brand-cta inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs">
+                <Plus size={14} /> Add
+              </button>
+            </form>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            {client.portals.map((p) => {
+              const showPw = !!visiblePasswords[p.id];
+              return (
+                <div
+                  key={p.id}
+                  className="rounded-xl border p-4"
+                  style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="rounded-md bg-[#1b2566] px-2 py-0.5 text-xs font-bold text-white">
+                      {p.platform}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {p.expiry && (
+                        <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                          Exp: {p.expiry}
+                        </span>
+                      )}
+                      <button
+                        onClick={() => patchClient({ portals: client.portals.filter((x) => x.id !== p.id) })}
+                        className="rounded p-1 text-red-500 hover:bg-red-500/10"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="mt-3 text-[11px]" style={{ color: 'var(--text-muted)' }}>Username</div>
+                  <div className="flex items-center justify-between font-mono text-xs font-bold">
+                    <span>{p.username}</span>
+                    <button onClick={() => copyText(p.id, p.username)} className="p-1 hover:opacity-75">
+                      {copiedKey === p.id ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
+                    </button>
+                  </div>
+                  <div className="mt-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>Password</div>
+                  <div className="flex items-center justify-between font-mono text-xs font-bold">
+                    <span>{showPw ? p.password : '••••••••••'}</span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => setVisiblePasswords((prev) => ({ ...prev, [p.id]: !prev[p.id] }))}
+                        className="p-1 hover:opacity-75"
+                      >
+                        {showPw ? <EyeOff size={13} /> : <Eye size={13} />}
+                      </button>
+                      <button onClick={() => copyText(`pw-${p.id}`, p.password)} className="p-1 hover:opacity-75">
+                        {copiedKey === `pw-${p.id}` ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: INVOICES */}
+      {activeTab === 'invoices' && (
+        <div className="crm-card rounded-2xl p-5">
+          <h3 className="mb-3 flex items-center gap-2 text-[15.5px] font-bold">
+            <Receipt size={17} className="text-[#dc1e2a]" /> Client Invoices
+          </h3>
+          {clientInvoices.length === 0 ? (
+            <p className="py-6 text-center text-sm" style={{ color: 'var(--text-muted)' }}>No invoices for this client.</p>
+          ) : (
+            <div className="space-y-2.5">
+              {clientInvoices.map((inv) => (
+                <div
+                  key={inv.id}
+                  className="flex items-center justify-between rounded-xl border px-4 py-3 text-sm"
+                  style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                >
+                  <div>
+                    <div className="font-bold">{inv.invoiceNo}</div>
+                    <div className="text-xs" style={{ color: 'var(--text-muted)' }}>Due {inv.dueDate}</div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-bold text-[#dc1e2a]">{inv.total.toLocaleString()} SAR</span>
+                    <span className="rounded-full bg-red-500/15 px-2.5 py-0.5 text-xs font-bold text-red-600">{inv.status}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 5: TASKS */}
+      {activeTab === 'tasks' && (
+        <div className="crm-card rounded-2xl p-5">
+          <h3 className="mb-3 text-[15.5px] font-bold">Client Tasks</h3>
+          {clientTasks.length === 0 ? (
+            <p className="py-6 text-center text-sm" style={{ color: 'var(--text-muted)' }}>No tasks assigned to {client.companyName} yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {clientTasks.map((tk) => (
+                <div
+                  key={tk.id}
+                  className="flex items-center justify-between rounded-xl border px-4 py-2.5 text-sm"
+                  style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                >
+                  <div>
+                    <div className="font-bold">{tk.title}</div>
+                    <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{tk.platform} · Due {tk.dueDate}</div>
+                  </div>
+                  <span className="rounded-full bg-[#1b2566]/10 px-2.5 py-0.5 text-xs font-bold text-[#1b2566] dark:bg-blue-500/20 dark:text-blue-300">
+                    {tk.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 6: SAUDIZATION */}
+      {activeTab === 'saudization' && (
+        <div className="crm-card rounded-2xl p-5">
+          <h3 className="mb-3 text-[15.5px] font-bold">Saudi Staff Placed</h3>
+          {clientSaudi.length === 0 ? (
+            <p className="py-6 text-center text-sm" style={{ color: 'var(--text-muted)' }}>No Saudi employees linked to {client.companyName}.</p>
+          ) : (
+            <div className="space-y-2">
+              {clientSaudi.map((s) => (
+                <div
+                  key={s.id}
+                  className="flex items-center justify-between rounded-xl border px-4 py-2.5 text-sm"
+                  style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                >
+                  <div>
+                    <div className="font-bold">{s.name} · ID {s.nationalId}</div>
+                    <div className="text-xs" style={{ color: 'var(--text-muted)' }}>Renewal: {s.renewalDate}</div>
+                  </div>
+                  <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold text-emerald-600">
+                    {s.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 7: DOCUMENTS & EXPIRY */}
+      {activeTab === 'documents' && (
+        <div className="crm-card space-y-4 rounded-2xl p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="flex items-center gap-2 text-[15.5px] font-bold">
+              <FileText size={17} className="text-[#dc1e2a]" /> Documents & Expiry Tracker
+            </h3>
+            <form onSubmit={handleAddDocument} className="flex flex-wrap items-center gap-2">
+              <input
+                required
+                value={docTitle}
+                onChange={(e) => setDocTitle(e.target.value)}
+                placeholder="Document title (e.g., Balady License)"
+                className="rounded-xl border px-3 py-1.5 text-xs outline-none"
+                style={inputStyle}
+              />
+              <select
+                value={docCategory}
+                onChange={(e) => setDocCategory(e.target.value)}
+                className="rounded-xl border px-3 py-1.5 text-xs font-semibold outline-none"
+                style={inputStyle}
+              >
+                <option>CR Certificate</option>
+                <option>MISA License</option>
+                <option>Balady License</option>
+                <option>Chamber of Commerce</option>
+                <option>GOSI / ZATCA</option>
+                <option>Iqama</option>
+              </select>
+              <input
+                type="date"
+                value={docExpiry}
+                onChange={(e) => setDocExpiry(e.target.value)}
+                className="rounded-xl border px-2.5 py-1.5 text-xs outline-none"
+                style={inputStyle}
+              />
+              <button type="submit" className="brand-cta inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs">
+                <Plus size={14} /> Add Expiry
+              </button>
+            </form>
+          </div>
+
+          {client.documents.length === 0 ? (
+            <div className="py-8 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
+              No expiry documents added yet. Added documents automatically appear on the Dashboard Expiry Overview.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {client.documents.map((d) => (
+                <div
+                  key={d.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-sm"
+                  style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                >
+                  <div>
+                    <div className="font-bold">{d.title}</div>
+                    <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                      {d.category} · Expires {d.expiryDate} ({d.daysLeft < 0 ? `${Math.abs(d.daysLeft)}d overdue` : `${d.daysLeft}d left`})
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                        d.status === 'Expired'
+                          ? 'bg-red-500/15 text-[#dc1e2a]'
+                          : d.status === 'Expiring Soon'
+                          ? 'bg-amber-500/15 text-amber-600'
+                          : 'bg-emerald-500/15 text-emerald-600'
+                      }`}
+                    >
+                      {d.status}
+                    </span>
+                    <button
+                      onClick={() => patchClient({ documents: client.documents.filter((x) => x.id !== d.id) })}
+                      className="rounded-lg border p-1 text-red-500 hover:bg-red-500/10"
+                      style={{ borderColor: 'var(--border-warm)' }}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 8: MEMBERS */}
+      {activeTab === 'members' && (
+        <div className="crm-card space-y-4 rounded-2xl p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="flex items-center gap-2 text-[15.5px] font-bold">
+              <ShieldCheck size={17} className="text-[#1b2566] dark:text-blue-300" /> Partners & Authorized Signatories
+            </h3>
+            <form onSubmit={handleAddMember} className="flex flex-wrap items-center gap-2">
+              <input
+                required
+                value={memberName}
+                onChange={(e) => setMemberName(e.target.value)}
+                placeholder="Member Name"
+                className="rounded-xl border px-3 py-1.5 text-xs outline-none"
+                style={inputStyle}
+              />
+              <input
+                value={memberRole}
+                onChange={(e) => setMemberRole(e.target.value)}
+                placeholder="Role"
+                className="w-28 rounded-xl border px-3 py-1.5 text-xs outline-none"
+                style={inputStyle}
+              />
+              <input
+                value={memberId}
+                onChange={(e) => setMemberId(e.target.value)}
+                placeholder="ID / Iqama"
+                className="w-32 rounded-xl border px-3 py-1.5 text-xs outline-none"
+                style={inputStyle}
+              />
+              <input
+                type="number"
+                value={memberShare}
+                onChange={(e) => setMemberShare(e.target.value)}
+                placeholder="Share %"
+                className="w-20 rounded-xl border px-2.5 py-1.5 text-xs outline-none"
+                style={inputStyle}
+              />
+              <button type="submit" className="brand-cta inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs">
+                <Plus size={14} /> Add
+              </button>
+            </form>
+          </div>
+          <div className="space-y-2.5">
+            {client.members.map((m) => (
+              <div
+                key={m.id}
+                className="flex items-center justify-between rounded-xl border px-4 py-3 text-[13.5px]"
+                style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+              >
+                <div>
+                  <div className="font-bold">{m.name}</div>
+                  <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                    {m.role} · ID {m.idNumber}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="rounded-full bg-[#1b2566]/10 px-3 py-1 text-xs font-bold text-[#1b2566] dark:bg-blue-500/20 dark:text-blue-300">
+                    {m.sharePercent}% Share
+                  </span>
+                  <button
+                    onClick={() => patchClient({ members: client.members.filter((x) => x.id !== m.id) })}
+                    className="rounded-lg border p-1.5 text-red-500 hover:bg-red-500/10"
+                    style={{ borderColor: 'var(--border-warm)' }}
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

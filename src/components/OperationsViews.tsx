@@ -1,0 +1,870 @@
+import React, { useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Eye,
+  Plus,
+  Printer,
+  RotateCcw,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
+import {
+  Agreement,
+  Client,
+  Invoice,
+  PageId,
+  Quotation,
+  ServiceCatalogItem,
+} from '../types/crm';
+
+interface OperationsViewsProps {
+  page: 'client-list' | 'agreements' | 'quotations' | 'invoices' | 'manage-services';
+  clients: Client[];
+  agreements: Agreement[];
+  quotations: Quotation[];
+  invoices: Invoice[];
+  services: ServiceCatalogItem[];
+  onNavigate: (page: PageId) => void;
+  onOpenDossier: (clientId: string) => void;
+  onOpenAddModal: (type: 'client' | 'agreement' | 'quotation' | 'invoice' | 'service') => void;
+  onDeleteClient: (id: string) => void;
+  onDeleteAgreement: (id: string) => void;
+  onRecordPayment: (invoiceId: string, amount: number) => void;
+  onDeleteInvoice: (id: string) => void;
+  onDeleteService: (id: string) => void;
+  onResetServices: () => void;
+}
+
+export const OperationsViews: React.FC<OperationsViewsProps> = ({
+  page,
+  clients,
+  agreements,
+  quotations,
+  invoices,
+  services,
+  onNavigate,
+  onOpenDossier,
+  onOpenAddModal,
+  onDeleteClient,
+  onDeleteAgreement,
+  onRecordPayment,
+  onDeleteInvoice,
+  onDeleteService,
+  onResetServices,
+}) => {
+  const [search, setSearch] = useState('');
+  const [clientTab, setClientTab] = useState<'All' | 'Main' | 'Khedma'>('All');
+  const [agrCat, setAgrCat] = useState<'All' | 'Formation' | 'Khedma'>('All');
+  const [invStatus, setInvStatus] = useState<'All' | 'Unpaid' | 'Partial' | 'Paid' | 'Overdue'>('All');
+  const [invClientFilter, setInvClientFilter] = useState<string>('All');
+  const [srvCat, setSrvCat] = useState<string>('All');
+  const [paymentModalInv, setPaymentModalInv] = useState<Invoice | null>(null);
+  const [paymentAmount, setPaymentAmount] = useState('');
+  const [previewDoc, setPreviewDoc] = useState<{
+    type: 'Agreement' | 'Quotation' | 'Invoice';
+    code: string;
+    clientName: string;
+    title: string;
+    date: string;
+    total: number;
+    paid?: number;
+    status: string;
+  } | null>(null);
+
+  const formatSAR = (v: number) =>
+    `${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} SAR`;
+
+  const modals = (
+    <>
+      {/* Partial / Full Payment Modal */}
+      {paymentModalInv && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-xs"
+          onClick={() => setPaymentModalInv(null)}
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const amt = Number(paymentAmount);
+              if (amt > 0) {
+                onRecordPayment(paymentModalInv.id, amt);
+                setPaymentModalInv(null);
+              }
+            }}
+            className="crm-card w-full max-w-sm space-y-4 rounded-2xl p-5"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-[16px] font-bold">Record Payment — {paymentModalInv.invoiceNo}</h3>
+              <button type="button" onClick={() => setPaymentModalInv(null)} className="rounded p-1 hover:bg-black/5">
+                <X size={16} />
+              </button>
+            </div>
+            <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              Client: <strong>{paymentModalInv.clientName}</strong> · Balance Due:{' '}
+              <strong className="text-[#dc1e2a]">{formatSAR(Math.max(0, paymentModalInv.total - paymentModalInv.paid))}</strong>
+            </div>
+            <input
+              type="number"
+              step="0.01"
+              min="1"
+              max={Math.max(0, paymentModalInv.total - paymentModalInv.paid)}
+              required
+              value={paymentAmount}
+              onChange={(e) => setPaymentAmount(e.target.value)}
+              placeholder="Payment Amount (SAR)"
+              className="w-full rounded-xl border px-3 py-2 text-sm outline-none"
+              style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPaymentModalInv(null)}
+                className="rounded-xl border px-3.5 py-1.5 text-xs font-semibold"
+                style={{ borderColor: 'var(--border-warm)' }}
+              >
+                Cancel
+              </button>
+              <button type="submit" className="brand-cta rounded-xl px-4 py-1.5 text-xs">
+                Save Payment
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Printable Document / Invoice / Agreement Preview Modal */}
+      {previewDoc && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4 backdrop-blur-xs"
+          onClick={() => setPreviewDoc(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-2xl border bg-white p-6 text-slate-900 shadow-2xl"
+          >
+            <div className="flex items-start justify-between border-b pb-4">
+              <img src="./kh-logo.jpg" alt="KH Dream" className="h-10 w-auto object-contain" />
+              <div className="text-end">
+                <div className="text-xs font-bold tracking-wider text-[#dc1e2a] uppercase">{previewDoc.type}</div>
+                <div className="font-mono text-sm font-extrabold">{previewDoc.code}</div>
+              </div>
+            </div>
+            <div className="mt-4 space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-slate-500">Client</span>
+                <span className="font-bold">{previewDoc.clientName}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Description</span>
+                <span className="font-semibold">{previewDoc.title}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Date / Due</span>
+                <span>{previewDoc.date}</span>
+              </div>
+              <div className="flex justify-between border-t pt-2">
+                <span className="font-bold">Total Amount</span>
+                <span className="text-base font-extrabold text-[#1b2566]">{formatSAR(previewDoc.total)}</span>
+              </div>
+              {previewDoc.paid !== undefined && (
+                <div className="flex justify-between text-xs">
+                  <span className="text-slate-500">Paid / Remaining</span>
+                  <span>
+                    {formatSAR(previewDoc.paid)} / <strong className="text-[#dc1e2a]">{formatSAR(Math.max(0, previewDoc.total - previewDoc.paid))}</strong>
+                  </span>
+                </div>
+              )}
+            </div>
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                onClick={() => setPreviewDoc(null)}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Close
+              </button>
+              <button
+                onClick={() => window.print()}
+                className="brand-cta inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs"
+              >
+                <Printer size={14} /> Print / Save PDF
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+
+  // 1. CLIENT LIST
+  if (page === 'client-list') {
+    const mainCount = clients.filter((c) => c.clientType === 'Main').length;
+    const khedmaCount = clients.filter((c) => c.clientType === 'Khedma').length;
+    const clientDue = (c: Client) =>
+      invoices
+        .filter((i) => i.clientId === c.id || i.clientName === c.companyName)
+        .reduce((s, i) => s + Math.max(0, i.total - i.paid), 0);
+
+    const withBalanceCount = clients.filter((c) => clientDue(c) > 0).length;
+
+    const filtered = clients.filter((c) => {
+      const matchesType = clientTab === 'All' || c.clientType === clientTab;
+      const q = search.toLowerCase();
+      const matchesQ =
+        c.companyName.toLowerCase().includes(q) ||
+        c.name.toLowerCase().includes(q) ||
+        c.clientCode.toLowerCase().includes(q) ||
+        c.crNumber.includes(q);
+      return matchesType && matchesQ;
+    });
+
+    return (
+      <div className="page-enter space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-[24px] font-bold">Client List</h1>
+            <p className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
+              Click any client row or Dossier to open their full 8-tab corporate profile
+            </p>
+          </div>
+          <button
+            onClick={() => onOpenAddModal('client')}
+            className="brand-cta inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[13px]"
+          >
+            <Plus size={15} /> Add New Client
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+          {[
+            { label: 'Total Clients', value: clients.length },
+            { label: 'Main Clients', value: mainCount },
+            { label: 'Khedma Clients', value: khedmaCount },
+            { label: 'With Balance Due', value: withBalanceCount },
+          ].map((k) => (
+            <div key={k.label} className="crm-card rounded-2xl p-4">
+              <div className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>{k.label}</div>
+              <div className="mt-1 text-2xl font-extrabold">{k.value}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="crm-card rounded-2xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex gap-1.5">
+              {([
+                { id: 'All', label: `All (${clients.length})` },
+                { id: 'Main', label: `Main (${mainCount})` },
+                { id: 'Khedma', label: `Khedma (${khedmaCount})` },
+              ] as const).map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setClientTab(tab.id)}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${
+                    clientTab === tab.id ? 'bg-[#1b2566] text-white' : 'border'
+                  }`}
+                  style={clientTab !== tab.id ? { borderColor: 'var(--border-warm)' } : undefined}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div
+              className="flex min-w-[220px] items-center gap-2 rounded-xl border px-3 py-1.5 text-xs"
+              style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+            >
+              <Search size={14} className="text-[#dc1e2a]" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search records..."
+                className="w-full bg-transparent outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-start text-[13px]">
+              <thead>
+                <tr className="border-b text-[11px] uppercase" style={{ borderColor: 'var(--border-warm)', color: 'var(--text-muted)' }}>
+                  <th className="py-2.5 pe-4 text-start">Client / Company</th>
+                  <th className="py-2.5 pe-4 text-start">Type</th>
+                  <th className="py-2.5 pe-4 text-start">Contact</th>
+                  <th className="py-2.5 pe-4 text-start">Status</th>
+                  <th className="py-2.5 text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((c) => {
+                  const due = clientDue(c);
+                  return (
+                    <tr
+                      key={c.id}
+                      className="border-b last:border-0 hover:bg-black/2 dark:hover:bg-white/2"
+                      style={{ borderColor: 'var(--border-warm)' }}
+                    >
+                      <td className="py-3 pe-4">
+                        <button
+                          onClick={() => onOpenDossier(c.id)}
+                          className="text-start font-bold hover:text-[#dc1e2a]"
+                        >
+                          {c.companyName}
+                        </button>
+                        <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                          {c.clientCode} · {c.name}
+                        </div>
+                      </td>
+                      <td className="py-3 pe-4">
+                        <span className="rounded-md bg-[#1b2566]/10 px-2 py-0.5 text-xs font-bold text-[#1b2566] dark:bg-blue-500/20 dark:text-blue-300">
+                          {c.clientType}
+                        </span>
+                      </td>
+                      <td className="py-3 pe-4">
+                        <div>{c.phone}</div>
+                        <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{c.email}</div>
+                      </td>
+                      <td className="py-3 pe-4">
+                        {due > 0 ? (
+                          <span className="rounded-full bg-red-500/15 px-2.5 py-0.5 text-xs font-bold text-[#dc1e2a]">
+                            Due {formatSAR(due)}
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold text-emerald-600">
+                            Clear
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 text-end">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            onClick={() => onOpenDossier(c.id)}
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#1b2566] px-2.5 py-1 text-xs font-semibold text-white hover:opacity-90"
+                          >
+                            Dossier <ArrowUpRight size={13} />
+                          </button>
+                          <button
+                            onClick={() => onDeleteClient(c.id)}
+                            className="rounded-lg border p-1.5 text-red-500 hover:bg-red-500/10"
+                            style={{ borderColor: 'var(--border-warm)' }}
+                            title="Remove"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 2. AGREEMENTS
+  if (page === 'agreements') {
+    const filtered = agreements.filter((a) => {
+      const matchesCat = agrCat === 'All' || a.category === agrCat;
+      const matchesQ =
+        a.code.toLowerCase().includes(search.toLowerCase()) ||
+        a.clientName.toLowerCase().includes(search.toLowerCase()) ||
+        a.title.toLowerCase().includes(search.toLowerCase());
+      return matchesCat && matchesQ;
+    });
+
+    return (
+      <div className="page-enter space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-[24px] font-bold">Agreements</h1>
+            <p className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
+              Formation & Khedma service agreements with print/PDF support
+            </p>
+          </div>
+          <button
+            onClick={() => onOpenAddModal('agreement')}
+            className="brand-cta inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[13px]"
+          >
+            <Plus size={15} /> New Agreement
+          </button>
+        </div>
+
+        <div className="crm-card rounded-2xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex gap-1.5">
+              {(['All', 'Formation', 'Khedma'] as const).map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setAgrCat(cat)}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${
+                    agrCat === cat ? 'bg-[#1b2566] text-white' : 'border'
+                  }`}
+                  style={agrCat !== cat ? { borderColor: 'var(--border-warm)' } : undefined}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+            <div
+              className="flex min-w-[220px] items-center gap-2 rounded-xl border px-3 py-1.5 text-xs"
+              style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+            >
+              <Search size={14} className="text-[#dc1e2a]" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search records..."
+                className="w-full bg-transparent outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-start text-[13px]">
+              <thead>
+                <tr className="border-b text-[11px] uppercase" style={{ borderColor: 'var(--border-warm)', color: 'var(--text-muted)' }}>
+                  <th className="py-2.5 pe-4 text-start">Number</th>
+                  <th className="py-2.5 pe-4 text-start">Category</th>
+                  <th className="py-2.5 pe-4 text-start">Client Name</th>
+                  <th className="py-2.5 pe-4 text-start">Date</th>
+                  <th className="py-2.5 text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((ag) => (
+                  <tr key={ag.id} className="border-b last:border-0" style={{ borderColor: 'var(--border-warm)' }}>
+                    <td className="py-3 pe-4 font-mono font-bold">{ag.code}</td>
+                    <td className="py-3 pe-4">
+                      <span className="rounded-md bg-[#1b2566]/10 px-2 py-0.5 text-xs font-bold text-[#1b2566] dark:bg-blue-500/20 dark:text-blue-300">
+                        {ag.category} · {ag.tier}
+                      </span>
+                    </td>
+                    <td className="py-3 pe-4 font-semibold">{ag.clientName}</td>
+                    <td className="py-3 pe-4">{ag.date}</td>
+                    <td className="py-3 text-end">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          onClick={() =>
+                            setPreviewDoc({
+                              type: 'Agreement',
+                              code: ag.code,
+                              clientName: ag.clientName,
+                              title: ag.title,
+                              date: ag.date,
+                              total: ag.value,
+                              status: ag.status,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold"
+                          style={{ borderColor: 'var(--border-warm)' }}
+                        >
+                          <Eye size={13} /> View / PDF
+                        </button>
+                        <button
+                          onClick={() => onDeleteAgreement(ag.id)}
+                          className="rounded-lg border p-1.5 text-red-500 hover:bg-red-500/10"
+                          style={{ borderColor: 'var(--border-warm)' }}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        {modals}
+      </div>
+    );
+  }
+
+  // 3. QUOTATIONS
+  if (page === 'quotations') {
+    const filtered = quotations.filter(
+      (q) =>
+        q.clientName.toLowerCase().includes(search.toLowerCase()) ||
+        q.code.toLowerCase().includes(search.toLowerCase())
+    );
+    return (
+      <div className="page-enter space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-[24px] font-bold">Quotations</h1>
+            <p className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
+              Price proposals and corporate formation quotes
+            </p>
+          </div>
+          <button
+            onClick={() => onOpenAddModal('quotation')}
+            className="brand-cta inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[13px]"
+          >
+            <Plus size={15} /> New Quotation
+          </button>
+        </div>
+
+        <div className="crm-card rounded-2xl p-5">
+          {filtered.length === 0 ? (
+            <div className="py-12 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
+              No records saved yet. Click "+ New Quotation" to create one.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {filtered.map((q) => (
+                <div
+                  key={q.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm"
+                  style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                >
+                  <div>
+                    <div className="font-bold">{q.code} — {q.title}</div>
+                    <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                      {q.clientName} · Valid until {q.validUntil}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-extrabold">{formatSAR(q.total)}</span>
+                    <button
+                      onClick={() =>
+                        setPreviewDoc({
+                          type: 'Quotation',
+                          code: q.code,
+                          clientName: q.clientName,
+                          title: q.title,
+                          date: q.date,
+                          total: q.total,
+                          status: q.status,
+                        })
+                      }
+                      className="rounded-lg border px-2.5 py-1 text-xs font-semibold"
+                      style={{ borderColor: 'var(--border-warm)' }}
+                    >
+                      View / PDF
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        {modals}
+      </div>
+    );
+  }
+
+  // 4. INVOICE LIST
+  if (page === 'invoices') {
+    const totalBilled = invoices.reduce((s, i) => s + i.total, 0);
+    const collected = invoices.reduce((s, i) => s + i.paid, 0);
+    const outstanding = invoices.reduce((s, i) => s + Math.max(0, i.total - i.paid), 0);
+    const overdueCount = invoices.filter((i) => i.status === 'Overdue').length;
+
+    const filtered = invoices.filter((i) => {
+      const matchesStatus = invStatus === 'All' || i.status === invStatus;
+      const matchesClient = invClientFilter === 'All' || i.clientName === invClientFilter;
+      const matchesQ =
+        i.invoiceNo.toLowerCase().includes(search.toLowerCase()) ||
+        i.clientName.toLowerCase().includes(search.toLowerCase());
+      return matchesStatus && matchesClient && matchesQ;
+    });
+
+    return (
+      <div className="page-enter space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-[24px] font-bold">Invoice List</h1>
+            <p className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
+              Billing, partial payments, overdue tracking & service catalog integration
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => onNavigate('manage-services')}
+              className="rounded-xl border px-3.5 py-2 text-xs font-semibold"
+              style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-warm)' }}
+            >
+              Manage Services ({services.length})
+            </button>
+            <button
+              onClick={() => onOpenAddModal('invoice')}
+              className="brand-cta inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[13px]"
+            >
+              <Plus size={15} /> New Invoice
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+          {[
+            { label: 'Total Billed', value: formatSAR(totalBilled) },
+            { label: 'Collected', value: formatSAR(collected) },
+            { label: 'Outstanding Due', value: formatSAR(outstanding) },
+            { label: 'Overdue Invoices', value: overdueCount },
+          ].map((k) => (
+            <div key={k.label} className="crm-card rounded-2xl p-4">
+              <div className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>{k.label}</div>
+              <div className="mt-1 text-xl font-extrabold">{k.value}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="crm-card rounded-2xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-1.5">
+              {(['All', 'Unpaid', 'Partial', 'Paid', 'Overdue'] as const).map((st) => (
+                <button
+                  key={st}
+                  onClick={() => setInvStatus(st)}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${
+                    invStatus === st ? 'bg-[#1b2566] text-white' : 'border'
+                  }`}
+                  style={invStatus !== st ? { borderColor: 'var(--border-warm)' } : undefined}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={invClientFilter}
+                onChange={(e) => setInvClientFilter(e.target.value)}
+                className="rounded-xl border px-3 py-1.5 text-xs font-semibold outline-none"
+                style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+              >
+                <option value="All">All Clients</option>
+                {clients.map((c) => (
+                  <option key={c.id} value={c.companyName}>{c.companyName}</option>
+                ))}
+              </select>
+              <div
+                className="flex min-w-[200px] items-center gap-2 rounded-xl border px-3 py-1.5 text-xs"
+                style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+              >
+                <Search size={14} className="text-[#dc1e2a]" />
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search invoice or customer..."
+                  className="w-full bg-transparent outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-start text-[13px]">
+              <thead>
+                <tr className="border-b text-[11px] uppercase" style={{ borderColor: 'var(--border-warm)', color: 'var(--text-muted)' }}>
+                  <th className="py-2.5 pe-4 text-start">Invoice No</th>
+                  <th className="py-2.5 pe-4 text-start">Customer</th>
+                  <th className="py-2.5 pe-4 text-start">Due Date</th>
+                  <th className="py-2.5 pe-4 text-start">Total</th>
+                  <th className="py-2.5 pe-4 text-start">Paid</th>
+                  <th className="py-2.5 pe-4 text-start">Balance Due</th>
+                  <th className="py-2.5 pe-4 text-start">Status</th>
+                  <th className="py-2.5 text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((inv) => {
+                  const balance = Math.max(0, inv.total - inv.paid);
+                  return (
+                    <tr key={inv.id} className="border-b last:border-0" style={{ borderColor: 'var(--border-warm)' }}>
+                      <td className="py-3 pe-4 font-mono font-bold">{inv.invoiceNo}</td>
+                      <td className="py-3 pe-4">
+                        <button
+                          onClick={() => onOpenDossier(inv.clientId)}
+                          className="font-semibold hover:text-[#dc1e2a]"
+                        >
+                          {inv.clientName}
+                        </button>
+                      </td>
+                      <td className="py-3 pe-4">{inv.dueDate}</td>
+                      <td className="py-3 pe-4 font-semibold">{formatSAR(inv.total)}</td>
+                      <td className="py-3 pe-4 text-emerald-600">{formatSAR(inv.paid)}</td>
+                      <td className="py-3 pe-4 font-bold text-[#dc1e2a]">{formatSAR(balance)}</td>
+                      <td className="py-3 pe-4">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                            inv.status === 'Overdue'
+                              ? 'bg-red-500/15 text-[#dc1e2a]'
+                              : inv.status === 'Paid'
+                              ? 'bg-emerald-500/15 text-emerald-600'
+                              : 'bg-amber-500/15 text-amber-600'
+                          }`}
+                        >
+                          {inv.status}
+                        </span>
+                      </td>
+                      <td className="py-3 text-end">
+                        <div className="inline-flex items-center gap-1.5">
+                          {balance > 0 && (
+                            <button
+                              onClick={() => {
+                                setPaymentModalInv(inv);
+                                setPaymentAmount(String(balance));
+                              }}
+                              className="rounded-lg bg-[#1b2566] px-2.5 py-1 text-xs font-semibold text-white"
+                            >
+                              + Payment
+                            </button>
+                          )}
+                          <button
+                            onClick={() =>
+                              setPreviewDoc({
+                                type: 'Invoice',
+                                code: inv.invoiceNo,
+                                clientName: inv.clientName,
+                                title: inv.serviceName || 'Corporate Services Invoice',
+                                date: inv.dueDate,
+                                total: inv.total,
+                                paid: inv.paid,
+                                status: inv.status,
+                              })
+                            }
+                            className="rounded-lg border p-1.5"
+                            style={{ borderColor: 'var(--border-warm)' }}
+                            title="View / Print PDF"
+                          >
+                            <Printer size={13} />
+                          </button>
+                          <button
+                            onClick={() => onDeleteInvoice(inv.id)}
+                            className="rounded-lg border p-1.5 text-red-500"
+                            style={{ borderColor: 'var(--border-warm)' }}
+                            title="Remove"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        {modals}
+      </div>
+    );
+  }
+
+  // 5. MANAGE SERVICES
+  const filteredServices = services.filter((s) => {
+    const matchesCat = srvCat === 'All' || s.category === srvCat;
+    const matchesQ =
+      s.name.toLowerCase().includes(search.toLowerCase()) ||
+      s.code.toLowerCase().includes(search.toLowerCase());
+    return matchesCat && matchesQ;
+  });
+
+  return (
+    <div className="page-enter space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-[24px] font-bold">Manage Services ({services.length})</h1>
+          <p className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
+            Invoice Service Catalog — supplies the service picker when creating invoices
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => onNavigate('invoices')}
+            className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold"
+            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-warm)' }}
+          >
+            <ArrowLeft size={14} /> Invoice List
+          </button>
+          <button
+            onClick={onResetServices}
+            className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold"
+            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-warm)' }}
+          >
+            <RotateCcw size={14} /> Reset to Defaults
+          </button>
+          <button
+            onClick={() => onOpenAddModal('service')}
+            className="brand-cta inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs"
+          >
+            <Plus size={14} /> Add Service
+          </button>
+        </div>
+      </div>
+
+      <div className="crm-card rounded-2xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-1.5">
+            {['All', 'Formation', 'Renewal', 'Government', 'Khedma', 'Saudization', 'Other'].map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setSrvCat(cat)}
+                className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${
+                  srvCat === cat ? 'bg-[#1b2566] text-white' : 'border'
+                }`}
+                style={srvCat !== cat ? { borderColor: 'var(--border-warm)' } : undefined}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+          <div
+            className="flex min-w-[200px] items-center gap-2 rounded-xl border px-3 py-1.5 text-xs"
+            style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+          >
+            <Search size={14} className="text-[#dc1e2a]" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search services..."
+              className="w-full bg-transparent outline-none"
+            />
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-start text-[13px]">
+            <thead>
+              <tr className="border-b text-[11px] uppercase" style={{ borderColor: 'var(--border-warm)', color: 'var(--text-muted)' }}>
+                <th className="py-2.5 pe-4 text-start">Code</th>
+                <th className="py-2.5 pe-4 text-start">Service</th>
+                <th className="py-2.5 pe-4 text-start">Category</th>
+                <th className="py-2.5 pe-4 text-start">Default Price</th>
+                <th className="py-2.5 text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredServices.map((s) => (
+                <tr key={s.id} className="border-b last:border-0" style={{ borderColor: 'var(--border-warm)' }}>
+                  <td className="py-3 pe-4 font-mono font-bold">{s.code}</td>
+                  <td className="py-3 pe-4 font-semibold">{s.name}</td>
+                  <td className="py-3 pe-4">
+                    <span className="rounded-md bg-[#1b2566]/10 px-2 py-0.5 text-xs font-bold text-[#1b2566] dark:bg-blue-500/20 dark:text-blue-300">
+                      {s.category}
+                    </span>
+                  </td>
+                  <td className="py-3 pe-4 font-bold">{formatSAR(s.defaultPrice)}</td>
+                  <td className="py-3 text-end">
+                    <button
+                      onClick={() => onDeleteService(s.id)}
+                      className="rounded-lg border p-1.5 text-red-500 hover:bg-red-500/10"
+                      style={{ borderColor: 'var(--border-warm)' }}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+};
