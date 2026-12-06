@@ -12,8 +12,6 @@ import { daysUntil, todayRiyadhISO } from '../utils/crmHelpers';
 import { DashboardCalendar } from './DashboardCalendar';
 import { DashboardTrend } from './DashboardTrend';
 
-const analyticsPanel = 'dashboard-surface min-w-0 rounded-2xl border border-[#d4dbe6] p-3.5 text-[#0b1738] sm:p-4 dark:border-slate-700 dark:text-slate-50';
-
 interface DashboardViewProps {
   lang: Language;
   clients: Client[];
@@ -133,7 +131,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               type="button"
               onClick={() => onNavigate(metric.target)}
               title={metric.summary}
-              className="dashboard-surface hover-lift hover-accent-bar grid min-h-29 min-w-0 grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] grid-rows-[auto_1fr] items-end gap-x-2 gap-y-1.5 rounded-2xl border border-[#d4dbe6] p-3 text-start text-[#0b1738] hover:border-[#9ab0d0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#245fc7] sm:p-4 xl:min-h-33 xl:gap-x-3 dark:border-slate-700 dark:text-slate-50 dark:hover:border-blue-500"
+              className="surface-3d hover-lift hover-accent-bar grid min-h-29 min-w-0 grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] grid-rows-[auto_1fr] items-end gap-x-2 gap-y-1.5 rounded-2xl p-3 text-start text-[#0b1738] hover:border-[#9ab0d0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#245fc7] sm:p-4 xl:min-h-33 xl:gap-x-3 dark:text-slate-50 dark:hover:border-blue-500"
             >
               <span className="col-span-2 self-start text-sm leading-tight font-extrabold tracking-tight sm:text-xl">{metric.label}</span>
               <span className="min-w-0 text-3xl leading-none font-extrabold tracking-tight tabular-nums sm:text-5xl">{metric.value}<span className="sr-only"> · {metric.summary}</span></span>
@@ -150,9 +148,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               key={action.type}
               type="button"
               onClick={() => onOpenAddModal(action.type)}
-              className="dashboard-surface hover-pop flex min-h-15 min-w-0 items-center gap-2.5 rounded-xl border border-[#d4dbe6] px-2.5 py-2 text-start text-[#0b1738] hover:border-[#9ab0d0] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#245fc7] sm:min-h-17 sm:gap-3.5 sm:px-4 xl:min-h-19 xl:px-5 dark:border-slate-700 dark:text-slate-50 dark:hover:border-blue-500 dark:hover:bg-slate-800/90"
+              className="surface-3d hover-pop flex min-h-15 min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-2 text-start text-[#0b1738] hover:border-[#9ab0d0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#245fc7] sm:min-h-17 sm:gap-3.5 sm:px-4 xl:min-h-19 xl:px-5 dark:text-slate-50 dark:hover:border-blue-500"
             >
-              <span aria-hidden="true" className={`hover-pop-icon flex size-9 shrink-0 items-center justify-center rounded-lg text-white [&>svg]:size-[21px] sm:size-10 xl:[&>svg]:size-6 2xl:size-12 ${action.iconColor}`}>
+              <span aria-hidden="true" className={`hover-pop-icon flex size-9 shrink-0 items-center justify-center rounded-lg text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_4px_10px_-2px_rgba(16,23,66,0.38)] [&>svg]:size-[21px] sm:size-10 xl:[&>svg]:size-6 2xl:size-12 ${action.iconColor}`}>
                 {action.icon}
               </span>
               <span className="min-w-0 text-sm leading-tight font-extrabold tracking-tight sm:text-base xl:text-lg 2xl:text-xl">{action.label}</span>
@@ -161,116 +159,112 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </section>
 
-      <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.85fr)_minmax(0,1fr)]">
-        {/* Task Distribution */}
-        <div className={`${analyticsPanel} hover-lift hover-accent-bar`}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-xl font-extrabold tracking-tight">{t.taskDistribution}</h3>
-            <button
-              onClick={() => onNavigate('client-tasks')}
-              className="rounded-lg border px-3 py-1.5 text-[12px] font-semibold transition-colors hover:border-[#1b2566]/50 hover:text-[#1b2566] dark:hover:text-white"
-              style={{
-                backgroundColor: 'var(--bg-card-subtle)',
-                borderColor: 'var(--border-warm)',
-                color: 'var(--text-primary)',
-              }}
-            >
-              {t.viewTasks}
-            </button>
-          </div>
-
-          {tasks.length === 0 ? (
-            <div
-              className="mt-5 flex min-h-[164px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-6 text-center"
-              style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
-            >
-              <CheckCircle2 size={22} className="text-[#1b2566]/45 dark:text-slate-500" />
+      {/* Unified 3D Operations Section: Task Distribution + Calendar + Expiry Overview */}
+      <section className="surface-3d hover-accent-bar rounded-2xl p-4 text-[#0b1738] sm:p-6 dark:text-slate-50">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.75fr)_minmax(0,1fr)] xl:gap-0 xl:divide-x xl:divide-slate-200/90 dark:xl:divide-slate-700/80">
+          {/* Task Distribution */}
+          <div className="min-w-0 xl:pe-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xl font-extrabold tracking-tight">{t.taskDistribution}</h3>
               <button
-                onClick={() => onOpenAddModal('task')}
-                className="mt-1 inline-flex items-center gap-1 rounded-lg bg-[#1b2566] px-3 py-1 text-[11.5px] font-bold text-white hover:opacity-90"
+                onClick={() => onNavigate('client-tasks')}
+                className="rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-[#0b1738] shadow-[0_2px_0_rgba(203,213,225,0.85)] transition-all hover:-translate-y-0.5 hover:border-[#1b2566]/50 sm:text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:shadow-[0_2px_0_rgba(8,12,26,0.9)]"
               >
-                <Plus size={12} /> {t.addTask}
+                {t.viewTasks}
               </button>
             </div>
-          ) : (
-            <div className="mt-3 divide-y divide-slate-200 dark:divide-slate-700">
-              {([
-                { status: 'New', label: isArabic ? 'جديدة' : 'New', color: 'bg-[#1686f7]' },
-                { status: 'In Progress', label: isArabic ? 'قيد التنفيذ' : 'In Progress', color: 'bg-[#f5a400]' },
-                { status: 'Waiting', label: isArabic ? 'بانتظار الرد' : 'Waiting', color: 'bg-[#18b5ad]' },
-                { status: 'Completed', label: isArabic ? 'مكتملة' : 'Completed', color: 'bg-[#ee3045]' },
-              ] as const).map(({ status, label, color }) => {
-                const count = tasks.filter((tk) => tk.status === status).length;
-                const pct = Math.round((count / tasks.length) * 100);
-                return (
-                  <div key={status} className="space-y-2 py-3.5">
-                    <div className="flex justify-between gap-2 text-sm font-semibold">
-                      <span>{label}</span>
-                      <span className="tabular-nums">{count}</span>
-                    </div>
-                    <div
-                      className="h-2.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
-                      aria-hidden="true"
-                    >
+
+            {tasks.length === 0 ? (
+              <div
+                className="mt-5 flex min-h-[164px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-6 text-center"
+                style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+              >
+                <CheckCircle2 size={24} className="text-[#1b2566]/45 dark:text-slate-500" />
+                <button
+                  onClick={() => onOpenAddModal('task')}
+                  className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-[#1b2566] px-3.5 py-1.5 text-sm font-bold text-white hover:opacity-90"
+                >
+                  <Plus size={14} /> {t.addTask}
+                </button>
+              </div>
+            ) : (
+              <div className="mt-4 divide-y divide-slate-200 dark:divide-slate-700">
+                {([
+                  { status: 'New', label: isArabic ? 'جديدة' : 'New', color: 'bg-gradient-to-r from-[#2563eb] to-[#38bdf8]' },
+                  { status: 'In Progress', label: isArabic ? 'قيد التنفيذ' : 'In Progress', color: 'bg-gradient-to-r from-[#d97706] to-[#fbbf24]' },
+                  { status: 'Waiting', label: isArabic ? 'بانتظار الرد' : 'Waiting', color: 'bg-gradient-to-r from-[#0d9488] to-[#2dd4bf]' },
+                  { status: 'Completed', label: isArabic ? 'مكتملة' : 'Completed', color: 'bg-gradient-to-r from-[#dc1e2a] to-[#fb7185]' },
+                ] as const).map(({ status, label, color }) => {
+                  const count = tasks.filter((tk) => tk.status === status).length;
+                  const pct = Math.round((count / tasks.length) * 100);
+                  return (
+                    <div key={status} className="space-y-2 py-3.5">
+                      <div className="flex justify-between gap-2 text-sm font-bold sm:text-[15px]">
+                        <span>{label}</span>
+                        <span className="tabular-nums font-extrabold">{count}</span>
+                      </div>
                       <div
-                        className={`h-full rounded-full ${color} motion-safe:transition-[width]`}
-                        style={{ width: `${pct}%` }}
-                      />
+                        className="h-3 overflow-hidden rounded-full bg-slate-200/90 shadow-inner dark:bg-slate-700/80"
+                        aria-hidden="true"
+                      >
+                        <div
+                          className={`h-full rounded-full ${color} shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] motion-safe:transition-[width]`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        <DashboardCalendar lang={lang} tasks={tasks} documents={allDocs} />
-
-        {/* Expiry Overview */}
-        <div className={`${analyticsPanel} hover-lift hover-accent-bar`}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-xl font-extrabold tracking-tight">{t.expiryOverview}</h3>
-            <button
-              onClick={() => onNavigate('client-dossier')}
-              className="rounded-lg border px-3 py-1.5 text-[12px] font-semibold transition-colors hover:border-[#1b2566]/50"
-              style={{
-                backgroundColor: 'var(--bg-card-subtle)',
-                borderColor: 'var(--border-warm)',
-                color: 'var(--text-primary)',
-              }}
-            >
-              {t.viewDocuments}
-            </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
-          <div className="mt-3 divide-y divide-slate-200 dark:divide-slate-700">
-            {[
-              {
-                label: t.expiredDocs,
-                count: expiredDocsCount,
-                badge: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300',
-              },
-              {
-                label: t.expiring60,
-                count: expiring60Count,
-                badge: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
-              },
-              {
-                label: t.expiring7,
-                count: expiring7Count,
-                badge: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300',
-              },
-            ].map((row) => (
-              <div
-                key={row.label}
-                className="flex items-center justify-between gap-2 py-3.5"
+          {/* Center Calendar */}
+          <div className="min-w-0 xl:px-6">
+            <DashboardCalendar lang={lang} tasks={tasks} documents={allDocs} embedded />
+          </div>
+
+          {/* Expiry Overview */}
+          <div className="min-w-0 xl:ps-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xl font-extrabold tracking-tight">{t.expiryOverview}</h3>
+              <button
+                onClick={() => onNavigate('client-dossier')}
+                className="rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-[#0b1738] shadow-[0_2px_0_rgba(203,213,225,0.85)] transition-all hover:-translate-y-0.5 hover:border-[#1b2566]/50 sm:text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:shadow-[0_2px_0_rgba(8,12,26,0.9)]"
               >
-                <span className="text-sm font-semibold">{row.label}</span>
-                <span className={`min-w-8 rounded-full px-2 py-0.5 text-center text-sm font-extrabold tabular-nums ${row.badge}`}>
-                  {row.count}
-                </span>
-              </div>
-            ))}
+                {t.viewDocuments}
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-3">
+              {[
+                {
+                  label: t.expiredDocs,
+                  count: expiredDocsCount,
+                  badge: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300',
+                },
+                {
+                  label: t.expiring60,
+                  count: expiring60Count,
+                  badge: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+                },
+                {
+                  label: t.expiring7,
+                  count: expiring7Count,
+                  badge: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300',
+                },
+              ].map((row) => (
+                <div
+                  key={row.label}
+                  className="hover-row flex items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white/85 px-3.5 py-3 shadow-[0_2px_0_rgba(203,213,225,0.65)] dark:border-slate-700 dark:bg-slate-800/75 dark:shadow-[0_2px_0_rgba(8,12,26,0.85)]"
+                >
+                  <span className="text-sm font-bold sm:text-[15px]">{row.label}</span>
+                  <span className={`min-w-9 rounded-full px-2.5 py-0.5 text-center text-sm font-extrabold tabular-nums ${row.badge}`}>
+                    {row.count}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
