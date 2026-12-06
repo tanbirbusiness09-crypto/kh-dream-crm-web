@@ -179,6 +179,27 @@ body {
   filter: brightness(1.35) saturate(1.1);
 }
 
+.workspace-watermark.dashboard-watermark {
+  opacity: 0.17;
+}
+
+.dark .workspace-watermark.dashboard-watermark {
+  opacity: 0.21;
+}
+
+.dashboard-view {
+  --dashboard-surface: rgba(255, 255, 255, 0.82);
+}
+
+.dark .dashboard-view {
+  --dashboard-surface: rgba(23, 31, 53, 0.82);
+}
+
+.dashboard-surface,
+.dashboard-view .crm-card {
+  background-color: var(--dashboard-surface);
+}
+
 .crm-card::before {
   content: "";
   position: absolute;

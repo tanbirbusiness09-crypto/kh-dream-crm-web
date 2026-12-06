@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { BackupImportControl } from './BackupImportControl';
 import {
   Ban,
   Download,
@@ -7,7 +8,6 @@ import {
   Search,
   Settings,
   Trash2,
-  Upload,
   X,
 } from 'lucide-react';
 import {
@@ -604,22 +604,7 @@ export const ComplianceSecurityViews: React.FC<ComplianceSecurityViewsProps> = (
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <label
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-semibold"
-            style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
-          >
-            <Upload size={14} /> Import Backup (JSON)
-            <input
-              type="file"
-              accept=".json"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                file.text().then(onImportBackup);
-              }}
-            />
-          </label>
+          <BackupImportControl onImport={onImportBackup} />
           <button
             onClick={onDownloadBackup}
             className="brand-cta inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs"

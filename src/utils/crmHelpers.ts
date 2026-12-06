@@ -16,6 +16,22 @@ export function todayRiyadhISO(): string {
   return ['year', 'month', 'day'].map((type) => parts.find((part) => part.type === type)?.value).join('-');
 }
 
+export function calendarDateKey(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const dateValue = value.trim();
+  if (/^\d{4}-\d{2}-\d{2}(?:$|T)/.test(dateValue)) {
+    const iso = dateValue.slice(0, 10);
+    const date = new Date(iso);
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === iso ? iso : undefined;
+  }
+  // Older records can have a displayed date such as "6 Dec 2026".
+  if (/^\d{1,2} [A-Za-z]{3,9} \d{4}$/.test(dateValue)) {
+    const date = new Date(`${dateValue} UTC`);
+    if (Number.isFinite(date.getTime())) return date.toISOString().slice(0, 10);
+  }
+  return undefined;
+}
+
 export function addDaysISO(baseISO: string, days: number): string {
   const parsed = new Date(baseISO);
   const dt = Number.isNaN(parsed.getTime()) ? new Date() : parsed;

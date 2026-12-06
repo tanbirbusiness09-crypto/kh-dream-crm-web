@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ClientDocument, ClientTask, Language } from '../types/crm';
-import { todayRiyadhISO } from '../utils/crmHelpers';
+import { calendarDateKey, todayRiyadhISO } from '../utils/crmHelpers';
 
 interface DashboardCalendarProps {
   lang: Language;
@@ -10,21 +10,6 @@ interface DashboardCalendarProps {
 }
 
 const markerColors = { task: 'bg-[#1686f7]', expiry: 'bg-[#f5a400]' };
-
-function calendarDateKey(value: string): string | undefined {
-  const dateValue = value.trim();
-  if (/^\d{4}-\d{2}-\d{2}(?:$|T)/.test(dateValue)) {
-    const iso = dateValue.slice(0, 10);
-    const date = new Date(iso);
-    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === iso ? iso : undefined;
-  }
-  // Some older records use a displayed date such as "6 Dec 2026".
-  if (/^\d{1,2} [A-Za-z]{3,9} \d{4}$/.test(dateValue)) {
-    const date = new Date(`${dateValue} UTC`);
-    if (Number.isFinite(date.getTime())) return date.toISOString().slice(0, 10);
-  }
-  return undefined;
-}
 
 export function DashboardCalendar({ lang, tasks, documents }: DashboardCalendarProps) {
   const isArabic = lang === 'ar';
@@ -68,7 +53,7 @@ export function DashboardCalendar({ lang, tasks, documents }: DashboardCalendarP
   const monthButton = 'inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-slate-300 text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-600 dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-800';
 
   return (
-    <section aria-label={copy.heading} className="min-w-0 rounded-2xl border border-[#d4dbe6] bg-white p-3.5 text-[#0b1738] sm:p-4 dark:border-slate-700 dark:bg-[#171f35] dark:text-slate-50">
+    <section aria-label={copy.heading} className="dashboard-surface min-w-0 rounded-2xl border border-[#d4dbe6] p-3.5 text-[#0b1738] sm:p-4 dark:border-slate-700 dark:text-slate-50">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-xl font-extrabold tracking-tight">{copy.heading}</h3>
         <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-medium sm:text-xs">
@@ -87,7 +72,7 @@ export function DashboardCalendar({ lang, tasks, documents }: DashboardCalendarP
         <button type="button" aria-label={copy.next} className={monthButton} onClick={() => moveMonth(1)}><Next size={17} /></button>
       </div>
 
-      <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-slate-300 bg-slate-300 dark:border-slate-700 dark:bg-slate-700">
+      <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-slate-300 bg-slate-300/65 dark:border-slate-700 dark:bg-slate-700/70">
         {Array.from({ length: 7 }, (_, index) => (
           <span key={index} className="bg-slate-100 py-1 text-center text-[11px] font-bold sm:text-xs dark:bg-slate-800">
             {format(new Date(Date.UTC(year, monthIndex, 1 - offset + index)), { weekday: 'short' })}
@@ -107,7 +92,7 @@ export function DashboardCalendar({ lang, tasks, documents }: DashboardCalendarP
               aria-pressed={iso === selected}
               aria-current={iso === today ? 'date' : undefined}
               onClick={() => setSelected(iso)}
-              className="flex min-h-9 flex-col items-center justify-center gap-0.5 bg-white text-xs font-semibold hover:bg-slate-50 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 aria-pressed:bg-[#dceeff] aria-current:text-blue-700 sm:min-h-10 sm:text-sm dark:bg-[#171f35] dark:hover:bg-slate-800 dark:aria-pressed:bg-blue-950 dark:aria-current:text-blue-300"
+              className="flex min-h-9 flex-col items-center justify-center gap-0.5 bg-white/80 text-xs font-semibold hover:bg-slate-50 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 aria-pressed:bg-[#dceeff] aria-current:text-blue-700 sm:min-h-10 sm:text-sm dark:bg-[#171f35]/80 dark:hover:bg-slate-800 dark:aria-pressed:bg-blue-950 dark:aria-current:text-blue-300"
             >
               {format(date, { day: 'numeric' })}
               <span aria-hidden="true" className="flex h-1.5 items-center gap-0.5">

@@ -10,10 +10,11 @@ import {
 } from 'lucide-react';
 import { Agreement, Client, ClientTask, Invoice, Language, PageId, Quotation } from '../types/crm';
 import { translations } from '../data/translations';
-import { daysUntil } from '../utils/crmHelpers';
+import { daysUntil, todayRiyadhISO } from '../utils/crmHelpers';
 import { DashboardCalendar } from './DashboardCalendar';
+import { DashboardTrend } from './DashboardTrend';
 
-const analyticsPanel = 'min-w-0 rounded-2xl border border-[#d4dbe6] bg-white p-3.5 text-[#0b1738] sm:p-4 dark:border-slate-700 dark:bg-[#171f35] dark:text-slate-50';
+const analyticsPanel = 'dashboard-surface min-w-0 rounded-2xl border border-[#d4dbe6] p-3.5 text-[#0b1738] sm:p-4 dark:border-slate-700 dark:text-slate-50';
 
 interface DashboardViewProps {
   lang: Language;
@@ -61,13 +62,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const formatSAR = (val: number) =>
     `${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} SAR`;
 
+  const today = todayRiyadhISO();
   const isArabic = lang === 'ar';
-  const activeAgreementsCount = agreements.filter((agreement) => agreement.status === 'Active').length;
   const acceptedQuotationsCount = quotations.filter((quotation) => quotation.status === 'Accepted').length;
   const overdueCount = overdueInvoices.length;
   const activeLabel = isArabic ? 'نشط' : 'active';
   const expiringLabel = isArabic ? 'تنتهي قريبًا' : 'expiring soon';
-  const draftLabel = isArabic ? 'مسودة' : 'draft';
   const sentLabel = isArabic ? 'مرسلة' : 'sent';
   const acceptedLabel = isArabic ? 'مقبولة' : 'accepted';
   const overdueLabel = isArabic ? 'متأخرة' : 'overdue';
@@ -78,54 +78,45 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     value: number;
     summary: string;
     target: PageId;
-    chart: 'stacked' | 'columns';
-    segments: { label: string; value: number; color: string }[];
+    variant: 'bar' | 'line';
+    dates: string[];
+    color: string;
   }[] = [
     {
       label: t.totalClients,
       value: clients.length,
       summary: `${activeClientsCount} ${activeLabel}`,
       target: 'client-list',
-      chart: 'stacked',
-      segments: [
-        { label: activeLabel, value: activeClientsCount, color: 'bg-[#0960f6] dark:bg-blue-500' },
-        { label: isArabic ? 'غير نشط' : 'inactive', value: clients.length - activeClientsCount, color: 'bg-[#c5dfff] dark:bg-slate-600' },
-      ],
+      variant: 'bar',
+      dates: clients.map((client) => client.createdAt),
+      color: 'text-[#1689f6] dark:text-blue-400',
     },
     {
       label: t.agreements,
       value: agreements.length,
       summary: `${expiringAgreementsCount} ${expiringLabel}`,
       target: 'agreements',
-      chart: 'stacked',
-      segments: [
-        { label: activeLabel, value: activeAgreementsCount, color: 'bg-[#7d9fb6]' },
-        { label: draftLabel, value: agreements.length - activeAgreementsCount - expiringAgreementsCount, color: 'bg-[#bfcede] dark:bg-slate-600' },
-        { label: expiringLabel, value: expiringAgreementsCount, color: 'bg-[#ffb92f]' },
-      ],
+      variant: 'line',
+      dates: agreements.map((agreement) => agreement.date),
+      color: 'text-[#ed9608] dark:text-amber-400',
     },
     {
       label: t.quotations,
       value: quotations.length,
       summary: `${sentQuotationsCount} ${sentLabel} · ${acceptedQuotationsCount} ${acceptedLabel}`,
       target: 'quotations',
-      chart: 'columns',
-      segments: [
-        { label: draftLabel, value: quotations.length - sentQuotationsCount - acceptedQuotationsCount, color: 'bg-[#98afe9]' },
-        { label: sentLabel, value: sentQuotationsCount, color: 'bg-[#398efa]' },
-        { label: acceptedLabel, value: acceptedQuotationsCount, color: 'bg-[#62b7ae]' },
-      ],
+      variant: 'bar',
+      dates: quotations.map((quotation) => quotation.date),
+      color: 'text-[#13a99f] dark:text-teal-400',
     },
     {
       label: t.invoices,
       value: invoices.length,
       summary: `${overdueCount} ${overdueLabel} · ${isArabic ? `${amountDue} ر.س مستحق` : `SAR ${amountDue} due`}`,
       target: 'invoices',
-      chart: 'stacked',
-      segments: [
-        { label: overdueLabel, value: overdueCount, color: 'bg-[#ed4141]' },
-        { label: isArabic ? 'غير متأخرة' : 'not overdue', value: invoices.length - overdueCount, color: 'bg-[#3a5e83] dark:bg-blue-700' },
-      ],
+      variant: 'line',
+      dates: invoices.map((invoice) => invoice.issueDate),
+      color: 'text-[#f0223c] dark:text-rose-400',
     },
   ];
 
@@ -142,50 +133,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   ];
 
   return (
-    <div className="page-enter space-y-6">
+    <div className="dashboard-view page-enter space-y-6">
       <section className="space-y-4 sm:space-y-5">
         <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4">
-          {metrics.map((metric) => {
-            const isColumnChart = metric.chart === 'columns';
-            const scale = isColumnChart
-              ? Math.max(1, ...metric.segments.map((segment) => segment.value))
-              : Math.max(1, metric.value);
-            const chartLabel = metric.segments.map((segment) => `${segment.label}: ${segment.value}`).join(', ');
-
-            return (
-              <button
-                key={metric.target}
-                type="button"
-                onClick={() => onNavigate(metric.target)}
-                className="grid min-w-0 grid-cols-1 items-end gap-y-1.5 rounded-2xl border border-[#d4dbe6] bg-white p-3.5 text-start text-[#0b1738] transition-colors hover:border-[#9ab0d0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#245fc7] sm:p-4 xl:min-h-33 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] xl:gap-x-3 dark:border-slate-700 dark:bg-[#171f35] dark:text-slate-50 dark:hover:border-blue-500"
-              >
-                <span className="self-start text-base leading-tight font-extrabold tracking-tight sm:text-xl xl:col-span-2">{metric.label}</span>
-                <span className="text-4xl leading-none font-extrabold tracking-tight tabular-nums sm:text-5xl">{metric.value}</span>
-                <span className="order-last min-w-0 break-words text-xs leading-snug text-slate-700 tabular-nums xl:col-span-2 dark:text-slate-300">{metric.summary}</span>
-                <span className="flex h-10 w-full min-w-0 items-center py-1 xl:h-13">
-                  <span
-                    role="img"
-                    aria-label={chartLabel}
-                    className={isColumnChart
-                      ? 'flex h-full w-full items-end gap-2 px-0.5 sm:gap-2.5'
-                      : 'flex h-3 w-full overflow-hidden rounded-md bg-[#e8eef6] xl:h-4 dark:bg-slate-700'}
-                  >
-                    {metric.segments.map((segment) => (
-                      <span
-                        key={segment.label}
-                        aria-hidden="true"
-                        title={`${segment.label}: ${segment.value}`}
-                        className={`${segment.color} ${isColumnChart ? 'min-w-0 flex-1 rounded-t-md' : 'h-full shrink-0'} motion-safe:transition-[width,height]`}
-                        style={isColumnChart
-                          ? { height: `${segment.value / scale * 100}%` }
-                          : { width: `${segment.value / scale * 100}%` }}
-                      />
-                    ))}
-                  </span>
-                </span>
-              </button>
-            );
-          })}
+          {metrics.map((metric) => (
+            <button
+              key={metric.target}
+              type="button"
+              onClick={() => onNavigate(metric.target)}
+              title={metric.summary}
+              className="dashboard-surface grid min-h-29 min-w-0 grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] grid-rows-[auto_1fr] items-end gap-x-2 gap-y-1.5 rounded-2xl border border-[#d4dbe6] p-3 text-start text-[#0b1738] transition-colors hover:border-[#9ab0d0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#245fc7] sm:p-4 xl:min-h-33 xl:gap-x-3 dark:border-slate-700 dark:text-slate-50 dark:hover:border-blue-500"
+            >
+              <span className="col-span-2 self-start text-sm leading-tight font-extrabold tracking-tight sm:text-xl">{metric.label}</span>
+              <span className="min-w-0 text-3xl leading-none font-extrabold tracking-tight tabular-nums sm:text-5xl">{metric.value}<span className="sr-only"> · {metric.summary}</span></span>
+              <span className="relative flex h-12 w-full min-w-0 items-end sm:h-16">
+                <DashboardTrend dates={metric.dates} today={today} lang={lang} variant={metric.variant} color={metric.color} />
+              </span>
+            </button>
+          ))}
         </div>
 
         <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4">
@@ -194,7 +159,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               key={action.type}
               type="button"
               onClick={() => onOpenAddModal(action.type)}
-              className="flex min-h-15 min-w-0 items-center gap-2.5 rounded-xl border border-[#d4dbe6] bg-white px-2.5 py-2 text-start text-[#0b1738] transition-colors hover:border-[#9ab0d0] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#245fc7] sm:min-h-17 sm:gap-3.5 sm:px-4 xl:min-h-19 xl:px-5 dark:border-slate-700 dark:bg-[#171f35] dark:text-slate-50 dark:hover:border-blue-500 dark:hover:bg-slate-800"
+              className="dashboard-surface flex min-h-15 min-w-0 items-center gap-2.5 rounded-xl border border-[#d4dbe6] px-2.5 py-2 text-start text-[#0b1738] transition-colors hover:border-[#9ab0d0] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#245fc7] sm:min-h-17 sm:gap-3.5 sm:px-4 xl:min-h-19 xl:px-5 dark:border-slate-700 dark:text-slate-50 dark:hover:border-blue-500 dark:hover:bg-slate-800/90"
             >
               <span aria-hidden="true" className={`flex size-9 shrink-0 items-center justify-center rounded-lg text-white [&>svg]:size-[21px] sm:size-10 xl:[&>svg]:size-6 2xl:size-12 ${action.iconColor}`}>
                 {action.icon}

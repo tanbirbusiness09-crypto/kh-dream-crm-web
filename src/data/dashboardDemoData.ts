@@ -8,6 +8,17 @@ function dateFromToday(offset: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+function weeklyDemoDates(counts: number[]): string[] {
+  return counts.flatMap((count, week) =>
+    Array.from({ length: count }, (_, index) => dateFromToday(-41 + week * 7 + index % 7))
+  );
+}
+
+const clientDates = weeklyDemoDates([1, 2, 3, 4, 6, 8]);
+const agreementDates = weeklyDemoDates([1, 2, 3, 2, 3, 5]);
+const quotationDates = weeklyDemoDates([1, 1, 2, 2, 3, 3]);
+const invoiceDates = weeklyDemoDates([1, 2, 2, 4, 4, 7]);
+
 const companyNames = [
   'Cedar Gate Trading', 'Palmline Logistics', 'Red Dune Consulting', 'Oasis Desk Services',
   'Horizon Workshop', 'Blue Harbor Supply', 'Sandstone Retail', 'Noura Studio',
@@ -43,7 +54,7 @@ const clients: Client[] = companyNames.map((companyName, index) => {
     city: 'Riyadh',
     country: 'Saudi Arabia',
     status: index < 18 ? 'Active' : 'Pending',
-    createdAt: dateFromToday(-65 + index),
+    createdAt: clientDates[index],
     portals: [],
     members: [],
     documents: daysLeft === undefined ? [] : [{
@@ -64,7 +75,7 @@ const agreements: Agreement[] = clients.slice(0, 16).map((client, index) => ({
   tier: 'Standard',
   clientName: client.companyName,
   title: 'Business services agreement',
-  date: dateFromToday(-60 + index),
+  date: agreementDates[index],
   value: 950,
   status: index < 10 ? 'Active' : index < 13 ? 'Expiring Soon' : 'Draft',
 }));
@@ -74,7 +85,7 @@ const quotations: Quotation[] = clients.slice(0, 12).map((client, index) => ({
   code: `DEMO-QT-${index + 1}`,
   clientName: client.companyName,
   title: 'Registration and renewal proposal',
-  date: dateFromToday(-8 + index),
+  date: quotationDates[index],
   validUntil: dateFromToday(14 + index),
   total: 1100 + index * 200,
   status: index < 3 ? 'Draft' : index < 8 ? 'Sent' : 'Accepted',
@@ -87,7 +98,7 @@ const invoices: Invoice[] = clients.slice(0, 20).map((client, index) => {
     invoiceNo: `DEMO-INV-${index + 1}`,
     clientId: client.id,
     clientName: client.companyName,
-    issueDate: dateFromToday(-14),
+    issueDate: invoiceDates[index],
     dueDate: dateFromToday(index < 3 ? -index - 1 : 7 + index),
     total,
     paid: index < 3 ? 0 : index === 3 ? 250 : total,

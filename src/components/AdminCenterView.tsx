@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { BackupImportControl } from './BackupImportControl';
 import {
   Activity,
   Building2,
@@ -9,7 +10,6 @@ import {
   Laptop,
   Plus,
   Shield,
-  Upload,
   UserCog,
   Users,
 } from 'lucide-react';
@@ -508,22 +508,7 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <label
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-semibold"
-              style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
-            >
-              <Upload size={14} /> Import Backup (JSON)
-              <input
-                type="file"
-                accept=".json"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  file.text().then(onImportBackup);
-                }}
-              />
-            </label>
+            <BackupImportControl onImport={onImportBackup} />
             <button onClick={onDownloadBackup} className="brand-cta inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs">
               <Download size={14} /> Download Full Backup
             </button>

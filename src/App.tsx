@@ -1,16 +1,11 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { DashboardView } from './components/DashboardView';
-import { ClientDossierView } from './components/ClientDossierView';
-import { ClientTasksView } from './components/ClientTasksView';
-import { OperationsViews } from './components/OperationsViews';
-import { ComplianceSecurityViews } from './components/ComplianceSecurityViews';
-import { AdminCenterView } from './components/AdminCenterView';
-import { TeamGrowthViews } from './components/TeamGrowthViews';
 import { QuickSearchModal } from './components/QuickSearchModal';
 import { TransparentLogo } from './components/TransparentLogo';
+import { WorkspaceLoader } from './components/WorkspaceLoader';
 import { AddModalType, AddRecordModal } from './components/AddRecordModal';
 import { dashboardDemoData } from './data/dashboardDemoData';
 import {
@@ -53,10 +48,20 @@ import {
   todayISO,
 } from './utils/crmHelpers';
 
-const isDemoWorkspace = new URLSearchParams(window.location.search).get('demo') === '1';
+const ClientDossierView = lazy(() => import('./components/ClientDossierView').then((module) => ({ default: module.ClientDossierView })));
+const ClientTasksView = lazy(() => import('./components/ClientTasksView').then((module) => ({ default: module.ClientTasksView })));
+const OperationsViews = lazy(() => import('./components/OperationsViews').then((module) => ({ default: module.OperationsViews })));
+const ComplianceSecurityViews = lazy(() => import('./components/ComplianceSecurityViews').then((module) => ({ default: module.ComplianceSecurityViews })));
+const AdminCenterView = lazy(() => import('./components/AdminCenterView').then((module) => ({ default: module.AdminCenterView })));
+const TeamGrowthViews = lazy(() => import('./components/TeamGrowthViews').then((module) => ({ default: module.TeamGrowthViews })));
+
+const query = new URLSearchParams(window.location.search);
+const isDemoWorkspace = query.get('demo') === '1';
+// The trend samples have their own storage so existing demo edits are preserved.
+const demoPrefix = query.get('sample') === 'trends' ? 'demo_trends_' : 'demo_';
 
 function usePersistedState<T>(key: string, initial: T): [T, React.Dispatch<React.SetStateAction<T>>] {
-  const storageKey = isDemoWorkspace ? `demo_${key}` : key;
+  const storageKey = isDemoWorkspace ? `${demoPrefix}${key}` : key;
   const [state, setState] = useState<T>(() => {
     try {
       const saved = localStorage.getItem(storageKey);
@@ -493,7 +498,7 @@ export function App() {
           <TransparentLogo
             src="./kh-logo.jpg"
             alt=""
-            className="workspace-watermark w-[min(420px,55vw)] h-auto object-contain"
+            className={`workspace-watermark h-auto object-contain ${activePage === 'dashboard' ? 'dashboard-watermark w-[min(600px,81vw)]' : 'w-[min(420px,55vw)]'}`}
           />
         </div>
 
@@ -506,189 +511,191 @@ export function App() {
               </a>
             </div>
           )}
-          {activePage === 'dashboard' && (
-            <DashboardView
-              lang={lang}
-              clients={clients}
-              agreements={agreements}
-              quotations={quotations}
-              invoices={invoices}
-              tasks={tasks}
-              onNavigate={setActivePage}
-              onOpenAddModal={setAddModalType}
-            />
-          )}
+          <Suspense fallback={<WorkspaceLoader label={lang === 'ar' ? 'جاري تحميل الصفحة…' : 'Loading page…'} />}>
+            {activePage === 'dashboard' && (
+              <DashboardView
+                lang={lang}
+                clients={clients}
+                agreements={agreements}
+                quotations={quotations}
+                invoices={invoices}
+                tasks={tasks}
+                onNavigate={setActivePage}
+                onOpenAddModal={setAddModalType}
+              />
+            )}
 
-          {activePage === 'client-dossier' && (
-            <ClientDossierView
-              clients={clients}
-              selectedClientId={selectedClientId}
-              onSelectClient={setSelectedClientId}
-              invoices={invoices}
-              tasks={tasks}
-              saudiEmployees={saudiEmployees}
-              onUpdateClient={(updated) =>
-                setClients((prev) => prev.map((c) => (c.id === updated.id ? updated : c)))
-              }
-            />
-          )}
-
-          {activePage === 'client-tasks' && (
-            <ClientTasksView
-              tasks={tasks}
-              clients={clients}
-              onAddTask={(tk) => setTasks((prev) => [{ ...tk, id: `tk-${Date.now()}` }, ...prev])}
-              onUpdateStatus={(id, status) =>
-                setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, status } : t)))
-              }
-              onDeleteTask={(id) => setTasks((prev) => prev.filter((t) => t.id !== id))}
-            />
-          )}
-
-          {(activePage === 'client-list' ||
-            activePage === 'agreements' ||
-            activePage === 'quotations' ||
-            activePage === 'invoices' ||
-            activePage === 'manage-services') && (
-            <OperationsViews
-              page={activePage}
-              clients={clients}
-              agreements={agreements}
-              quotations={quotations}
-              invoices={invoices}
-              services={services}
-              onNavigate={setActivePage}
-              onOpenDossier={openDossier}
-              onOpenAddModal={setAddModalType}
-              onDeleteClient={(id) => {
-                const removed = clients.find((c) => c.id === id);
-                setClients((prev) => {
-                  const next = prev.filter((c) => c.id !== id);
-                  if (selectedClientId === id && next[0]) {
-                    setSelectedClientId(next[0].id);
-                  }
-                  return next;
-                });
-                if (removed) logAudit('Client Removed', 'Admin & Backups', `Deleted ${removed.companyName}`);
-              }}
-              onDeleteAgreement={(id) => setAgreements((prev) => prev.filter((a) => a.id !== id))}
-              onDeleteQuotation={(id) => setQuotations((prev) => prev.filter((q) => q.id !== id))}
-              onUpdateQuotationStatus={(id, status) =>
-                setQuotations((prev) => prev.map((q) => (q.id === id ? { ...q, status } : q)))
-              }
-              onRecordPayment={(id, amount) => {
-                const target = invoices.find((i) => i.id === id);
-                setInvoices((prev) =>
-                  prev.map((inv) => {
-                    if (inv.id !== id) return inv;
-                    const paid = inv.paid + amount;
-                    return {
-                      ...inv,
-                      paid,
-                      status: paid >= inv.total ? 'Paid' : 'Partial',
-                    };
-                  })
-                );
-                if (target) {
-                  logAudit(
-                    'Payment Recorded',
-                    'Admin & Backups',
-                    `Recorded ${amount.toLocaleString('en-US')} SAR for ${target.invoiceNo}`
-                  );
+            {activePage === 'client-dossier' && (
+              <ClientDossierView
+                clients={clients}
+                selectedClientId={selectedClientId}
+                onSelectClient={setSelectedClientId}
+                invoices={invoices}
+                tasks={tasks}
+                saudiEmployees={saudiEmployees}
+                onUpdateClient={(updated) =>
+                  setClients((prev) => prev.map((c) => (c.id === updated.id ? updated : c)))
                 }
-              }}
-              onDeleteInvoice={(id) => setInvoices((prev) => prev.filter((i) => i.id !== id))}
-              onDeleteService={(id) => setServices((prev) => prev.filter((s) => s.id !== id))}
-              onResetServices={() => setServices(initialServices)}
-            />
-          )}
+              />
+            )}
 
-          {(activePage === 'saudization' || activePage === 'khedma') && (
-            <ComplianceSecurityViews
-              page={activePage}
-              clients={clients}
-              saudiEmployees={saudiEmployees}
-              khedmaSubs={khedmaSubs}
-              staffUsers={staffUsers}
-              auditLogs={auditLogs}
-              vendors={vendors}
-              onUpdateVendors={setVendors}
-              planPrices={planPrices}
-              onUpdatePlanPrices={setPlanPrices}
-              onOpenAddModal={setAddModalType}
-              onDeleteSaudi={(id) => setSaudiEmployees((prev) => prev.filter((e) => e.id !== id))}
-              onRenewKhedma={(id) =>
-                setKhedmaSubs((prev) =>
-                  prev.map((s) =>
-                    s.id === id
-                      ? {
-                          ...s,
-                          daysLeft: s.daysLeft + 30,
-                          nextRenewal: addDaysISO(s.nextRenewal, 30),
-                          status: 'Valid',
-                        }
-                      : s
+            {activePage === 'client-tasks' && (
+              <ClientTasksView
+                tasks={tasks}
+                clients={clients}
+                onAddTask={(tk) => setTasks((prev) => [{ ...tk, id: `tk-${Date.now()}` }, ...prev])}
+                onUpdateStatus={(id, status) =>
+                  setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, status } : t)))
+                }
+                onDeleteTask={(id) => setTasks((prev) => prev.filter((t) => t.id !== id))}
+              />
+            )}
+
+            {(activePage === 'client-list' ||
+              activePage === 'agreements' ||
+              activePage === 'quotations' ||
+              activePage === 'invoices' ||
+              activePage === 'manage-services') && (
+              <OperationsViews
+                page={activePage}
+                clients={clients}
+                agreements={agreements}
+                quotations={quotations}
+                invoices={invoices}
+                services={services}
+                onNavigate={setActivePage}
+                onOpenDossier={openDossier}
+                onOpenAddModal={setAddModalType}
+                onDeleteClient={(id) => {
+                  const removed = clients.find((c) => c.id === id);
+                  setClients((prev) => {
+                    const next = prev.filter((c) => c.id !== id);
+                    if (selectedClientId === id && next[0]) {
+                      setSelectedClientId(next[0].id);
+                    }
+                    return next;
+                  });
+                  if (removed) logAudit('Client Removed', 'Admin & Backups', `Deleted ${removed.companyName}`);
+                }}
+                onDeleteAgreement={(id) => setAgreements((prev) => prev.filter((a) => a.id !== id))}
+                onDeleteQuotation={(id) => setQuotations((prev) => prev.filter((q) => q.id !== id))}
+                onUpdateQuotationStatus={(id, status) =>
+                  setQuotations((prev) => prev.map((q) => (q.id === id ? { ...q, status } : q)))
+                }
+                onRecordPayment={(id, amount) => {
+                  const target = invoices.find((i) => i.id === id);
+                  setInvoices((prev) =>
+                    prev.map((inv) => {
+                      if (inv.id !== id) return inv;
+                      const paid = inv.paid + amount;
+                      return {
+                        ...inv,
+                        paid,
+                        status: paid >= inv.total ? 'Paid' : 'Partial',
+                      };
+                    })
+                  );
+                  if (target) {
+                    logAudit(
+                      'Payment Recorded',
+                      'Admin & Backups',
+                      `Recorded ${amount.toLocaleString('en-US')} SAR for ${target.invoiceNo}`
+                    );
+                  }
+                }}
+                onDeleteInvoice={(id) => setInvoices((prev) => prev.filter((i) => i.id !== id))}
+                onDeleteService={(id) => setServices((prev) => prev.filter((s) => s.id !== id))}
+                onResetServices={() => setServices(initialServices)}
+              />
+            )}
+
+            {(activePage === 'saudization' || activePage === 'khedma') && (
+              <ComplianceSecurityViews
+                page={activePage}
+                clients={clients}
+                saudiEmployees={saudiEmployees}
+                khedmaSubs={khedmaSubs}
+                staffUsers={staffUsers}
+                auditLogs={auditLogs}
+                vendors={vendors}
+                onUpdateVendors={setVendors}
+                planPrices={planPrices}
+                onUpdatePlanPrices={setPlanPrices}
+                onOpenAddModal={setAddModalType}
+                onDeleteSaudi={(id) => setSaudiEmployees((prev) => prev.filter((e) => e.id !== id))}
+                onRenewKhedma={(id) =>
+                  setKhedmaSubs((prev) =>
+                    prev.map((s) =>
+                      s.id === id
+                        ? {
+                            ...s,
+                            daysLeft: s.daysLeft + 30,
+                            nextRenewal: addDaysISO(s.nextRenewal, 30),
+                            status: 'Valid',
+                          }
+                        : s
+                    )
                   )
-                )
-              }
-              onCancelKhedma={(id) =>
-                setKhedmaSubs((prev) =>
-                  prev.map((s) => (s.id === id ? { ...s, status: 'Cancelled' } : s))
-                )
-              }
-              onDeleteKhedma={(id) => setKhedmaSubs((prev) => prev.filter((s) => s.id !== id))}
-              onToggle2FA={(id) =>
-                setStaffUsers((prev) =>
-                  prev.map((u) => (u.id === id ? { ...u, twoFA: !u.twoFA } : u))
-                )
-              }
-              onDownloadBackup={handleDownloadBackup}
-              onImportBackup={handleImportBackup}
-            />
-          )}
+                }
+                onCancelKhedma={(id) =>
+                  setKhedmaSubs((prev) =>
+                    prev.map((s) => (s.id === id ? { ...s, status: 'Cancelled' } : s))
+                  )
+                }
+                onDeleteKhedma={(id) => setKhedmaSubs((prev) => prev.filter((s) => s.id !== id))}
+                onToggle2FA={(id) =>
+                  setStaffUsers((prev) =>
+                    prev.map((u) => (u.id === id ? { ...u, twoFA: !u.twoFA } : u))
+                  )
+                }
+                onDownloadBackup={handleDownloadBackup}
+                onImportBackup={handleImportBackup}
+              />
+            )}
 
-          {activePage === 'staff-security' && (
-            <AdminCenterView
-              activeTab={adminTab}
-              onChangeTab={setAdminTab}
-              adminName={adminName}
-              adminEmail={adminEmail}
-              adminPhone={adminPhone}
-              onUpdateAdminProfile={(name, email, phone) => {
-                setAdminName(name);
-                setAdminEmail(email);
-                setAdminPhone(phone);
-              }}
-              companySettings={companySettings}
-              onUpdateCompanySettings={setCompanySettings}
-              securitySettings={securitySettings}
-              onUpdateSecuritySettings={setSecuritySettings}
-              staffUsers={staffUsers}
-              auditLogs={auditLogs}
-              onLogAudit={logAudit}
-              onOpenAddStaff={() => setAddModalType('staff')}
-              onToggle2FA={(id) =>
-                setStaffUsers((prev) =>
-                  prev.map((u) => (u.id === id ? { ...u, twoFA: !u.twoFA } : u))
-                )
-              }
-              onDownloadBackup={handleDownloadBackup}
-              onImportBackup={handleImportBackup}
-            />
-          )}
-          {activePage === 'employee-tasks' && (
-            <TeamGrowthViews
-              module="employee-tasks"
-              items={workItems}
-              clients={clients}
-              staff={staffUsers}
-              onAdd={(item) => setWorkItems((prev) => [{ ...item, id: `wk-${Date.now()}` }, ...prev])}
-              onMove={(id, status) =>
-                setWorkItems((prev) => prev.map((w) => (w.id === id ? { ...w, status } : w)))
-              }
-              onDelete={(id) => setWorkItems((prev) => prev.filter((w) => w.id !== id))}
-            />
-          )}
+            {activePage === 'staff-security' && (
+              <AdminCenterView
+                activeTab={adminTab}
+                onChangeTab={setAdminTab}
+                adminName={adminName}
+                adminEmail={adminEmail}
+                adminPhone={adminPhone}
+                onUpdateAdminProfile={(name, email, phone) => {
+                  setAdminName(name);
+                  setAdminEmail(email);
+                  setAdminPhone(phone);
+                }}
+                companySettings={companySettings}
+                onUpdateCompanySettings={setCompanySettings}
+                securitySettings={securitySettings}
+                onUpdateSecuritySettings={setSecuritySettings}
+                staffUsers={staffUsers}
+                auditLogs={auditLogs}
+                onLogAudit={logAudit}
+                onOpenAddStaff={() => setAddModalType('staff')}
+                onToggle2FA={(id) =>
+                  setStaffUsers((prev) =>
+                    prev.map((u) => (u.id === id ? { ...u, twoFA: !u.twoFA } : u))
+                  )
+                }
+                onDownloadBackup={handleDownloadBackup}
+                onImportBackup={handleImportBackup}
+              />
+            )}
+            {activePage === 'employee-tasks' && (
+              <TeamGrowthViews
+                module="employee-tasks"
+                items={workItems}
+                clients={clients}
+                staff={staffUsers}
+                onAdd={(item) => setWorkItems((prev) => [{ ...item, id: `wk-${Date.now()}` }, ...prev])}
+                onMove={(id, status) =>
+                  setWorkItems((prev) => prev.map((w) => (w.id === id ? { ...w, status } : w)))
+                }
+                onDelete={(id) => setWorkItems((prev) => prev.filter((w) => w.id !== id))}
+              />
+            )}
+          </Suspense>
         </main>
       </div>
 
