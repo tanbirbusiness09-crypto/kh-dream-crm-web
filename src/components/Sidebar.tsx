@@ -243,7 +243,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       <aside
-        className={`sidebar-surface fixed start-0 top-[66px] bottom-0 z-50 flex w-[210px] flex-col items-stretch transition-transform duration-200 max-lg:shadow-2xl lg:sticky lg:col-start-1 lg:row-start-2 lg:bottom-auto lg:h-[calc(100dvh-66px)] lg:self-start lg:translate-x-0 rtl:lg:translate-x-0 dark:top-0 dark:lg:row-span-2 dark:lg:row-start-1 dark:lg:h-screen ${mobileOpen ? 'translate-x-0' : '-translate-x-full rtl:translate-x-full'
+        className={`sidebar-surface brand-pattern fixed start-0 top-[66px] bottom-0 z-50 flex w-[210px] flex-col items-stretch transition-transform duration-200 max-lg:shadow-2xl lg:sticky lg:col-start-1 lg:row-start-2 lg:bottom-auto lg:h-[calc(100dvh-66px)] lg:self-start lg:translate-x-0 rtl:lg:translate-x-0 dark:top-0 dark:lg:row-span-2 dark:lg:row-start-1 dark:lg:h-screen ${mobileOpen ? 'translate-x-0' : '-translate-x-full rtl:translate-x-full'
           }`}
       >
         <div className="relative shrink-0 px-3 py-2 lg:hidden dark:pt-5 dark:pb-3 dark:lg:block">

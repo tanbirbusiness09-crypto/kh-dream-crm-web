@@ -4,22 +4,22 @@ import {
   Building2,
   ChevronDown,
   Database,
-  Languages,
+  Globe2,
   LogOut,
   Menu,
-  Moon,
-  Search,
+  MoonStar,
+  ScanSearch,
   Shield,
-  Sun,
-  User,
+  SunMedium,
   UserCog,
+  UserRound,
   Users,
 } from 'lucide-react';
 import { AdminTab, Language } from '../types/crm';
 import { translations } from '../data/translations';
 import { TransparentLogo } from './TransparentLogo';
 
-const headerIconButton = 'flex size-9 shrink-0 items-center justify-center rounded-full border border-white/20 bg-[color:var(--crimson-dark)] text-white transition-colors hover:bg-[#9c1019] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+const headerIconButton = 'flex size-9 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-xs transition-all duration-150 hover:scale-105 hover:bg-white hover:text-[#dc1e2a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
 
 interface HeaderProps {
   lang: Language;
@@ -139,12 +139,12 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           onClick={onOpenSearch}
           aria-label={t.quickSearch}
-          className="flex h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-white/20 bg-[color:var(--crimson-dark)] px-2.5 text-[13px] font-medium text-white transition-colors hover:bg-[#9c1019] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:px-3.5"
+          className="flex h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-white/80 bg-white px-2.5 text-[13px] font-semibold text-[#1b2566] shadow-xs transition-all duration-150 hover:bg-slate-50 hover:ring-2 hover:ring-white/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:px-3.5"
         >
-          <Search size={14} />
+          <ScanSearch size={15} className="text-[#dc1e2a]" />
           <span className="hidden md:inline">{t.quickSearch}</span>
           <kbd
-            className="hidden rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold md:inline"
+            className="hidden rounded-md bg-[#1b2566]/8 px-1.5 py-0.5 text-[10px] font-bold text-[#1b2566] md:inline"
           >
             Ctrl K
           </kbd>
@@ -155,7 +155,7 @@ export const Header: React.FC<HeaderProps> = ({
           title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
           className={headerIconButton}
         >
-          {darkMode ? <Sun size={16} /> : <Moon size={16} />}
+          {darkMode ? <SunMedium size={17} /> : <MoonStar size={16} />}
         </button>
 
         <button
@@ -164,7 +164,7 @@ export const Header: React.FC<HeaderProps> = ({
           aria-label={lang === 'en' ? 'Switch to Arabic' : 'Switch to English'}
           className={headerIconButton}
         >
-          <Languages size={16} />
+          <Globe2 size={16} />
         </button>
 
         {/* Compact Profile Icon + "Admin" Trigger & Hover Dropdown */}
@@ -179,11 +179,11 @@ export const Header: React.FC<HeaderProps> = ({
             aria-expanded={profileOpen}
             aria-haspopup="menu"
             aria-label="Admin menu"
-            className="flex h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-white/20 bg-[color:var(--crimson-dark)] px-1.5 text-white transition-colors hover:bg-[#9c1019] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-expanded:bg-[#9c1019] sm:px-2.5"
+            className="group flex h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-white/25 bg-white/15 px-1.5 text-white backdrop-blur-xs transition-all duration-150 hover:bg-white hover:text-[#1b2566] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-expanded:bg-white aria-expanded:text-[#1b2566] sm:px-2.5"
           >
-            <span className="relative flex size-6 items-center justify-center rounded-full bg-[#9c1019] text-white ring-1 ring-white/35">
-              <User size={13} strokeWidth={2.3} />
-              <span className="absolute -end-0.5 -bottom-0.5 size-2 rounded-full border border-[#9c1019] bg-emerald-300" />
+            <span className="relative flex size-6 items-center justify-center rounded-full bg-white text-[#dc1e2a] shadow-xs ring-1 ring-white/40 transition-colors group-hover:bg-[#1b2566] group-hover:text-white group-aria-expanded:bg-[#1b2566] group-aria-expanded:text-white">
+              <UserRound size={13} strokeWidth={2.3} />
+              <span className="absolute -end-0.5 -bottom-0.5 size-2 rounded-full border border-white bg-emerald-400" />
             </span>
             <span className="hidden text-[12.5px] font-bold sm:inline">
               Admin

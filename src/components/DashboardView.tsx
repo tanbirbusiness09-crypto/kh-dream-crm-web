@@ -142,7 +142,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               type="button"
               onClick={() => onNavigate(metric.target)}
               title={metric.summary}
-              className="dashboard-surface grid min-h-29 min-w-0 grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] grid-rows-[auto_1fr] items-end gap-x-2 gap-y-1.5 rounded-2xl border border-[#d4dbe6] p-3 text-start text-[#0b1738] transition-colors hover:border-[#9ab0d0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#245fc7] sm:p-4 xl:min-h-33 xl:gap-x-3 dark:border-slate-700 dark:text-slate-50 dark:hover:border-blue-500"
+              className="dashboard-surface hover-lift hover-accent-bar grid min-h-29 min-w-0 grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] grid-rows-[auto_1fr] items-end gap-x-2 gap-y-1.5 rounded-2xl border border-[#d4dbe6] p-3 text-start text-[#0b1738] hover:border-[#9ab0d0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#245fc7] sm:p-4 xl:min-h-33 xl:gap-x-3 dark:border-slate-700 dark:text-slate-50 dark:hover:border-blue-500"
             >
               <span className="col-span-2 self-start text-sm leading-tight font-extrabold tracking-tight sm:text-xl">{metric.label}</span>
               <span className="min-w-0 text-3xl leading-none font-extrabold tracking-tight tabular-nums sm:text-5xl">{metric.value}<span className="sr-only"> · {metric.summary}</span></span>
@@ -159,9 +159,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               key={action.type}
               type="button"
               onClick={() => onOpenAddModal(action.type)}
-              className="dashboard-surface flex min-h-15 min-w-0 items-center gap-2.5 rounded-xl border border-[#d4dbe6] px-2.5 py-2 text-start text-[#0b1738] transition-colors hover:border-[#9ab0d0] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#245fc7] sm:min-h-17 sm:gap-3.5 sm:px-4 xl:min-h-19 xl:px-5 dark:border-slate-700 dark:text-slate-50 dark:hover:border-blue-500 dark:hover:bg-slate-800/90"
+              className="dashboard-surface hover-pop flex min-h-15 min-w-0 items-center gap-2.5 rounded-xl border border-[#d4dbe6] px-2.5 py-2 text-start text-[#0b1738] hover:border-[#9ab0d0] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#245fc7] sm:min-h-17 sm:gap-3.5 sm:px-4 xl:min-h-19 xl:px-5 dark:border-slate-700 dark:text-slate-50 dark:hover:border-blue-500 dark:hover:bg-slate-800/90"
             >
-              <span aria-hidden="true" className={`flex size-9 shrink-0 items-center justify-center rounded-lg text-white [&>svg]:size-[21px] sm:size-10 xl:[&>svg]:size-6 2xl:size-12 ${action.iconColor}`}>
+              <span aria-hidden="true" className={`hover-pop-icon flex size-9 shrink-0 items-center justify-center rounded-lg text-white [&>svg]:size-[21px] sm:size-10 xl:[&>svg]:size-6 2xl:size-12 ${action.iconColor}`}>
                 {action.icon}
               </span>
               <span className="min-w-0 text-sm leading-tight font-extrabold tracking-tight sm:text-base xl:text-lg 2xl:text-xl">{action.label}</span>
@@ -172,7 +172,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.85fr)_minmax(0,1fr)]">
         {/* Task Distribution */}
-        <div className={analyticsPanel}>
+        <div className={`${analyticsPanel} hover-lift hover-accent-bar`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xl font-extrabold tracking-tight">{t.taskDistribution}</h3>
             <button
@@ -236,7 +236,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <DashboardCalendar lang={lang} tasks={tasks} documents={allDocs} />
 
         {/* Expiry Overview */}
-        <div className={analyticsPanel}>
+        <div className={`${analyticsPanel} hover-lift hover-accent-bar`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xl font-extrabold tracking-tight">{t.expiryOverview}</h3>
             <button
@@ -287,7 +287,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* Bottom 3-Column Operational Watchlist */}
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {/* Top 5 Important Tasks */}
-        <div className="crm-card crm-card-navy rounded-2xl p-5">
+        <div className="crm-card crm-card-navy hover-lift rounded-2xl p-5">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-[#1b2566] dark:bg-blue-400" />
@@ -319,7 +319,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               {tasks.slice(0, 5).map((tk) => (
                 <div
                   key={tk.id}
-                  className="flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-[13px] transition-colors hover:border-[#1b2566]/35"
+                  className="hover-row flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-[13px] hover:border-[#1b2566]/35"
                   style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
                 >
                   <div className="min-w-0 pe-2">
@@ -338,7 +338,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* Top 5 Overdue Invoices */}
-        <div className="crm-card crm-card-red rounded-2xl p-5">
+        <div className="crm-card crm-card-red hover-lift rounded-2xl p-5">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <AlertCircle size={15} className="text-[#dc1e2a]" />
@@ -371,7 +371,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <div
                   key={inv.id}
                   onClick={() => onNavigate('invoices')}
-                  className="flex cursor-pointer items-center justify-between rounded-xl border border-s-[3px] border-s-[#dc1e2a] px-3.5 py-2.5 transition-colors hover:border-[#dc1e2a]/40"
+                  className="hover-row flex cursor-pointer items-center justify-between rounded-xl border border-s-[3px] border-s-[#dc1e2a] px-3.5 py-2.5 hover:border-[#dc1e2a]/40"
                   style={{
                     backgroundColor: 'var(--bg-card-subtle)',
                     borderColor: 'var(--border-warm)',
@@ -396,7 +396,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* Top 5 Expiring Documents */}
-        <div className="crm-card crm-card-amber rounded-2xl p-5">
+        <div className="crm-card crm-card-amber hover-lift rounded-2xl p-5">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Clock size={15} className="text-amber-500" />
@@ -429,7 +429,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <div
                   key={doc.id}
                   onClick={() => onNavigate('client-dossier')}
-                  className="flex cursor-pointer items-center justify-between rounded-xl border border-s-[3px] px-3.5 py-2.5 transition-colors hover:border-amber-500/40"
+                  className="hover-row flex cursor-pointer items-center justify-between rounded-xl border border-s-[3px] px-3.5 py-2.5 hover:border-amber-500/40"
                   style={{
                     backgroundColor: 'var(--bg-card-subtle)',
                     borderColor: 'var(--border-warm)',

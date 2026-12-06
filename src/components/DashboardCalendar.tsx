@@ -50,10 +50,10 @@ export function DashboardCalendar({ lang, tasks, documents }: DashboardCalendarP
   };
   const Previous = isArabic ? ChevronRight : ChevronLeft;
   const Next = isArabic ? ChevronLeft : ChevronRight;
-  const monthButton = 'inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-slate-300 text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-600 dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-800';
+  const monthButton = 'inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-slate-300 text-slate-800 transition-all duration-150 hover:scale-105 hover:border-[#dc1e2a]/50 hover:bg-slate-100 hover:text-[#dc1e2a] focus-visible:outline-2 focus-visible:outline-blue-600 dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-800';
 
   return (
-    <section aria-label={copy.heading} className="dashboard-surface min-w-0 rounded-2xl border border-[#d4dbe6] p-3.5 text-[#0b1738] sm:p-4 dark:border-slate-700 dark:text-slate-50">
+    <section aria-label={copy.heading} className="dashboard-surface hover-lift hover-accent-bar min-w-0 rounded-2xl border border-[#d4dbe6] p-3.5 text-[#0b1738] sm:p-4 dark:border-slate-700 dark:text-slate-50">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-xl font-extrabold tracking-tight">{copy.heading}</h3>
         <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-medium sm:text-xs">
@@ -92,7 +92,7 @@ export function DashboardCalendar({ lang, tasks, documents }: DashboardCalendarP
               aria-pressed={iso === selected}
               aria-current={iso === today ? 'date' : undefined}
               onClick={() => setSelected(iso)}
-              className="flex min-h-9 flex-col items-center justify-center gap-0.5 bg-white/80 text-xs font-semibold hover:bg-slate-50 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 aria-pressed:bg-[#dceeff] aria-current:text-blue-700 sm:min-h-10 sm:text-sm dark:bg-[#171f35]/80 dark:hover:bg-slate-800 dark:aria-pressed:bg-blue-950 dark:aria-current:text-blue-300"
+              className={`cal-day-cell flex min-h-9 flex-col items-center justify-center gap-0.5 bg-white/80 text-xs font-semibold hover:bg-slate-50 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 aria-pressed:bg-[#dceeff] aria-current:text-blue-700 sm:min-h-10 sm:text-sm dark:bg-[#171f35]/80 dark:hover:bg-slate-800 dark:aria-pressed:bg-blue-950 dark:aria-current:text-blue-300 ${iso === today ? 'cal-today-ring' : ''}`}
             >
               {format(date, { day: 'numeric' })}
               <span aria-hidden="true" className="flex h-1.5 items-center gap-0.5">
@@ -112,7 +112,7 @@ export function DashboardCalendar({ lang, tasks, documents }: DashboardCalendarP
         {selectedEvents.length > 0 ? (
           <ul className="min-w-0 max-h-28 space-y-1 overflow-y-auto">
             {selectedEvents.map((event) => (
-              <li key={event.key} className="flex items-baseline gap-1.5 break-words">
+              <li key={event.key} className="hover-row flex items-baseline gap-1.5 break-words rounded-md px-1.5 py-0.5 hover:bg-slate-100/80 dark:hover:bg-slate-800/70">
                 <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${markerColors[event.kind]}`} />
                 <span className="min-w-0"><span className="sr-only">{copy[event.kind]}: </span>{event.title}{event.client && <span className="text-slate-600 dark:text-slate-300"> · {event.client}</span>}</span>
               </li>
