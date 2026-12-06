@@ -287,7 +287,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* Bottom 3-Column Operational Watchlist */}
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {/* Top 5 Important Tasks */}
-        <div className="crm-card crm-card-navy hover-lift rounded-2xl p-5">
+        <div className="dashboard-surface hover-lift hover-accent-bar rounded-2xl border border-[#d4dbe6] p-5 text-[#0b1738] hover:border-[#9ab0d0] dark:border-slate-700 dark:text-slate-50 dark:hover:border-blue-500">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-[#1b2566] dark:bg-blue-400" />
@@ -338,7 +338,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* Top 5 Overdue Invoices */}
-        <div className="crm-card crm-card-red hover-lift rounded-2xl p-5">
+        <div className="dashboard-surface hover-lift hover-accent-bar rounded-2xl border border-[#d4dbe6] p-5 text-[#0b1738] hover:border-[#9ab0d0] dark:border-slate-700 dark:text-slate-50 dark:hover:border-blue-500">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <AlertCircle size={15} className="text-[#dc1e2a]" />
@@ -396,7 +396,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* Top 5 Expiring Documents */}
-        <div className="crm-card crm-card-amber hover-lift rounded-2xl p-5">
+        <div className="dashboard-surface hover-lift hover-accent-bar rounded-2xl border border-[#d4dbe6] p-5 text-[#0b1738] hover:border-[#9ab0d0] dark:border-slate-700 dark:text-slate-50 dark:hover:border-blue-500">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Clock size={15} className="text-amber-500" />
