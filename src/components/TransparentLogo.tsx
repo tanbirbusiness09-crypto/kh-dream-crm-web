@@ -57,9 +57,14 @@ interface TransparentLogoProps {
 }
 
 export const TransparentLogo: React.FC<TransparentLogoProps> = ({ src, alt, className }) => {
-  const [url, setUrl] = useState<string | null>(null);
+  const alreadyTransparent = /\.(webp|png|svg)(\?.*)?$/i.test(src);
+  const [url, setUrl] = useState<string | null>(alreadyTransparent ? src : null);
 
   useEffect(() => {
+    if (alreadyTransparent) {
+      setUrl(src);
+      return;
+    }
     let alive = true;
     cache = cache ?? makeTransparent(src);
     cache
@@ -71,7 +76,7 @@ export const TransparentLogo: React.FC<TransparentLogoProps> = ({ src, alt, clas
     return () => {
       alive = false;
     };
-  }, [src]);
+  }, [src, alreadyTransparent]);
 
   return (
     <img

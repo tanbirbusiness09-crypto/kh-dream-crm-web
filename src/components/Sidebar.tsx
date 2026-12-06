@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import { Language, PageId } from '../types/crm';
 import { translations } from '../data/translations';
-import { TransparentLogo } from './TransparentLogo';
 
 interface SidebarProps {
   activePage: PageId;
@@ -237,35 +236,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <>
       {mobileOpen && (
         <div
-          className="fixed inset-x-0 top-[66px] bottom-0 z-40 bg-black/50 backdrop-blur-xs lg:hidden dark:top-0"
+          className="fixed inset-x-0 top-[66px] bottom-0 z-40 bg-black/50 backdrop-blur-xs lg:hidden"
           onClick={onCloseMobile}
         />
       )}
 
       <aside
-        className={`sidebar-surface brand-pattern fixed start-0 top-[66px] bottom-0 z-50 flex w-[210px] flex-col items-stretch transition-transform duration-200 max-lg:shadow-2xl lg:sticky lg:col-start-1 lg:row-start-2 lg:bottom-auto lg:h-[calc(100dvh-66px)] lg:self-start lg:translate-x-0 rtl:lg:translate-x-0 dark:top-0 dark:lg:row-span-2 dark:lg:row-start-1 dark:lg:h-screen ${mobileOpen ? 'translate-x-0' : '-translate-x-full rtl:translate-x-full'
+        className={`sidebar-surface brand-pattern fixed start-0 top-[66px] bottom-0 z-50 flex w-[210px] flex-col items-stretch transition-transform duration-200 max-lg:shadow-2xl lg:sticky lg:col-start-1 lg:row-start-2 lg:bottom-auto lg:h-[calc(100dvh-66px)] lg:self-start lg:translate-x-0 rtl:lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full rtl:translate-x-full'
           }`}
       >
-        <div className="relative shrink-0 px-3 py-2 lg:hidden dark:pt-5 dark:pb-3 dark:lg:block">
-          <div className="flex w-full items-center justify-between">
-            <button
-              onClick={() => {
-                onNavigate('dashboard');
-                onCloseMobile();
-              }}
-              title={t.dashboard}
-              aria-label={t.dashboard}
-              className="hidden items-center justify-center rounded-xl px-2 py-1 outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-[#dc1e2a]/60 dark:flex"
-            >
-              <TransparentLogo
-                src="./kh-logo.jpg"
-                alt="KH Dream"
-                className="h-11 w-auto shrink-0"
-              />
-            </button>
+        <div className="relative shrink-0 px-3 py-2 lg:hidden">
+          <div className="flex w-full items-center justify-end">
             <button
               onClick={onCloseMobile}
-              className="ms-auto rounded-lg p-1 text-blue-100 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-blue-200 lg:hidden dark:text-[color:var(--text-muted)] dark:hover:text-[color:var(--text-muted)]"
+              className="ms-auto rounded-lg p-1 text-blue-100 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-blue-200"
               aria-label="Close navigation"
             >
               <X size={18} />

@@ -463,7 +463,7 @@ export function App() {
           className="crm-card w-full max-w-sm space-y-5 rounded-2xl p-7 text-center"
         >
           <div className="flex justify-center">
-            <TransparentLogo src="./kh-logo.jpg" alt="KH Dream" className="h-14 w-auto" />
+            <TransparentLogo src="./kh-logo.webp" alt="KH Dream" className="h-14 w-auto" />
           </div>
           <div>
             <h2 className="text-lg font-extrabold" style={{ color: 'var(--text-primary)' }}>
@@ -538,7 +538,7 @@ export function App() {
           className="pointer-events-none fixed inset-0 z-0 flex items-center justify-center pt-[66px] select-none lg:ps-[210px]"
         >
           <TransparentLogo
-            src="./kh-logo.jpg"
+            src="./kh-logo.webp"
             alt=""
             className={`workspace-watermark h-auto object-contain ${activePage === 'dashboard' ? 'dashboard-watermark w-[min(600px,81vw)]' : 'w-[min(420px,55vw)]'}`}
           />

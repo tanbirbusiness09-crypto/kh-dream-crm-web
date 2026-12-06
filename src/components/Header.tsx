@@ -243,7 +243,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header
-      className="sticky top-0 z-30 flex h-[66px] shrink-0 items-center justify-between gap-2.5 border-b border-[#8e0b13]/60 px-3 text-white sm:px-4 lg:col-span-2 lg:row-start-1 lg:self-start lg:pe-7 lg:ps-[238px] dark:lg:col-span-1 dark:lg:col-start-2 dark:lg:ps-7"
+      className="sticky top-0 z-30 flex h-[66px] shrink-0 items-center justify-between gap-2.5 border-b border-[#8e0b13]/60 px-3 text-white sm:px-4 lg:col-span-2 lg:row-start-1 lg:self-start lg:pe-7 lg:ps-[238px]"
       style={{
         backgroundImage:
           'radial-gradient(420px 120px at 78% 0%, rgba(255, 130, 138, 0.32), transparent 70%), linear-gradient(180deg, #ff3a47 0%, #e11923 48%, #a60d16 100%)',
@@ -266,9 +266,9 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={onOpenDashboard}
           aria-label={t.dashboard}
           title={t.dashboard}
-          className="grid size-9 shrink-0 place-items-center rounded-full bg-white shadow-[0_3px_10px_rgba(16,23,66,0.28)] outline-none transition-all hover:scale-105 hover:ring-2 hover:ring-white/50 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#e61b24] lg:absolute lg:start-3 lg:top-1/2 lg:size-14 lg:-translate-y-1/2 dark:hidden"
+          className="flex shrink-0 items-center rounded-xl bg-white px-2.5 py-1 shadow-[0_3px_10px_rgba(16,23,66,0.28)] outline-none transition-all hover:scale-105 hover:ring-2 hover:ring-white/50 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#e61b24] lg:absolute lg:start-3 lg:top-1/2 lg:-translate-y-1/2"
         >
-          <TransparentLogo src="./kh-logo.jpg" alt="" className="h-5 w-auto translate-y-[0.4px] lg:h-8" />
+          <TransparentLogo src="./kh-logo.webp" alt="KH Dream Services LTD" className="h-6 w-auto object-contain lg:h-9" />
         </button>
 
         <span
