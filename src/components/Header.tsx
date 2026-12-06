@@ -98,6 +98,7 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header
       className="sticky top-0 z-30 flex h-[66px] items-center justify-between gap-2.5 border-b border-white/10 bg-[#e61b24] px-3 text-white shadow-sm sm:px-4 lg:px-7"
+      style={{ backgroundImage: 'linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 28%)' }}
     >
       {/* Left context */}
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">

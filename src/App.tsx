@@ -12,6 +12,7 @@ import { TeamGrowthViews } from './components/TeamGrowthViews';
 import { QuickSearchModal } from './components/QuickSearchModal';
 import { TransparentLogo } from './components/TransparentLogo';
 import { AddModalType, AddRecordModal } from './components/AddRecordModal';
+import { dashboardDemoData } from './data/dashboardDemoData';
 import {
   initialAgreements,
   initialAuditLogs,
@@ -52,10 +53,13 @@ import {
   todayISO,
 } from './utils/crmHelpers';
 
+const isDemoWorkspace = new URLSearchParams(window.location.search).get('demo') === '1';
+
 function usePersistedState<T>(key: string, initial: T): [T, React.Dispatch<React.SetStateAction<T>>] {
+  const storageKey = isDemoWorkspace ? `demo_${key}` : key;
   const [state, setState] = useState<T>(() => {
     try {
-      const saved = localStorage.getItem(key);
+      const saved = localStorage.getItem(storageKey);
       return saved ? (JSON.parse(saved) as T) : initial;
     } catch {
       return initial;
@@ -63,11 +67,11 @@ function usePersistedState<T>(key: string, initial: T): [T, React.Dispatch<React
   });
   useEffect(() => {
     try {
-      localStorage.setItem(key, JSON.stringify(state));
+      localStorage.setItem(storageKey, JSON.stringify(state));
     } catch {
       // ignore storage quota errors
     }
-  }, [key, state]);
+  }, [storageKey, state]);
   return [state, setState];
 }
 
@@ -113,17 +117,17 @@ export function App() {
   const [locked, setLocked] = useState(false);
   const [unlockPass, setUnlockPass] = useState('');
 
-  const [clients, setClients] = usePersistedState<Client[]>('kh_crm_clients', initialClients);
+  const [clients, setClients] = usePersistedState<Client[]>('kh_crm_clients', isDemoWorkspace ? dashboardDemoData.clients : initialClients);
   const [selectedClientId, setSelectedClientId] = useState<string>(() => clients[0]?.id ?? initialClients[0].id);
-  const [agreements, setAgreements] = usePersistedState<Agreement[]>('kh_crm_agreements', initialAgreements);
-  const [quotations, setQuotations] = usePersistedState<Quotation[]>('kh_crm_quotations', initialQuotations);
-  const [invoices, setInvoices] = usePersistedState<Invoice[]>('kh_crm_invoices', initialInvoices);
+  const [agreements, setAgreements] = usePersistedState<Agreement[]>('kh_crm_agreements', isDemoWorkspace ? dashboardDemoData.agreements : initialAgreements);
+  const [quotations, setQuotations] = usePersistedState<Quotation[]>('kh_crm_quotations', isDemoWorkspace ? dashboardDemoData.quotations : initialQuotations);
+  const [invoices, setInvoices] = usePersistedState<Invoice[]>('kh_crm_invoices', isDemoWorkspace ? dashboardDemoData.invoices : initialInvoices);
   const [services, setServices] = usePersistedState<ServiceCatalogItem[]>('kh_crm_services', initialServices);
-  const [tasks, setTasks] = usePersistedState<ClientTask[]>('kh_crm_tasks', initialTasks);
+  const [tasks, setTasks] = usePersistedState<ClientTask[]>('kh_crm_tasks', isDemoWorkspace ? dashboardDemoData.tasks : initialTasks);
   const [saudiEmployees, setSaudiEmployees] = usePersistedState<SaudiEmployee[]>('kh_crm_saudi', initialSaudiEmployees);
-  const [khedmaSubs, setKhedmaSubs] = usePersistedState<KhedmaSubscription[]>('kh_crm_khedma', initialKhedmaSubscriptions);
+  const [khedmaSubs, setKhedmaSubs] = usePersistedState<KhedmaSubscription[]>('kh_crm_khedma', isDemoWorkspace ? [] : initialKhedmaSubscriptions);
   const [staffUsers, setStaffUsers] = usePersistedState<StaffUser[]>('kh_crm_staff', initialStaffUsers);
-  const [auditLogs, setAuditLogs] = usePersistedState<AuditLogEntry[]>('kh_crm_audit', initialAuditLogs);
+  const [auditLogs, setAuditLogs] = usePersistedState<AuditLogEntry[]>('kh_crm_audit', isDemoWorkspace ? [] : initialAuditLogs);
   const [workItems, setWorkItems] = usePersistedState<WorkItem[]>('kh_crm_work', []);
 
   useEffect(() => {
@@ -494,6 +498,14 @@ export function App() {
         </div>
 
         <main className="relative z-10 mx-auto w-full max-w-[1450px] flex-1 px-4 pt-6 pb-12 sm:px-7">
+          {isDemoWorkspace && (
+            <div className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100">
+              <span className="font-bold">{lang === 'ar' ? 'مساحة تجريبية' : 'Demo workspace'}</span>
+              <a className="font-semibold underline-offset-2 hover:underline focus-visible:underline" href={window.location.pathname}>
+                {lang === 'ar' ? 'العودة إلى مساحة العمل' : 'Exit demo'}
+              </a>
+            </div>
+          )}
           {activePage === 'dashboard' && (
             <DashboardView
               lang={lang}

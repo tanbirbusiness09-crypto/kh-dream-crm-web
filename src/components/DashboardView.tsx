@@ -5,14 +5,15 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
-  FileClock,
   FileText,
-  ListChecks,
   Plus,
 } from 'lucide-react';
 import { Agreement, Client, ClientTask, Invoice, Language, PageId, Quotation } from '../types/crm';
 import { translations } from '../data/translations';
 import { daysUntil } from '../utils/crmHelpers';
+import { DashboardCalendar } from './DashboardCalendar';
+
+const analyticsPanel = 'min-w-0 rounded-2xl border border-[#d4dbe6] bg-white p-3.5 text-[#0b1738] sm:p-4 dark:border-slate-700 dark:bg-[#171f35] dark:text-slate-50';
 
 interface DashboardViewProps {
   lang: Language;
@@ -142,7 +143,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   return (
     <div className="page-enter space-y-6">
-      <section className="space-y-4 sm:space-y-8 xl:space-y-9">
+      <section className="space-y-4 sm:space-y-5">
         <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4">
           {metrics.map((metric) => {
             const isColumnChart = metric.chart === 'columns';
@@ -156,18 +157,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 key={metric.target}
                 type="button"
                 onClick={() => onNavigate(metric.target)}
-                className="flex min-h-48 min-w-0 flex-col rounded-2xl border border-[#d4dbe6] bg-white p-3.5 text-start text-[#0b1738] transition-colors hover:border-[#9ab0d0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#245fc7] sm:min-h-62 sm:p-5 xl:min-h-78 xl:p-6 2xl:min-h-98 2xl:p-8 dark:border-slate-700 dark:bg-[#171f35] dark:text-slate-50 dark:hover:border-blue-500"
+                className="grid min-w-0 grid-cols-1 items-end gap-y-1.5 rounded-2xl border border-[#d4dbe6] bg-white p-3.5 text-start text-[#0b1738] transition-colors hover:border-[#9ab0d0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#245fc7] sm:p-4 xl:min-h-33 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] xl:gap-x-3 dark:border-slate-700 dark:bg-[#171f35] dark:text-slate-50 dark:hover:border-blue-500"
               >
-                <span className="text-base leading-tight font-extrabold tracking-tight sm:text-xl xl:text-2xl 2xl:text-[32px]">{metric.label}</span>
-                <span className="mt-3 text-4xl leading-none font-extrabold tracking-tight tabular-nums sm:text-5xl xl:mt-5 xl:text-6xl 2xl:text-[76px]">{metric.value}</span>
-                <span className="mt-2 text-xs leading-snug text-slate-700 tabular-nums sm:text-sm xl:text-base 2xl:text-lg dark:text-slate-300">{metric.summary}</span>
-                <span className="mt-auto flex h-16 w-full shrink-0 items-center pt-3 sm:h-23 xl:h-29">
+                <span className="self-start text-base leading-tight font-extrabold tracking-tight sm:text-xl xl:col-span-2">{metric.label}</span>
+                <span className="text-4xl leading-none font-extrabold tracking-tight tabular-nums sm:text-5xl">{metric.value}</span>
+                <span className="order-last min-w-0 break-words text-xs leading-snug text-slate-700 tabular-nums xl:col-span-2 dark:text-slate-300">{metric.summary}</span>
+                <span className="flex h-10 w-full min-w-0 items-center py-1 xl:h-13">
                   <span
                     role="img"
                     aria-label={chartLabel}
                     className={isColumnChart
-                      ? 'flex h-full w-full items-end gap-2.5 px-0.5 sm:gap-3'
-                      : 'flex h-4 w-full overflow-hidden rounded-md bg-[#e8eef6] sm:h-5 xl:h-6 2xl:h-7 dark:bg-slate-700'}
+                      ? 'flex h-full w-full items-end gap-2 px-0.5 sm:gap-2.5'
+                      : 'flex h-3 w-full overflow-hidden rounded-md bg-[#e8eef6] xl:h-4 dark:bg-slate-700'}
                   >
                     {metric.segments.map((segment) => (
                       <span
@@ -193,7 +194,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               key={action.type}
               type="button"
               onClick={() => onOpenAddModal(action.type)}
-              className="flex min-h-15 min-w-0 items-center gap-2.5 rounded-xl border border-[#d4dbe6] bg-white px-2.5 py-2 text-start text-[#0b1738] transition-colors hover:border-[#9ab0d0] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#245fc7] sm:min-h-17 sm:gap-3.5 sm:px-4 xl:min-h-19 xl:px-5 2xl:min-h-22 dark:border-slate-700 dark:bg-[#171f35] dark:text-slate-50 dark:hover:border-blue-500 dark:hover:bg-slate-800"
+              className="flex min-h-15 min-w-0 items-center gap-2.5 rounded-xl border border-[#d4dbe6] bg-white px-2.5 py-2 text-start text-[#0b1738] transition-colors hover:border-[#9ab0d0] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#245fc7] sm:min-h-17 sm:gap-3.5 sm:px-4 xl:min-h-19 xl:px-5 dark:border-slate-700 dark:bg-[#171f35] dark:text-slate-50 dark:hover:border-blue-500 dark:hover:bg-slate-800"
             >
               <span aria-hidden="true" className={`flex size-9 shrink-0 items-center justify-center rounded-lg text-white [&>svg]:size-[21px] sm:size-10 xl:[&>svg]:size-6 2xl:size-12 ${action.iconColor}`}>
                 {action.icon}
@@ -204,19 +205,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </section>
 
-      {/* Middle 2-Column Analytical Panels */}
-      <section className="grid grid-cols-1 gap-5 lg:grid-cols-[1.2fr_1fr]">
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.85fr)_minmax(0,1fr)]">
         {/* Task Distribution */}
-        <div className="crm-card flex flex-col justify-between rounded-2xl p-6">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1b2566]/10 text-[#1b2566] dark:bg-blue-500/15 dark:text-blue-300">
-                <ListChecks size={18} />
-              </span>
-              <h3 className="text-[15.5px] font-bold" style={{ color: 'var(--text-primary)' }}>
-                {t.taskDistribution}
-              </h3>
-            </div>
+        <div className={analyticsPanel}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xl font-extrabold tracking-tight">{t.taskDistribution}</h3>
             <button
               onClick={() => onNavigate('client-tasks')}
               className="rounded-lg border px-3 py-1.5 text-[12px] font-semibold transition-colors hover:border-[#1b2566]/50 hover:text-[#1b2566] dark:hover:text-white"
@@ -244,24 +237,27 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </button>
             </div>
           ) : (
-            <div className="mt-5 space-y-3.5">
-              {(['New', 'In Progress', 'Waiting', 'Completed'] as const).map((status) => {
+            <div className="mt-3 divide-y divide-slate-200 dark:divide-slate-700">
+              {([
+                { status: 'New', label: isArabic ? 'جديدة' : 'New', color: 'bg-[#1686f7]' },
+                { status: 'In Progress', label: isArabic ? 'قيد التنفيذ' : 'In Progress', color: 'bg-[#f5a400]' },
+                { status: 'Waiting', label: isArabic ? 'بانتظار الرد' : 'Waiting', color: 'bg-[#18b5ad]' },
+                { status: 'Completed', label: isArabic ? 'مكتملة' : 'Completed', color: 'bg-[#ee3045]' },
+              ] as const).map(({ status, label, color }) => {
                 const count = tasks.filter((tk) => tk.status === status).length;
                 const pct = Math.round((count / tasks.length) * 100);
                 return (
-                  <div key={status} className="space-y-1.5">
-                    <div className="flex justify-between text-xs font-semibold">
-                      <span style={{ color: 'var(--text-primary)' }}>{status}</span>
-                      <span className="tabular-nums" style={{ color: 'var(--text-muted)' }}>
-                        {count} ({pct}%)
-                      </span>
+                  <div key={status} className="space-y-2 py-3.5">
+                    <div className="flex justify-between gap-2 text-sm font-semibold">
+                      <span>{label}</span>
+                      <span className="tabular-nums">{count}</span>
                     </div>
                     <div
-                      className="h-2.5 overflow-hidden rounded-full"
-                      style={{ backgroundColor: 'var(--bg-card-subtle)' }}
+                      className="h-2.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
+                      aria-hidden="true"
                     >
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#1b2566] to-[#dc1e2a] transition-all duration-500"
+                        className={`h-full rounded-full ${color} motion-safe:transition-[width]`}
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -272,17 +268,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           )}
         </div>
 
+        <DashboardCalendar lang={lang} tasks={tasks} documents={allDocs} />
+
         {/* Expiry Overview */}
-        <div className="crm-card rounded-2xl p-6">
-          <div className="mb-5 flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-400">
-                <FileClock size={18} />
-              </span>
-              <h3 className="text-[15.5px] font-bold" style={{ color: 'var(--text-primary)' }}>
-                {t.expiryOverview}
-              </h3>
-            </div>
+        <div className={analyticsPanel}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xl font-extrabold tracking-tight">{t.expiryOverview}</h3>
             <button
               onClick={() => onNavigate('client-dossier')}
               className="rounded-lg border px-3 py-1.5 text-[12px] font-semibold transition-colors hover:border-[#1b2566]/50"
@@ -296,42 +287,30 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </button>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="mt-3 divide-y divide-slate-200 dark:divide-slate-700">
             {[
               {
                 label: t.expiredDocs,
                 count: expiredDocsCount,
-                dot: 'bg-[#dc1e2a]',
-                badge: expiredDocsCount > 0 ? 'bg-[#dc1e2a]/12 text-[#dc1e2a]' : 'bg-slate-500/10 text-[color:var(--text-muted)]',
+                badge: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300',
               },
               {
                 label: t.expiring60,
                 count: expiring60Count,
-                dot: 'bg-amber-500',
-                badge: expiring60Count > 0 ? 'bg-amber-500/15 text-amber-600' : 'bg-slate-500/10 text-[color:var(--text-muted)]',
+                badge: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
               },
               {
                 label: t.expiring7,
                 count: expiring7Count,
-                dot: 'bg-orange-500',
-                badge: expiring7Count > 0 ? 'bg-orange-500/15 text-orange-600' : 'bg-slate-500/10 text-[color:var(--text-muted)]',
+                badge: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300',
               },
             ].map((row) => (
               <div
                 key={row.label}
-                className="flex items-center justify-between rounded-xl border px-4 py-3 transition-colors hover:border-[#1b2566]/30"
-                style={{
-                  backgroundColor: 'var(--bg-card-subtle)',
-                  borderColor: 'var(--border-warm)',
-                }}
+                className="flex items-center justify-between gap-2 py-3.5"
               >
-                <div className="flex items-center gap-3">
-                  <span className={`h-2.5 w-2.5 rounded-full ${row.dot}`} />
-                  <span className="text-[13px] font-semibold" style={{ color: 'var(--text-primary)' }}>
-                    {row.label}
-                  </span>
-                </div>
-                <span className={`tabular-nums rounded-lg px-2.5 py-0.5 text-[13px] font-extrabold ${row.badge}`}>
+                <span className="text-sm font-semibold">{row.label}</span>
+                <span className={`min-w-8 rounded-full px-2 py-0.5 text-center text-sm font-extrabold tabular-nums ${row.badge}`}>
                   {row.count}
                 </span>
               </div>

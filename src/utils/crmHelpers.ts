@@ -6,6 +6,16 @@ export function todayISO(): string {
   return `${y}-${m}-${d}`;
 }
 
+export function todayRiyadhISO(): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Riyadh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  return ['year', 'month', 'day'].map((type) => parts.find((part) => part.type === type)?.value).join('-');
+}
+
 export function addDaysISO(baseISO: string, days: number): string {
   const parsed = new Date(baseISO);
   const dt = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
