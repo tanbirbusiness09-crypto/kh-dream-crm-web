@@ -211,14 +211,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1b2566]/10 text-[#1b2566] dark:bg-blue-500/15 dark:text-blue-300">
                 <ListChecks size={18} />
               </span>
-              <div>
-                <h3 className="text-[15.5px] font-bold" style={{ color: 'var(--text-primary)' }}>
-                  {t.taskDistribution}
-                </h3>
-                <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-                  {t.taskDistSubtitle}
-                </p>
-              </div>
+              <h3 className="text-[15.5px] font-bold" style={{ color: 'var(--text-primary)' }}>
+                {t.taskDistribution}
+              </h3>
             </div>
             <button
               onClick={() => onNavigate('client-tasks')}
@@ -239,9 +234,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
             >
               <CheckCircle2 size={22} className="text-[#1b2566]/45 dark:text-slate-500" />
-              <div className="text-[13px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-                {t.noTasksYet}
-              </div>
               <button
                 onClick={() => onOpenAddModal('task')}
                 className="mt-1 inline-flex items-center gap-1 rounded-lg bg-[#1b2566] px-3 py-1 text-[11.5px] font-bold text-white hover:opacity-90"
@@ -285,14 +277,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-400">
                 <FileClock size={18} />
               </span>
-              <div>
-                <h3 className="text-[15.5px] font-bold" style={{ color: 'var(--text-primary)' }}>
-                  {t.expiryOverview}
-                </h3>
-                <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-                  {t.expirySubtitle}
-                </p>
-              </div>
+              <h3 className="text-[15.5px] font-bold" style={{ color: 'var(--text-primary)' }}>
+                {t.expiryOverview}
+              </h3>
             </div>
             <button
               onClick={() => onNavigate('client-dossier')}
