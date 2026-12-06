@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { AdminTab, Language } from '../types/crm';
 import { translations } from '../data/translations';
+import { TransparentLogo } from './TransparentLogo';
 
 const headerIconButton = 'flex size-9 shrink-0 items-center justify-center rounded-full border border-white/20 bg-[color:var(--crimson-dark)] text-white transition-colors hover:bg-[#9c1019] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
 
@@ -28,6 +29,7 @@ interface HeaderProps {
   onOpenSearch: () => void;
   onOpenAdminTab: (tab: AdminTab) => void;
   onOpenMobile: () => void;
+  onOpenDashboard: () => void;
   onLogout: () => void;
   adminName: string;
   adminEmail: string;
@@ -41,6 +43,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenSearch,
   onOpenAdminTab,
   onOpenMobile,
+  onOpenDashboard,
   onLogout,
   adminName,
   adminEmail,
@@ -97,7 +100,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header
-      className="sticky top-0 z-30 flex h-[66px] items-center justify-between gap-2.5 border-b border-white/10 bg-[#e61b24] px-3 text-white shadow-sm sm:px-4 lg:px-7"
+      className="sticky top-0 z-30 flex h-[66px] shrink-0 items-center justify-between gap-2.5 border-b border-white/10 bg-[#e61b24] px-3 text-white shadow-sm sm:px-4 lg:col-span-2 lg:row-start-1 lg:self-start lg:pe-7 lg:ps-[238px] dark:lg:col-span-1 dark:lg:col-start-2 dark:lg:ps-7"
       style={{ backgroundImage: 'linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 28%)' }}
     >
       {/* Left context */}
@@ -110,7 +113,17 @@ export const Header: React.FC<HeaderProps> = ({
           <Menu size={18} />
         </button>
 
-        <div className="flex min-w-0 items-center gap-2.5 text-[13px] sm:text-[14px]">
+        <button
+          type="button"
+          onClick={onOpenDashboard}
+          aria-label={t.dashboard}
+          title={t.dashboard}
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-white outline-none transition-shadow hover:ring-2 hover:ring-white/40 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#e61b24] lg:absolute lg:start-3 lg:top-1/2 lg:size-14 lg:-translate-y-1/2 dark:hidden"
+        >
+          <TransparentLogo src="./kh-logo.jpg" alt="" className="h-5 w-auto translate-y-[0.4px] lg:h-8" />
+        </button>
+
+        <div className={`flex min-w-0 items-center gap-2.5 text-[13px] sm:text-[14px]${darkMode ? '' : ' max-[359px]:sr-only'}`}>
           <span className="font-bold leading-tight tracking-tight">
             {t.clientDocuments}
           </span>

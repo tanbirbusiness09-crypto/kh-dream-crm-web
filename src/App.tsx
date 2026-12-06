@@ -493,7 +493,30 @@ export function App() {
   }
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen flex-col lg:grid lg:grid-cols-[210px_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
+      <Header
+        lang={lang}
+        onToggleLang={setLang}
+        darkMode={darkMode}
+        onToggleDark={() => setDarkMode((d) => !d)}
+        onOpenSearch={() => setSearchOpen(true)}
+        onOpenAdminTab={(tab) => {
+          setAdminTab(tab);
+          setActivePage('staff-security');
+        }}
+        onOpenMobile={() => setMobileOpen(true)}
+        onOpenDashboard={() => {
+          setActivePage('dashboard');
+          setMobileOpen(false);
+        }}
+        onLogout={() => {
+          logAudit('Workspace Locked', 'Logins', `Session locked by ${adminName}`);
+          setLocked(true);
+        }}
+        adminName={adminName}
+        adminEmail={adminEmail}
+      />
+
       <Sidebar
         activePage={activePage}
         onNavigate={setActivePage}
@@ -508,26 +531,7 @@ export function App() {
         onCloseMobile={() => setMobileOpen(false)}
       />
 
-      <div className={`flex min-w-0 flex-1 flex-col${activePage === 'dashboard' ? ' bg-[#f5efe0] dark:bg-transparent' : ''}`}>
-        <Header
-          lang={lang}
-          onToggleLang={setLang}
-          darkMode={darkMode}
-          onToggleDark={() => setDarkMode((d) => !d)}
-          onOpenSearch={() => setSearchOpen(true)}
-          onOpenAdminTab={(tab) => {
-            setAdminTab(tab);
-            setActivePage('staff-security');
-          }}
-          onOpenMobile={() => setMobileOpen(true)}
-          onLogout={() => {
-            logAudit('Workspace Locked', 'Logins', `Session locked by ${adminName}`);
-            setLocked(true);
-          }}
-          adminName={adminName}
-          adminEmail={adminEmail}
-        />
-
+      <div className={`flex min-w-0 flex-1 flex-col lg:col-start-2 lg:row-start-2${activePage === 'dashboard' ? ' bg-[#f5efe0] dark:bg-transparent' : ''}`}>
         {/* Centered theme-matched logo watermark behind main workspace */}
         <div
           aria-hidden="true"

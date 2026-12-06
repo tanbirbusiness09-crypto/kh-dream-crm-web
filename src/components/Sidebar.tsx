@@ -237,16 +237,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <>
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs lg:hidden"
+          className="fixed inset-x-0 top-[66px] bottom-0 z-40 bg-black/50 backdrop-blur-xs lg:hidden dark:top-0"
           onClick={onCloseMobile}
         />
       )}
 
       <aside
-        className={`sidebar-surface fixed inset-y-0 start-0 z-50 flex w-[210px] flex-col items-stretch transition-transform duration-200 max-lg:shadow-2xl lg:sticky lg:top-0 lg:h-screen lg:w-[210px] lg:translate-x-0 rtl:lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full rtl:translate-x-full'
+        className={`sidebar-surface fixed start-0 top-[66px] bottom-0 z-50 flex w-[210px] flex-col items-stretch transition-transform duration-200 max-lg:shadow-2xl lg:sticky lg:col-start-1 lg:row-start-2 lg:bottom-auto lg:h-[calc(100dvh-66px)] lg:self-start lg:translate-x-0 rtl:lg:translate-x-0 dark:top-0 dark:lg:row-span-2 dark:lg:row-start-1 dark:lg:h-screen ${mobileOpen ? 'translate-x-0' : '-translate-x-full rtl:translate-x-full'
           }`}
       >
-        <div className="relative shrink-0 px-3 pt-5 pb-3">
+        <div className="relative shrink-0 px-3 py-2 lg:hidden dark:pt-5 dark:pb-3 dark:lg:block">
           <div className="flex w-full items-center justify-between">
             <button
               onClick={() => {
@@ -255,17 +255,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }}
               title={t.dashboard}
               aria-label={t.dashboard}
-              className="grid size-18 shrink-0 place-items-center rounded-full bg-white outline-none transition-shadow hover:ring-2 hover:ring-white/40 focus-visible:ring-2 focus-visible:ring-blue-200 dark:size-auto dark:rounded-xl dark:bg-transparent dark:px-2 dark:py-1 dark:transition-transform dark:hover:scale-105 dark:hover:ring-0 dark:focus-visible:ring-[#dc1e2a]/60"
+              className="hidden items-center justify-center rounded-xl px-2 py-1 outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-[#dc1e2a]/60 dark:flex"
             >
               <TransparentLogo
                 src="./kh-logo.jpg"
                 alt="KH Dream"
-                className="h-10 w-auto shrink-0 translate-y-[0.5px] dark:h-11 dark:translate-y-0"
+                className="h-11 w-auto shrink-0"
               />
             </button>
             <button
               onClick={onCloseMobile}
-              className="rounded-lg p-1 text-blue-100 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-blue-200 lg:hidden dark:text-[color:var(--text-muted)] dark:hover:text-[color:var(--text-muted)]"
+              className="ms-auto rounded-lg p-1 text-blue-100 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-blue-200 lg:hidden dark:text-[color:var(--text-muted)] dark:hover:text-[color:var(--text-muted)]"
               aria-label="Close navigation"
             >
               <X size={18} />
