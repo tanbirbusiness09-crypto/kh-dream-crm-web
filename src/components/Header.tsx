@@ -6,9 +6,11 @@ import {
   Database,
   Globe2,
   LogOut,
+  Maximize2,
   Menu,
+  Minimize2,
   MoonStar,
-  ScanSearch,
+  Search,
   Shield,
   SunMedium,
   UserCog,
@@ -50,8 +52,27 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const t = translations[lang];
   const [profileOpen, setProfileOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // ignore if browser blocks fullscreen
+    }
+  };
 
   const openProfile = () => {
     if (closeTimer.current) {
@@ -138,16 +159,21 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
         <button
           onClick={onOpenSearch}
-          aria-label={t.quickSearch}
-          className="flex h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-white/80 bg-white px-2.5 text-[13px] font-semibold text-[#1b2566] shadow-xs transition-all duration-150 hover:bg-slate-50 hover:ring-2 hover:ring-white/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:px-3.5"
+          aria-label={lang === 'ar' ? 'بحث' : 'Search'}
+          className="flex h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-white/80 bg-white px-3 text-[13px] font-semibold text-[#1b2566] shadow-xs transition-all duration-150 hover:bg-slate-50 hover:ring-2 hover:ring-white/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:px-4"
         >
-          <ScanSearch size={15} className="text-[#dc1e2a]" />
-          <span className="hidden md:inline">{t.quickSearch}</span>
-          <kbd
-            className="hidden rounded-md bg-[#1b2566]/8 px-1.5 py-0.5 text-[10px] font-bold text-[#1b2566] md:inline"
-          >
-            Ctrl K
-          </kbd>
+          <Search size={15} className="shrink-0 text-[#dc1e2a]" />
+          <span className="hidden md:inline">{lang === 'ar' ? 'بحث' : 'Search'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+          aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+          className={headerIconButton}
+        >
+          {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
         </button>
 
         <button
