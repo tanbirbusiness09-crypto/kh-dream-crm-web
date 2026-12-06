@@ -6,6 +6,7 @@ import {
   FilePlus2,
   FileSignature,
   FileSpreadsheet,
+  LayoutDashboard,
   ListOrdered,
   Settings2,
   UserPlus,
@@ -77,6 +78,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
     {
       title: t.groupClientOps,
       items: [
+        {
+          key: 'dashboard',
+          label: t.dashboard,
+          icon: <LayoutDashboard size={iconSize} strokeWidth={strokeWidth} />,
+          tone: TONES.dashboard,
+          page: 'dashboard',
+          activeOn: ['dashboard'],
+        },
         {
           key: 'client',
           label: t.navClient,
