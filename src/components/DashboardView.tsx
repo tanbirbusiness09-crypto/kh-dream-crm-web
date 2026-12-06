@@ -155,17 +155,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               key={metric.target}
               type="button"
               onClick={() => onNavigate(metric.target)}
-              className="group flex min-w-0 flex-col gap-2 rounded-xl border border-[color:var(--border-warm)] bg-[color:var(--bg-card)] p-3 text-start text-[color:var(--text-primary)] transition-colors hover:border-[#1b2566]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b2566] sm:p-4 dark:hover:border-blue-300/50 dark:focus-visible:outline-blue-300"
+              className="flex min-w-0 flex-col gap-2 rounded-xl border border-[#d6e0f1] bg-[#eef3fc] p-3 text-start transition-colors hover:border-[#a3b5d7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b2566] sm:p-4 dark:border-[#344567] dark:bg-[#18233f] dark:hover:border-[#536b97] dark:focus-visible:outline-blue-300"
             >
-              <span className="flex w-full items-center gap-2 text-[color:var(--text-muted)]">
+              <span className="flex w-full items-center gap-2 text-slate-600 dark:text-slate-300">
                 <span aria-hidden="true" className="shrink-0 text-[#1b2566] dark:text-blue-300">
                   {metric.icon}
                 </span>
                 <span className="flex-1 text-xs font-semibold sm:text-sm">{metric.label}</span>
                 <ArrowUpRight size={14} aria-hidden="true" className="hidden shrink-0 sm:block" />
               </span>
-              <span className="text-3xl leading-none font-bold tabular-nums">{metric.value}</span>
-              <span className={`text-xs font-medium tabular-nums ${metric.statusClassName ?? 'text-[color:var(--text-muted)]'}`}>
+              <span className="text-3xl leading-none font-bold text-[#1b2566] tabular-nums dark:text-slate-50">{metric.value}</span>
+              <span className={`text-xs font-medium tabular-nums ${metric.statusClassName ?? 'text-slate-600 dark:text-slate-300'}`}>
                 {metric.summary}
               </span>
             </button>
