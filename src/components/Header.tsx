@@ -6,9 +6,7 @@ import {
   Database,
   LogOut,
   Menu,
-  Moon,
   Shield,
-  Sun,
   UserCog,
   Users,
 } from 'lucide-react';
@@ -16,57 +14,136 @@ import { AdminTab, Language } from '../types/crm';
 import { translations } from '../data/translations';
 import { TransparentLogo } from './TransparentLogo';
 
-const headerIconButton =
-  'group flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/90 bg-white text-[#1b2566] shadow-[0_3px_0_rgba(120,10,18,0.28),0_6px_14px_-4px_rgba(16,23,66,0.28)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-white hover:text-[#dc1e2a] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+/* Boxless 3D Header Icon Button with attractive spring lift & glow */
+const header3dIconBtn =
+  'group relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-transparent text-white transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:scale-115 active:translate-y-0 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
 
-/* Solid / Filled ("vorat") icons for the header */
-const SolidSearchIcon = () => (
-  <svg viewBox="0 0 24 24" className="size-4 shrink-0" aria-hidden="true">
+/* 3D Glossy SVG Icons (no outer box, larger 24px size, specular gradient + 3D drop shadow) */
+const Icon3DSearch = () => (
+  <svg
+    viewBox="0 0 24 24"
+    className="size-4.5 shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6"
+    style={{ filter: 'drop-shadow(0 2px 3px rgba(16,23,66,0.28))' }}
+    aria-hidden="true"
+  >
+    <defs>
+      <linearGradient id="h3d-search" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#26358c" />
+        <stop offset="100%" stopColor="#101742" />
+      </linearGradient>
+    </defs>
     <path
-      fill="currentColor"
+      fill="url(#h3d-search)"
       d="M10.5 2a8.5 8.5 0 1 0 5.3 15.14l4.03 4.03a1.5 1.5 0 0 0 2.12-2.12l-4.03-4.03A8.5 8.5 0 0 0 10.5 2Z"
     />
-    <circle cx="10.5" cy="10.5" r="4.2" fill="#ffffff" />
+    <circle cx="10.5" cy="10.5" r="4.3" fill="#ffffff" />
+    <path d="M7.8 8.6a3.4 3.4 0 0 1 4.4-1.1" fill="none" stroke="#93c5fd" strokeWidth="1.2" strokeLinecap="round" />
   </svg>
 );
 
-const SolidFullscreenIcon = ({ active }: { active: boolean }) =>
-  active ? (
-    <svg viewBox="0 0 24 24" className="size-4 shrink-0" aria-hidden="true">
-      <rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor" />
+const Icon3DFullscreen = ({ active }: { active: boolean }) => (
+  <svg
+    viewBox="0 0 24 24"
+    className="size-6 shrink-0 transition-transform duration-200 group-hover:scale-110"
+    style={{ filter: 'drop-shadow(0 3px 5px rgba(80, 5, 10, 0.5))' }}
+    aria-hidden="true"
+  >
+    <defs>
+      <linearGradient id="h3d-white" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#ffffff" />
+        <stop offset="100%" stopColor="#dbeafe" />
+      </linearGradient>
+    </defs>
+    {active ? (
       <path
-        fill="#ffffff"
-        d="M9 5v4H5v2h6V5H9Zm6 4V5h-2v6h6V9h-4Zm-6 6H5v2h4v4h2v-6Zm6 0v6h-2v-6h6v2h-4Z"
+        fill="url(#h3d-white)"
+        d="M8 3.5a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1 0-3h1.5V5A1.5 1.5 0 0 1 8 3.5Zm8 0A1.5 1.5 0 0 1 17.5 5v1.5H19a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 16 3.5Zm-8 11a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-3 0v-1.5H5a1.5 1.5 0 0 1 0-3h3Zm8 0h3a1.5 1.5 0 0 1 0 3h-1.5V19a1.5 1.5 0 0 1-3 0v-3a1.5 1.5 0 0 1 1.5-1.5Z"
       />
-    </svg>
-  ) : (
-    <svg viewBox="0 0 24 24" className="size-4 shrink-0" aria-hidden="true">
-      <rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor" />
+    ) : (
       <path
-        fill="#ffffff"
-        d="M7 11V7h4v2H9v2H7Zm6-4h4v4h-2V9h-2V7Zm-4 8h2v2H7v-4h2v2Zm6 0v-2h2v4h-4v-2h2Z"
+        fill="url(#h3d-white)"
+        d="M5 3.5h4a1.5 1.5 0 0 1 0 3H6.5V9a1.5 1.5 0 0 1-3 0V5A1.5 1.5 0 0 1 5 3.5Zm10 0h4A1.5 1.5 0 0 1 20.5 5v4a1.5 1.5 0 0 1-3 0V6.5H15a1.5 1.5 0 0 1 0-3Zm-10 17A1.5 1.5 0 0 1 3.5 19v-4a1.5 1.5 0 0 1 3 0v2.5H9a1.5 1.5 0 0 1 0 3H5Zm14 0h-4a1.5 1.5 0 0 1 0-3h2.5V15a1.5 1.5 0 0 1 3 0v4a1.5 1.5 0 0 1-1.5 1.5Z"
       />
-    </svg>
-  );
+    )}
+  </svg>
+);
 
-const SolidGlobeIcon = () => (
-  <svg viewBox="0 0 24 24" className="size-4 shrink-0" aria-hidden="true">
-    <circle cx="12" cy="12" r="9.5" fill="currentColor" />
+const Icon3DTheme = ({ dark }: { dark: boolean }) => (
+  <svg
+    viewBox="0 0 24 24"
+    className="size-6 shrink-0 transition-transform duration-300 group-hover:rotate-18"
+    style={{ filter: 'drop-shadow(0 3px 5px rgba(80, 5, 10, 0.5))' }}
+    aria-hidden="true"
+  >
+    <defs>
+      <linearGradient id="h3d-sun" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#fef08a" />
+        <stop offset="100%" stopColor="#f59e0b" />
+      </linearGradient>
+      <linearGradient id="h3d-moon" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#ffffff" />
+        <stop offset="100%" stopColor="#bfdbfe" />
+      </linearGradient>
+    </defs>
+    {dark ? (
+      <>
+        <circle cx="12" cy="12" r="5" fill="url(#h3d-sun)" />
+        <path
+          stroke="#fef08a"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          d="M12 2v2.4M12 19.6V22M4.93 4.93l1.7 1.7M17.37 17.37l1.7 1.7M2 12h2.4M19.6 12H22M4.93 19.07l1.7-1.7M17.37 6.63l1.7-1.7"
+        />
+      </>
+    ) : (
+      <path
+        fill="url(#h3d-moon)"
+        d="M20.6 14.3A8.8 8.8 0 0 1 9.7 3.4a.8.8 0 0 0-.96-.97A9.5 9.5 0 1 0 21.57 15.26a.8.8 0 0 0-.97-.96Z"
+      />
+    )}
+  </svg>
+);
+
+const Icon3DGlobe = () => (
+  <svg
+    viewBox="0 0 24 24"
+    className="size-6 shrink-0 transition-transform duration-300 group-hover:rotate-12"
+    style={{ filter: 'drop-shadow(0 3px 5px rgba(80, 5, 10, 0.5))' }}
+    aria-hidden="true"
+  >
+    <defs>
+      <linearGradient id="h3d-globe" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#ffffff" />
+        <stop offset="100%" stopColor="#cbd5e1" />
+      </linearGradient>
+    </defs>
+    <circle cx="12" cy="12" r="9.5" fill="url(#h3d-globe)" />
     <path
       fill="none"
-      stroke="#ffffff"
-      strokeWidth="1.6"
-      d="M2.8 12h18.4M12 2.5c2.6 2.7 4 6 4 9.5s-1.4 6.8-4 9.5c-2.6-2.7-4-6-4-9.5s1.4-6.8 4-9.5Z"
+      stroke="#b91c1c"
+      strokeWidth="1.5"
+      d="M2.9 12h18.2M12 2.5c2.6 2.7 4 6 4 9.5s-1.4 6.8-4 9.5c-2.6-2.7-4-6-4-9.5s1.4-6.8 4-9.5Z"
     />
   </svg>
 );
 
-const SolidUserIcon = () => (
-  <svg viewBox="0 0 24 24" className="size-4 shrink-0" aria-hidden="true">
-    <circle cx="12" cy="8" r="4.2" fill="currentColor" />
+const Icon3DUser = () => (
+  <svg
+    viewBox="0 0 24 24"
+    className="size-6 shrink-0 transition-transform duration-200 group-hover:scale-110"
+    style={{ filter: 'drop-shadow(0 3px 5px rgba(80, 5, 10, 0.5))' }}
+    aria-hidden="true"
+  >
+    <defs>
+      <linearGradient id="h3d-user" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#ffffff" />
+        <stop offset="100%" stopColor="#dbeafe" />
+      </linearGradient>
+    </defs>
+    <circle cx="12" cy="7.8" r="4.2" fill="url(#h3d-user)" />
     <path
-      fill="currentColor"
-      d="M4.5 19.5c0-3.3 3.36-5.5 7.5-5.5s7.5 2.2 7.5 5.5v.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5v-.5Z"
+      fill="url(#h3d-user)"
+      d="M4.5 19.3c0-3.3 3.36-5.5 7.5-5.5s7.5 2.2 7.5 5.5v.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5v-.5Z"
     />
   </svg>
 );
@@ -181,10 +258,10 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <button
           onClick={onOpenMobile}
-          className={`${headerIconButton} lg:hidden`}
+          className={`${header3dIconBtn} lg:hidden`}
           aria-label="Open menu"
         >
-          <Menu size={18} strokeWidth={2.4} />
+          <Menu size={22} strokeWidth={2.4} />
         </button>
 
         <button
@@ -199,29 +276,29 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Right actions */}
-      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-        {/* White Search Pill with Solid Icon */}
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        {/* Crisp White Search Pill */}
         <button
           onClick={onOpenSearch}
           aria-label={lang === 'ar' ? 'بحث' : 'Search'}
-          className="group flex h-9 min-w-9 items-center justify-center gap-2 rounded-xl border border-white/90 bg-white px-3 text-[13px] font-bold text-[#1b2566] shadow-[0_3px_0_rgba(120,10,18,0.28),0_6px_14px_-4px_rgba(16,23,66,0.28)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-white hover:text-[#dc1e2a] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:px-4"
+          className="group flex h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-white/90 bg-white px-3 text-[13px] font-bold text-[#1b2566] shadow-[0_3px_0_rgba(120,10,18,0.28),0_6px_14px_-4px_rgba(16,23,66,0.28)] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:scale-105 hover:text-[#dc1e2a] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:px-4"
         >
-          <SolidSearchIcon />
+          <Icon3DSearch />
           <span className="hidden md:inline">{lang === 'ar' ? 'بحث' : 'Search'}</span>
         </button>
 
-        {/* Fullscreen Button with Solid Icon */}
+        {/* Boxless 3D Fullscreen Icon */}
         <button
           type="button"
           onClick={toggleFullscreen}
           title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
           aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-          className={headerIconButton}
+          className={header3dIconBtn}
         >
-          <SolidFullscreenIcon active={isFullscreen} />
+          <Icon3DFullscreen active={isFullscreen} />
         </button>
 
-        {/* Light / Dark Mode Toggle Switch */}
+        {/* Boxless 3D Theme Toggle Icon */}
         <button
           type="button"
           role="switch"
@@ -229,65 +306,26 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={onToggleDark}
           title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
           aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          className="group relative flex h-9 w-[64px] shrink-0 items-center rounded-xl border border-white/90 bg-white p-1 shadow-[0_3px_0_rgba(120,10,18,0.28),0_6px_14px_-4px_rgba(16,23,66,0.28)] transition-all duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className={header3dIconBtn}
         >
-          <span className="flex w-full items-center justify-between px-1">
-            <Sun
-              size={12}
-              fill="currentColor"
-              className={`transition-opacity ${darkMode ? 'text-[#1b2566]/45' : 'opacity-0'}`}
-            />
-            <Moon
-              size={12}
-              fill="currentColor"
-              className={`transition-opacity ${darkMode ? 'opacity-0' : 'text-[#1b2566]/45'}`}
-            />
-          </span>
-          <span
-            className={`absolute top-1 flex size-7 items-center justify-center rounded-lg bg-[#1b2566] text-white shadow-xs transition-all duration-200 group-hover:bg-[#dc1e2a] ${
-              darkMode ? 'end-1' : 'start-1'
-            }`}
-          >
-            {darkMode ? (
-              <Moon size={14} fill="currentColor" />
-            ) : (
-              <Sun size={14} fill="currentColor" />
-            )}
-          </span>
+          <Icon3DTheme dark={darkMode} />
         </button>
 
-        {/* Language Toggle Switch (EN <-> AR) */}
+        {/* Boxless 3D Language Toggle Icon + Tiny Active Pill */}
         <button
           type="button"
           onClick={() => onToggleLang(lang === 'en' ? 'ar' : 'en')}
           title={lang === 'en' ? 'Switch to العربية' : 'Switch to English'}
           aria-label={lang === 'en' ? 'Switch to Arabic' : 'Switch to English'}
-          className="group flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-white/90 bg-white px-2 text-[#1b2566] shadow-[0_3px_0_rgba(120,10,18,0.28),0_6px_14px_-4px_rgba(16,23,66,0.28)] transition-all duration-150 hover:-translate-y-0.5 hover:text-[#dc1e2a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className={header3dIconBtn}
         >
-          <SolidGlobeIcon />
-          <span className="flex items-center rounded-lg bg-[#1b2566]/10 p-0.5 text-[10.5px] font-extrabold">
-            <span
-              className={`rounded-md px-1.5 py-0.5 transition-colors ${
-                lang === 'en'
-                  ? 'bg-[#1b2566] text-white group-hover:bg-[#dc1e2a]'
-                  : 'text-[#1b2566]/70'
-              }`}
-            >
-              EN
-            </span>
-            <span
-              className={`rounded-md px-1.5 py-0.5 transition-colors ${
-                lang === 'ar'
-                  ? 'bg-[#1b2566] text-white group-hover:bg-[#dc1e2a]'
-                  : 'text-[#1b2566]/70'
-              }`}
-            >
-              AR
-            </span>
+          <Icon3DGlobe />
+          <span className="absolute -end-0.5 -bottom-0.5 rounded-md bg-[#1b2566] px-1 py-[1px] text-[9px] font-extrabold leading-none text-white shadow-sm ring-1 ring-white/80">
+            {lang === 'en' ? 'EN' : 'AR'}
           </span>
         </button>
 
-        {/* Compact Profile Icon + "Admin" Trigger & Hover Dropdown */}
+        {/* Boxless 3D Profile Icon + "Admin" Trigger & Hover Dropdown */}
         <div
           ref={menuRef}
           className="relative"
@@ -299,18 +337,19 @@ export const Header: React.FC<HeaderProps> = ({
             aria-expanded={profileOpen}
             aria-haspopup="menu"
             aria-label="Admin menu"
-            className="group flex h-9 min-w-9 items-center justify-center gap-2 rounded-xl border border-white/90 bg-white px-2 text-[#1b2566] shadow-[0_3px_0_rgba(120,10,18,0.28),0_6px_14px_-4px_rgba(16,23,66,0.28)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-2.5"
+            className="group flex h-10 items-center gap-1.5 rounded-xl bg-transparent px-1.5 text-white transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
-            <span className="relative flex size-6 items-center justify-center rounded-lg bg-[#1b2566]/10 text-[#1b2566] transition-colors duration-150 group-hover:bg-[#dc1e2a]/12 group-hover:text-[#dc1e2a] group-aria-expanded:text-[#dc1e2a]">
-              <SolidUserIcon />
-              <span className="absolute -end-0.5 -bottom-0.5 size-2 rounded-full border border-white bg-emerald-500" />
+            <span className="relative flex items-center justify-center">
+              <Icon3DUser />
+              <span className="absolute -end-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-[#c81622] bg-emerald-400 shadow-xs" />
             </span>
-            <span className="hidden text-[12.5px] font-bold transition-colors group-hover:text-[#dc1e2a] sm:inline">
+            <span className="hidden text-[13px] font-extrabold tracking-tight drop-shadow-xs sm:inline">
               Admin
             </span>
             <ChevronDown
-              size={13}
-              className={`hidden transition-transform duration-200 group-hover:text-[#dc1e2a] sm:block ${profileOpen ? 'rotate-180 text-[#dc1e2a]' : ''}`}
+              size={14}
+              strokeWidth={2.5}
+              className={`hidden transition-transform duration-200 sm:block ${profileOpen ? 'rotate-180' : ''}`}
             />
           </button>
 
