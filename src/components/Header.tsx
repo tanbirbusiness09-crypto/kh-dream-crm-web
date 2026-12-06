@@ -18,26 +18,23 @@ import { TransparentLogo } from './TransparentLogo';
 const header3dIconBtn =
   'group relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-transparent text-white transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:scale-115 active:translate-y-0 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
 
-/* 3D Glossy SVG Icons (no outer box, larger 24px size, specular gradient + 3D drop shadow) */
+/* Sleek modern Search icon with subtle 3D shine */
 const Icon3DSearch = () => (
   <svg
     viewBox="0 0 24 24"
-    className="size-6 shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6"
-    style={{ filter: 'drop-shadow(0 2px 3px rgba(16,23,66,0.28))' }}
+    className="size-5.5 shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6"
+    style={{ filter: 'drop-shadow(0 2px 3px rgba(16,23,66,0.22))' }}
     aria-hidden="true"
   >
     <defs>
-      <linearGradient id="h3d-search" x1="0" y1="0" x2="1" y2="1">
+      <linearGradient id="h3d-search-ring" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stopColor="#26358c" />
-        <stop offset="100%" stopColor="#101742" />
+        <stop offset="100%" stopColor="#dc1e2a" />
       </linearGradient>
     </defs>
-    <path
-      fill="url(#h3d-search)"
-      d="M10.5 2a8.5 8.5 0 1 0 5.3 15.14l4.03 4.03a1.5 1.5 0 0 0 2.12-2.12l-4.03-4.03A8.5 8.5 0 0 0 10.5 2Z"
-    />
-    <circle cx="10.5" cy="10.5" r="4.3" fill="#ffffff" />
-    <path d="M7.8 8.6a3.4 3.4 0 0 1 4.4-1.1" fill="none" stroke="#93c5fd" strokeWidth="1.2" strokeLinecap="round" />
+    <circle cx="10.5" cy="10.5" r="6.5" fill="#eff6ff" stroke="url(#h3d-search-ring)" strokeWidth="2.4" />
+    <path d="M8 8.5a3.2 3.2 0 0 1 3.8-1" fill="none" stroke="#ffffff" strokeWidth="1.4" strokeLinecap="round" />
+    <path d="M15.4 15.4 20 20" fill="none" stroke="url(#h3d-search-ring)" strokeWidth="2.8" strokeLinecap="round" />
   </svg>
 );
 
@@ -277,11 +274,11 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Right actions */}
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-        {/* Crisp White Search Pill */}
+        {/* Crisp White Search Pill (icon nudged left) */}
         <button
           onClick={onOpenSearch}
           aria-label={lang === 'ar' ? 'بحث' : 'Search'}
-          className="group flex h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-white/90 bg-white px-3 text-[13px] font-bold text-[#1b2566] shadow-[0_3px_0_rgba(120,10,18,0.28),0_6px_14px_-4px_rgba(16,23,66,0.28)] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:scale-105 hover:text-[#dc1e2a] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:px-4"
+          className="group flex h-9 min-w-9 items-center justify-start gap-2.5 rounded-full border border-white/90 bg-white ps-2.5 pe-4 text-[13px] font-bold text-[#1b2566] shadow-[0_3px_0_rgba(120,10,18,0.28),0_6px_14px_-4px_rgba(16,23,66,0.28)] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:scale-105 hover:text-[#dc1e2a] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           <Icon3DSearch />
           <span className="hidden md:inline">{lang === 'ar' ? 'بحث' : 'Search'}</span>
@@ -298,7 +295,7 @@ export const Header: React.FC<HeaderProps> = ({
           <Icon3DFullscreen active={isFullscreen} />
         </button>
 
-        {/* Boxless 3D Theme Toggle Icon */}
+        {/* Sleek Dark / Light Mode Toggle Switch keeping the same 3D Sun / Moon Icons */}
         <button
           type="button"
           role="switch"
@@ -306,9 +303,15 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={onToggleDark}
           title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
           aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          className={header3dIconBtn}
+          className="group relative flex h-8 w-14 shrink-0 items-center rounded-full bg-black/25 p-1 shadow-[inset_0_2px_5px_rgba(0,0,0,0.45)] ring-1 ring-white/35 transition-all duration-200 hover:ring-white/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
-          <Icon3DTheme dark={darkMode} />
+          <span
+            className={`flex size-6 items-center justify-center rounded-full bg-[#1b2566]/85 shadow-md transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 [&>svg]:size-4.5 ${
+              darkMode ? 'translate-x-6 rtl:-translate-x-6' : 'translate-x-0'
+            }`}
+          >
+            <Icon3DTheme dark={darkMode} />
+          </span>
         </button>
 
         {/* Boxless 3D Language Toggle Icon + Tiny Active Pill */}
