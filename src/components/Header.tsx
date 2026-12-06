@@ -69,24 +69,24 @@ const Icon3DTheme = ({ dark }: { dark: boolean }) => (
   <svg
     viewBox="0 0 24 24"
     className="size-4.5 shrink-0 transition-transform duration-300 group-hover:rotate-18"
-    style={{ filter: 'drop-shadow(0 1px 2px rgba(16,23,66,0.25))' }}
+    style={{ filter: 'drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45))' }}
     aria-hidden="true"
   >
     <defs>
       <linearGradient id="h3d-sun" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor="#f59e0b" />
-        <stop offset="100%" stopColor="#dc2626" />
+        <stop offset="0%" stopColor="#fde047" />
+        <stop offset="100%" stopColor="#f97316" />
       </linearGradient>
       <linearGradient id="h3d-moon" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor="#26358c" />
-        <stop offset="100%" stopColor="#101742" />
+        <stop offset="0%" stopColor="#ffffff" />
+        <stop offset="100%" stopColor="#e2e8f0" />
       </linearGradient>
     </defs>
     {dark ? (
       <>
         <circle cx="12" cy="12" r="5" fill="url(#h3d-sun)" />
         <path
-          stroke="#f59e0b"
+          stroke="#fde047"
           strokeWidth="2.2"
           strokeLinecap="round"
           d="M12 2v2.4M12 19.6V22M4.93 4.93l1.7 1.7M17.37 17.37l1.7 1.7M2 12h2.4M19.6 12H22M4.93 19.07l1.7-1.7M17.37 6.63l1.7-1.7"
@@ -295,7 +295,7 @@ export const Header: React.FC<HeaderProps> = ({
           <Icon3DFullscreen active={isFullscreen} />
         </button>
 
-        {/* White Toggle Box with Boxless Sliding 3D Sun / Moon Icon */}
+        {/* Dark Translucent Toggle Box with Boxless White Moon / 3D Sun Icon */}
         <button
           type="button"
           role="switch"
@@ -303,7 +303,7 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={onToggleDark}
           title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
           aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          className="group relative flex h-8 w-14 shrink-0 items-center rounded-full border border-white/90 bg-white p-1 shadow-[0_3px_0_rgba(120,10,18,0.28),0_6px_14px_-4px_rgba(16,23,66,0.28)] transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="group relative flex h-8 w-14 shrink-0 items-center rounded-full bg-black/25 p-1 shadow-[inset_0_2px_5px_rgba(0,0,0,0.45)] ring-1 ring-white/35 transition-all duration-200 hover:ring-white/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           <span
             className={`flex size-6 items-center justify-center transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 ${
