@@ -255,12 +255,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }}
               title={t.dashboard}
               aria-label={t.dashboard}
-              className="flex items-center justify-center rounded-xl bg-[#f5efe0] px-3 py-1.5 outline-none transition-colors hover:bg-[#fff8ed] focus-visible:ring-2 focus-visible:ring-blue-200"
+              className="flex size-18 shrink-0 items-center justify-center rounded-full bg-white outline-none transition-shadow hover:ring-2 hover:ring-white/40 focus-visible:ring-2 focus-visible:ring-blue-200"
             >
               <TransparentLogo
                 src="./kh-logo.jpg"
                 alt="KH Dream"
-                className="h-11 w-auto shrink-0"
+                className="h-10 w-auto shrink-0"
               />
             </button>
             <button
