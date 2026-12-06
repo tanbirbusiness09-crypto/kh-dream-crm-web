@@ -1,20 +1,14 @@
 import React from 'react';
 import {
   AlertCircle,
-  ArrowUpRight,
+  Check,
   CheckCircle2,
-  ClipboardCheck,
   Clock,
-  ContactRound,
-  FileCheck2,
+  CreditCard,
   FileClock,
-  FileSignature,
-  FileSpreadsheet,
+  FileText,
   ListChecks,
   Plus,
-  Receipt,
-  ReceiptText,
-  Users,
 } from 'lucide-react';
 import { Agreement, Client, ClientTask, Invoice, Language, PageId, Quotation } from '../types/crm';
 import { translations } from '../data/translations';
@@ -67,49 +61,70 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     `${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} SAR`;
 
   const isArabic = lang === 'ar';
-  const invoiceSummary = overdueInvoices.length > 0
-    ? isArabic ? `متأخرة: ${overdueInvoices.length}` : `Overdue: ${overdueInvoices.length}`
-    : receivableTotal > 0
-      ? isArabic ? `المتبقي: ${formatSAR(receivableTotal)}` : `Due: ${formatSAR(receivableTotal)}`
-      : isArabic ? 'لا يوجد مبلغ مستحق' : 'No balance due';
+  const activeAgreementsCount = agreements.filter((agreement) => agreement.status === 'Active').length;
+  const acceptedQuotationsCount = quotations.filter((quotation) => quotation.status === 'Accepted').length;
+  const overdueCount = overdueInvoices.length;
+  const activeLabel = isArabic ? 'نشط' : 'active';
+  const expiringLabel = isArabic ? 'تنتهي قريبًا' : 'expiring soon';
+  const draftLabel = isArabic ? 'مسودة' : 'draft';
+  const sentLabel = isArabic ? 'مرسلة' : 'sent';
+  const acceptedLabel = isArabic ? 'مقبولة' : 'accepted';
+  const overdueLabel = isArabic ? 'متأخرة' : 'overdue';
+  const amountDue = receivableTotal.toLocaleString('en-US', { maximumFractionDigits: 2 });
 
   const metrics: {
     label: string;
     value: number;
     summary: string;
-    icon: React.ReactNode;
     target: PageId;
-    statusClassName?: string;
+    chart: 'stacked' | 'columns';
+    segments: { label: string; value: number; color: string }[];
   }[] = [
     {
       label: t.totalClients,
       value: clients.length,
-      summary: isArabic ? `نشطون: ${activeClientsCount}` : `Active: ${activeClientsCount}`,
-      icon: <Users size={17} />,
+      summary: `${activeClientsCount} ${activeLabel}`,
       target: 'client-list',
+      chart: 'stacked',
+      segments: [
+        { label: activeLabel, value: activeClientsCount, color: 'bg-[#0960f6] dark:bg-blue-500' },
+        { label: isArabic ? 'غير نشط' : 'inactive', value: clients.length - activeClientsCount, color: 'bg-[#c5dfff] dark:bg-slate-600' },
+      ],
     },
     {
-      label: t.totalAgreements,
+      label: t.agreements,
       value: agreements.length,
-      summary: isArabic ? `تنتهي قريبًا: ${expiringAgreementsCount}` : `Expiring soon: ${expiringAgreementsCount}`,
-      icon: <FileSignature size={17} />,
+      summary: `${expiringAgreementsCount} ${expiringLabel}`,
       target: 'agreements',
-      statusClassName: expiringAgreementsCount > 0 ? 'text-amber-700 dark:text-amber-300' : undefined,
+      chart: 'stacked',
+      segments: [
+        { label: activeLabel, value: activeAgreementsCount, color: 'bg-[#7d9fb6]' },
+        { label: draftLabel, value: agreements.length - activeAgreementsCount - expiringAgreementsCount, color: 'bg-[#bfcede] dark:bg-slate-600' },
+        { label: expiringLabel, value: expiringAgreementsCount, color: 'bg-[#ffb92f]' },
+      ],
     },
     {
-      label: t.totalQuotations,
+      label: t.quotations,
       value: quotations.length,
-      summary: isArabic ? `مرسلة: ${sentQuotationsCount}` : `Sent: ${sentQuotationsCount}`,
-      icon: <FileSpreadsheet size={17} />,
+      summary: `${sentQuotationsCount} ${sentLabel} · ${acceptedQuotationsCount} ${acceptedLabel}`,
       target: 'quotations',
+      chart: 'columns',
+      segments: [
+        { label: draftLabel, value: quotations.length - sentQuotationsCount - acceptedQuotationsCount, color: 'bg-[#98afe9]' },
+        { label: sentLabel, value: sentQuotationsCount, color: 'bg-[#398efa]' },
+        { label: acceptedLabel, value: acceptedQuotationsCount, color: 'bg-[#62b7ae]' },
+      ],
     },
     {
-      label: t.totalInvoices,
+      label: t.invoices,
       value: invoices.length,
-      summary: invoiceSummary,
-      icon: <Receipt size={17} />,
+      summary: `${overdueCount} ${overdueLabel} · ${isArabic ? `${amountDue} ر.س مستحق` : `SAR ${amountDue} due`}`,
       target: 'invoices',
-      statusClassName: overdueInvoices.length > 0 ? 'text-red-700 dark:text-red-300' : undefined,
+      chart: 'stacked',
+      segments: [
+        { label: overdueLabel, value: overdueCount, color: 'bg-[#ed4141]' },
+        { label: isArabic ? 'غير متأخرة' : 'not overdue', value: invoices.length - overdueCount, color: 'bg-[#3a5e83] dark:bg-blue-700' },
+      ],
     },
   ];
 
@@ -117,88 +132,75 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     label: string;
     icon: React.ReactNode;
     type: 'client' | 'agreement' | 'invoice' | 'task';
-    iconFinish: [highlight: string, face: string, edge: string];
+    iconColor: string;
   }[] = [
-    {
-      label: t.addClient,
-      icon: <ContactRound size={21} strokeWidth={2.15} />,
-      type: 'client',
-      iconFinish: ['#458cf0', '#245fc7', '#19428e'],
-    },
-    {
-      label: t.addAgreement,
-      icon: <FileCheck2 size={21} strokeWidth={2.15} />,
-      type: 'agreement',
-      iconFinish: ['#9c6bdd', '#703fc0', '#4c238b'],
-    },
-    {
-      label: t.addInvoice,
-      icon: <ReceiptText size={21} strokeWidth={2.15} />,
-      type: 'invoice',
-      iconFinish: ['#e48c32', '#ae551b', '#773410'],
-    },
-    {
-      label: t.addTask,
-      icon: <ClipboardCheck size={21} strokeWidth={2.15} />,
-      type: 'task',
-      iconFinish: ['#29a78b', '#137460', '#0b4e41'],
-    },
+    { label: t.addClient, icon: <Plus />, type: 'client', iconColor: 'bg-[#0661f5]' },
+    { label: t.addAgreement, icon: <FileText />, type: 'agreement', iconColor: 'bg-[#7d13cf]' },
+    { label: t.addInvoice, icon: <CreditCard />, type: 'invoice', iconColor: 'bg-[#f4a90f]' },
+    { label: t.addTask, icon: <Check />, type: 'task', iconColor: 'bg-[#14a89c]' },
   ];
 
   return (
     <div className="page-enter space-y-6">
-      {/* Top KPI Cards + Quick Action Strip */}
-      <section className="space-y-4">
+      <section className="space-y-4 sm:space-y-8 xl:space-y-9">
         <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4">
-          {metrics.map((metric) => (
-            <button
-              key={metric.target}
-              type="button"
-              onClick={() => onNavigate(metric.target)}
-              className="flex min-w-0 flex-col gap-2 rounded-xl border border-[#d6e0f1] bg-[#eef3fc] p-3 text-start transition-colors hover:border-[#a3b5d7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b2566] sm:p-4 dark:border-[#344567] dark:bg-[#18233f] dark:hover:border-[#536b97] dark:focus-visible:outline-blue-300"
-            >
-              <span className="flex w-full items-center gap-2 text-slate-600 dark:text-slate-300">
-                <span aria-hidden="true" className="shrink-0 text-[#1b2566] dark:text-blue-300">
-                  {metric.icon}
-                </span>
-                <span className="flex-1 text-xs font-semibold sm:text-sm">{metric.label}</span>
-                <ArrowUpRight size={14} aria-hidden="true" className="hidden shrink-0 sm:block" />
-              </span>
-              <span className="text-3xl leading-none font-bold text-[#1b2566] tabular-nums dark:text-slate-50">{metric.value}</span>
-              <span className={`text-xs font-medium tabular-nums ${metric.statusClassName ?? 'text-slate-600 dark:text-slate-300'}`}>
-                {metric.summary}
-              </span>
-            </button>
-          ))}
-        </div>
+          {metrics.map((metric) => {
+            const isColumnChart = metric.chart === 'columns';
+            const scale = isColumnChart
+              ? Math.max(1, ...metric.segments.map((segment) => segment.value))
+              : Math.max(1, metric.value);
+            const chartLabel = metric.segments.map((segment) => `${segment.label}: ${segment.value}`).join(', ');
 
-        {/* Quick Actions */}
-        <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4">
-          {quickActions.map((action) => {
-            const [highlight, face, edge] = action.iconFinish;
             return (
               <button
-                key={action.type}
+                key={metric.target}
                 type="button"
-                onClick={() => onOpenAddModal(action.type)}
-                className="group flex min-h-16 min-w-0 items-center gap-2.5 rounded-2xl border border-[color:var(--border-warm)] bg-[color:var(--bg-card)] px-2.5 pt-2 pb-3 text-start text-[color:var(--text-primary)] transition-colors hover:border-blue-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b2566] sm:px-3 dark:hover:border-blue-700 dark:focus-visible:outline-blue-300"
+                onClick={() => onNavigate(metric.target)}
+                className="flex min-h-48 min-w-0 flex-col rounded-2xl border border-[#d4dbe6] bg-white p-3.5 text-start text-[#0b1738] transition-colors hover:border-[#9ab0d0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#245fc7] sm:min-h-62 sm:p-5 xl:min-h-78 xl:p-6 2xl:min-h-98 2xl:p-8 dark:border-slate-700 dark:bg-[#171f35] dark:text-slate-50 dark:hover:border-blue-500"
               >
-                <span
-                  aria-hidden="true"
-                  className="relative isolate flex size-9 shrink-0 -rotate-3 items-center justify-center overflow-hidden rounded-[11px] text-white motion-safe:transition-transform motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:rotate-0 motion-safe:group-active:translate-y-0.5 sm:size-10"
-                  style={{
-                    backgroundImage: `linear-gradient(150deg, rgba(255,255,255,.32), transparent 52%), linear-gradient(155deg, ${highlight}, ${face} 63%, ${edge})`,
-                    boxShadow: `inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 1px rgba(0,0,0,.25), 0 3px 0 ${edge}, 0 6px 9px -4px ${edge}`,
-                  }}
-                >
-                  <span className="pointer-events-none absolute inset-x-1.5 top-0.5 -z-10 h-1/3 rounded-full bg-white/15 blur-[2px]" />
-                  <span className="drop-shadow-[0_2px_0_rgba(0,0,0,.30)]">{action.icon}</span>
+                <span className="text-base leading-tight font-extrabold tracking-tight sm:text-xl xl:text-2xl 2xl:text-[32px]">{metric.label}</span>
+                <span className="mt-3 text-4xl leading-none font-extrabold tracking-tight tabular-nums sm:text-5xl xl:mt-5 xl:text-6xl 2xl:text-[76px]">{metric.value}</span>
+                <span className="mt-2 text-xs leading-snug text-slate-700 tabular-nums sm:text-sm xl:text-base 2xl:text-lg dark:text-slate-300">{metric.summary}</span>
+                <span className="mt-auto flex h-16 w-full shrink-0 items-center pt-3 sm:h-23 xl:h-29">
+                  <span
+                    role="img"
+                    aria-label={chartLabel}
+                    className={isColumnChart
+                      ? 'flex h-full w-full items-end gap-2.5 px-0.5 sm:gap-3'
+                      : 'flex h-4 w-full overflow-hidden rounded-md bg-[#e8eef6] sm:h-5 xl:h-6 2xl:h-7 dark:bg-slate-700'}
+                  >
+                    {metric.segments.map((segment) => (
+                      <span
+                        key={segment.label}
+                        aria-hidden="true"
+                        title={`${segment.label}: ${segment.value}`}
+                        className={`${segment.color} ${isColumnChart ? 'min-w-0 flex-1 rounded-t-md' : 'h-full shrink-0'} motion-safe:transition-[width,height]`}
+                        style={isColumnChart
+                          ? { height: `${segment.value / scale * 100}%` }
+                          : { width: `${segment.value / scale * 100}%` }}
+                      />
+                    ))}
+                  </span>
                 </span>
-                <span className="min-w-0 flex-1 text-xs leading-tight font-bold sm:text-[13px]">{action.label}</span>
-                <Plus aria-hidden="true" size={15} className="hidden shrink-0 text-[color:var(--text-muted)] sm:block" />
               </button>
             );
           })}
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4">
+          {quickActions.map((action) => (
+            <button
+              key={action.type}
+              type="button"
+              onClick={() => onOpenAddModal(action.type)}
+              className="flex min-h-15 min-w-0 items-center gap-2.5 rounded-xl border border-[#d4dbe6] bg-white px-2.5 py-2 text-start text-[#0b1738] transition-colors hover:border-[#9ab0d0] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#245fc7] sm:min-h-17 sm:gap-3.5 sm:px-4 xl:min-h-19 xl:px-5 2xl:min-h-22 dark:border-slate-700 dark:bg-[#171f35] dark:text-slate-50 dark:hover:border-blue-500 dark:hover:bg-slate-800"
+            >
+              <span aria-hidden="true" className={`flex size-9 shrink-0 items-center justify-center rounded-lg text-white [&>svg]:size-[21px] sm:size-10 xl:[&>svg]:size-6 2xl:size-12 ${action.iconColor}`}>
+                {action.icon}
+              </span>
+              <span className="min-w-0 text-sm leading-tight font-extrabold tracking-tight sm:text-base xl:text-lg 2xl:text-xl">{action.label}</span>
+            </button>
+          ))}
         </div>
       </section>
 
