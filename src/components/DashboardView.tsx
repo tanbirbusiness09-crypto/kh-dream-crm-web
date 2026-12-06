@@ -112,14 +112,34 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const quickActions: {
     label: string;
-    hint: string;
     icon: React.ReactNode;
     type: 'client' | 'agreement' | 'invoice' | 'task';
+    colors: string;
   }[] = [
-    { label: t.addClient, hint: 'New profile', icon: <Users size={15} />, type: 'client' },
-    { label: t.addAgreement, hint: 'New contract', icon: <FileSignature size={15} />, type: 'agreement' },
-    { label: t.addInvoice, hint: 'Create bill', icon: <Receipt size={15} />, type: 'invoice' },
-    { label: t.addTask, hint: 'Assign work', icon: <CheckSquare size={15} />, type: 'task' },
+    {
+      label: t.addClient,
+      icon: <Users size={16} />,
+      type: 'client',
+      colors: 'border-blue-200 bg-blue-50 text-[color:var(--navy-main)] hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-200 dark:hover:bg-blue-900',
+    },
+    {
+      label: t.addAgreement,
+      icon: <FileSignature size={16} />,
+      type: 'agreement',
+      colors: 'border-indigo-200 bg-indigo-50 text-indigo-900 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950 dark:text-indigo-200 dark:hover:bg-indigo-900',
+    },
+    {
+      label: t.addInvoice,
+      icon: <Receipt size={16} />,
+      type: 'invoice',
+      colors: 'border-rose-200 bg-rose-50 text-[color:var(--crimson-dark)] hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-200 dark:hover:bg-rose-900',
+    },
+    {
+      label: t.addTask,
+      icon: <CheckSquare size={16} />,
+      type: 'task',
+      colors: 'border-teal-200 bg-teal-50 text-teal-900 hover:bg-teal-100 dark:border-teal-800 dark:bg-teal-950 dark:text-teal-200 dark:hover:bg-teal-900',
+    },
   ];
 
   return (
@@ -149,29 +169,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           ))}
         </div>
 
-        {/* Executive Quick Action Tiles */}
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+        {/* Quick Actions */}
+        <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4">
           {quickActions.map((qa) => (
             <button
               key={qa.type}
+              type="button"
               onClick={() => onOpenAddModal(qa.type)}
-              className="crm-card group flex items-center justify-between rounded-xl px-4 py-3 text-start transition-all duration-200 hover:-translate-y-0.5 hover:border-[#dc1e2a]/40"
+              className={`flex min-h-12 min-w-0 items-center gap-2 rounded-full border p-1.5 text-start transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current sm:gap-3 sm:p-2 ${qa.colors}`}
             >
-              <div className="flex items-center gap-3">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1b2566]/8 text-[#1b2566] transition-colors group-hover:bg-[#dc1e2a]/12 group-hover:text-[#dc1e2a] dark:bg-white/8 dark:text-slate-200">
-                  {qa.icon}
-                </span>
-                <div className="leading-tight">
-                  <div className="text-[13px] font-bold" style={{ color: 'var(--text-primary)' }}>
-                    {qa.label}
-                  </div>
-                  <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                    {qa.hint}
-                  </div>
-                </div>
-              </div>
-              <span className="flex h-7 w-7 items-center justify-center rounded-full border transition-all duration-200 group-hover:border-transparent group-hover:bg-[#1b2566] group-hover:text-white dark:group-hover:bg-[#dc1e2a]" style={{ borderColor: 'var(--border-warm)' }}>
-                <Plus size={14} strokeWidth={2.5} />
+              <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/75 dark:bg-white/10">
+                {qa.icon}
+              </span>
+              <span className="min-w-0 flex-1 text-xs leading-tight font-bold sm:text-[13px]">{qa.label}</span>
+              <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded-full bg-current/10 sm:size-6">
+                <Plus size={13} strokeWidth={2.5} />
               </span>
             </button>
           ))}

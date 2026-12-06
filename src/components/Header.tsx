@@ -18,6 +18,8 @@ import {
 import { AdminTab, Language } from '../types/crm';
 import { translations } from '../data/translations';
 
+const headerIconButton = 'flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+
 interface HeaderProps {
   lang: Language;
   onToggleLang: (lang: Language) => void;
@@ -95,50 +97,45 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header
-      className="sticky top-0 z-30 flex h-[66px] items-center justify-between border-b px-4 backdrop-blur-md lg:px-7"
+      className="sticky top-0 z-30 flex h-[66px] items-center justify-between gap-2.5 border-b border-[#710f1b] px-3 text-white sm:px-4 lg:px-7"
       style={{
-        backgroundColor: 'var(--bg-header)',
-        borderColor: 'var(--border-warm)',
+        backgroundColor: 'var(--crimson-dark)',
+        backgroundImage: 'linear-gradient(180deg, rgba(255, 255, 255, 0.13), transparent 60%), linear-gradient(105deg, #710f1b, var(--crimson-dark))',
+        boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.27), 0 4px 14px rgba(113, 15, 27, 0.19)',
       }}
     >
       {/* Left context */}
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <button
           onClick={onOpenMobile}
-          className="rounded-lg border p-2 hover:opacity-80 lg:hidden"
-          style={{ borderColor: 'var(--border-warm)' }}
+          className={`${headerIconButton} lg:hidden`}
           aria-label="Open menu"
         >
           <Menu size={18} />
         </button>
 
-        <div className="flex items-center gap-2.5 text-[14px]">
-          <span className="font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
+        <div className="flex min-w-0 items-center gap-2.5 text-[13px] sm:text-[14px]">
+          <span className="font-bold leading-tight tracking-tight">
             {t.clientDocuments}
           </span>
-          <span className="hidden text-xs opacity-40 sm:inline">|</span>
-          <span className="hidden text-[13px] font-medium sm:inline" style={{ color: 'var(--text-muted)' }}>
+          <span aria-hidden="true" className="hidden text-xs opacity-40 xl:inline">|</span>
+          <span className="hidden text-[13px] font-medium text-rose-100 xl:inline">
             {t.topContext}
           </span>
         </div>
       </div>
 
       {/* Right actions */}
-      <div className="flex items-center gap-2 sm:gap-2.5">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
         <button
           onClick={onOpenSearch}
-          className="flex items-center gap-2.5 rounded-xl border px-3 py-1.5 text-[13px] transition-colors hover:border-[#1b2566]/50"
-          style={{
-            backgroundColor: 'var(--bg-card)',
-            borderColor: 'var(--border-warm)',
-            color: 'var(--text-muted)',
-          }}
+          aria-label={t.quickSearch}
+          className="flex h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-white/80 bg-[#fff8f8] px-2.5 text-[13px] font-medium text-[color:var(--navy-main)] transition-colors hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:px-3.5"
         >
           <Search size={14} className="text-[#dc1e2a]" />
           <span className="hidden md:inline">{t.quickSearch}</span>
           <kbd
-            className="hidden rounded border px-1.5 py-0.5 text-[10px] font-semibold md:inline"
-            style={{ borderColor: 'var(--border-warm)' }}
+            className="hidden rounded-md bg-[#1b2566]/10 px-1.5 py-0.5 text-[10px] font-semibold md:inline"
           >
             Ctrl K
           </kbd>
@@ -147,26 +144,16 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           onClick={onToggleDark}
           title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          className="flex h-9 w-9 items-center justify-center rounded-xl border transition-colors hover:border-[#1b2566]/50"
-          style={{
-            backgroundColor: 'var(--bg-card)',
-            borderColor: 'var(--border-warm)',
-            color: 'var(--text-primary)',
-          }}
+          className={headerIconButton}
         >
-          {darkMode ? <Sun size={16} className="text-amber-400" /> : <Moon size={16} />}
+          {darkMode ? <Sun size={16} /> : <Moon size={16} />}
         </button>
 
         <button
           onClick={() => onToggleLang(lang === 'en' ? 'ar' : 'en')}
           title={lang === 'en' ? 'Switch to العربية' : 'Switch to English'}
           aria-label={lang === 'en' ? 'Switch to Arabic' : 'Switch to English'}
-          className="flex h-9 w-9 items-center justify-center rounded-xl border transition-colors hover:border-[#dc1e2a]/60 hover:text-[#dc1e2a]"
-          style={{
-            backgroundColor: 'var(--bg-card)',
-            borderColor: 'var(--border-warm)',
-            color: 'var(--text-primary)',
-          }}
+          className={headerIconButton}
         >
           <Languages size={16} />
         </button>
@@ -183,23 +170,18 @@ export const Header: React.FC<HeaderProps> = ({
             aria-expanded={profileOpen}
             aria-haspopup="menu"
             aria-label="Admin menu"
-            className="flex items-center gap-2 rounded-xl border px-2.5 py-1.5 transition-all duration-200 hover:border-[#1b2566]/50"
-            style={{
-              backgroundColor: 'var(--bg-card)',
-              borderColor: profileOpen ? '#dc1e2a' : 'var(--border-warm)',
-            }}
+            className="flex h-9 min-w-9 items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-1.5 text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-expanded:bg-white/20 sm:px-2.5"
           >
-            <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-[#1b2566] to-[#dc1e2a] text-white">
+            <span className="relative flex size-6 items-center justify-center rounded-full bg-[color:var(--navy-main)] text-white ring-1 ring-white/35">
               <User size={13} strokeWidth={2.3} />
-              <span className="absolute -end-0.5 -bottom-0.5 h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-[color:var(--bg-card)]" />
+              <span className="absolute -end-0.5 -bottom-0.5 size-2 rounded-full border border-[#710f1b] bg-emerald-300" />
             </span>
-            <span className="text-[12.5px] font-bold" style={{ color: 'var(--text-primary)' }}>
+            <span className="hidden text-[12.5px] font-bold sm:inline">
               Admin
             </span>
             <ChevronDown
               size={13}
-              className={`transition-transform duration-200 ${profileOpen ? 'rotate-180 text-[#dc1e2a]' : ''}`}
-              style={{ color: profileOpen ? undefined : 'var(--text-muted)' }}
+              className={`hidden text-rose-100 transition-transform duration-200 sm:block ${profileOpen ? 'rotate-180' : ''}`}
             />
           </button>
 
