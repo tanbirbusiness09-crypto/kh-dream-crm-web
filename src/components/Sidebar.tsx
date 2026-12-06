@@ -201,7 +201,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           if (item.page) onNavigate(item.page);
           onCloseMobile();
         }}
-        className={`nav-item-btn group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-[#dc1e2a]/50 ${
+        className={`nav-item-btn relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-blue-200 ${
           isActive ? 'nav-item-active' : ''
         }`}
       >
@@ -213,13 +213,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             fill: 'none',
           })}
         </span>
-        <span
-          className={`min-w-0 flex-1 truncate text-[13.5px] font-semibold ${
-            isActive
-              ? 'text-white'
-              : 'text-[#1b2566] group-hover:text-[#0f172a] dark:text-slate-200 dark:group-hover:text-white'
-          }`}
-        >
+        <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold">
           {item.label}
         </span>
         {item.badge !== undefined && item.badge > 0 && (
@@ -229,7 +223,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 ? 'bg-white text-[#1b2566]'
                 : item.key === 'invoice-list'
                 ? 'bg-[#dc1e2a] text-white'
-                : 'bg-[#1b2566] text-white dark:bg-white/20 dark:text-white'
+                : 'bg-white/15 text-white'
             }`}
           >
             {item.badge}
@@ -252,7 +246,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         className={`sidebar-surface fixed inset-y-0 start-0 z-50 flex w-[210px] flex-col items-stretch transition-transform duration-200 max-lg:shadow-2xl lg:sticky lg:top-0 lg:h-screen lg:w-[210px] lg:translate-x-0 rtl:lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full rtl:translate-x-full'
           }`}
       >
-        {/* Logo Header: left-aligned, seamless in light mode, clean rounded white shape behind logo in dark mode */}
         <div className="relative shrink-0 px-3 pt-5 pb-3">
           <div className="flex w-full items-center justify-between">
             <button
@@ -262,7 +255,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }}
               title={t.dashboard}
               aria-label={t.dashboard}
-              className="flex items-center justify-center rounded-xl px-2 py-1 outline-none transition-all duration-200 hover:scale-105 focus-visible:ring-2 focus-visible:ring-[#dc1e2a]/60"
+              className="flex items-center justify-center rounded-xl bg-[#f5efe0] px-3 py-1.5 outline-none transition-colors hover:bg-[#fff8ed] focus-visible:ring-2 focus-visible:ring-blue-200"
             >
               <TransparentLogo
                 src="./kh-logo.jpg"
@@ -272,7 +265,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </button>
             <button
               onClick={onCloseMobile}
-              className="rounded-lg p-1 text-[color:var(--text-muted)] hover:bg-black/5 dark:hover:bg-white/10 lg:hidden"
+              className="rounded-lg p-1 text-blue-100 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-blue-200 lg:hidden"
               aria-label="Close navigation"
             >
               <X size={18} />
@@ -293,9 +286,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Footer status */}
-        <div className="flex items-center justify-center gap-2 py-3.5">
+        <div className="flex items-center justify-center gap-2 border-t border-white/10 py-3.5">
           <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-          <span className="text-[12px] font-semibold text-[color:var(--text-primary)]">{t.riyadhOffice}</span>
+          <span className="text-[12px] font-semibold text-blue-100">{t.riyadhOffice}</span>
         </div>
       </aside>
     </>
