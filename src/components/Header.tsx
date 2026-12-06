@@ -97,11 +97,11 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header
-      className="sticky top-0 z-30 flex h-[66px] items-center justify-between gap-2.5 border-b border-[#710f1b] px-3 text-white sm:px-4 lg:px-7"
+      className="sticky top-0 z-30 flex h-[66px] items-center justify-between gap-2.5 border-b border-[color:var(--navy-dark)] px-3 text-white sm:px-4 lg:px-7"
       style={{
-        backgroundColor: 'var(--crimson-dark)',
-        backgroundImage: 'linear-gradient(180deg, rgba(255, 255, 255, 0.13), transparent 60%), linear-gradient(105deg, #710f1b, var(--crimson-dark))',
-        boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.27), 0 4px 14px rgba(113, 15, 27, 0.19)',
+        backgroundColor: 'var(--navy-dark)',
+        backgroundImage: 'linear-gradient(180deg, rgba(255, 255, 255, 0.13), transparent 60%), linear-gradient(105deg, var(--navy-dark), var(--navy-main) 58%, var(--navy-bright))',
+        boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.27), 0 4px 14px rgba(16, 23, 66, 0.19)',
       }}
     >
       {/* Left context */}
@@ -119,7 +119,7 @@ export const Header: React.FC<HeaderProps> = ({
             {t.clientDocuments}
           </span>
           <span aria-hidden="true" className="hidden text-xs opacity-40 xl:inline">|</span>
-          <span className="hidden text-[13px] font-medium text-rose-100 xl:inline">
+          <span className="hidden text-[13px] font-medium text-blue-100 xl:inline">
             {t.topContext}
           </span>
         </div>
@@ -130,9 +130,9 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           onClick={onOpenSearch}
           aria-label={t.quickSearch}
-          className="flex h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-white/80 bg-[#fff8f8] px-2.5 text-[13px] font-medium text-[color:var(--navy-main)] transition-colors hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:px-3.5"
+          className="flex h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-white/80 bg-slate-50 px-2.5 text-[13px] font-medium text-[color:var(--navy-main)] transition-colors hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:px-3.5"
         >
-          <Search size={14} className="text-[#dc1e2a]" />
+          <Search size={14} className="text-blue-700" />
           <span className="hidden md:inline">{t.quickSearch}</span>
           <kbd
             className="hidden rounded-md bg-[#1b2566]/10 px-1.5 py-0.5 text-[10px] font-semibold md:inline"
@@ -174,14 +174,14 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <span className="relative flex size-6 items-center justify-center rounded-full bg-[color:var(--navy-main)] text-white ring-1 ring-white/35">
               <User size={13} strokeWidth={2.3} />
-              <span className="absolute -end-0.5 -bottom-0.5 size-2 rounded-full border border-[#710f1b] bg-emerald-300" />
+              <span className="absolute -end-0.5 -bottom-0.5 size-2 rounded-full border border-[color:var(--navy-dark)] bg-emerald-300" />
             </span>
             <span className="hidden text-[12.5px] font-bold sm:inline">
               Admin
             </span>
             <ChevronDown
               size={13}
-              className={`hidden text-rose-100 transition-transform duration-200 sm:block ${profileOpen ? 'rotate-180' : ''}`}
+              className={`hidden text-blue-100 transition-transform duration-200 sm:block ${profileOpen ? 'rotate-180' : ''}`}
             />
           </button>
 
