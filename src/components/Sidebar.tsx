@@ -205,21 +205,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
           isActive ? 'nav-item-active' : ''
         }`}
       >
-        <span
-          className="nav-icon-box rounded-lg text-white transition-all duration-200"
-          style={{
-            background: isActive
-              ? 'linear-gradient(145deg, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0.12) 100%)'
-              : `linear-gradient(145deg, ${item.tone[0]} 0%, ${item.tone[1]} 55%, ${item.tone[2]} 100%)`,
-            boxShadow: isActive
-              ? 'inset 0 1px 0 rgba(255,255,255,0.45), 0 3px 8px rgba(0,0,0,0.25)'
-              : 'inset 0 1px 0 rgba(255,255,255,0.4), 0 4px 10px -2px rgba(5,10,35,0.55)',
-          }}
-        >
+        <span className="nav-icon-box">
           {React.cloneElement(iconEl, {
-            size: 15,
-            strokeWidth: 2.2,
-            stroke: '#ffffff',
+            size: 19,
+            strokeWidth: 2,
+            stroke: 'currentColor',
             fill: 'none',
           })}
         </span>
