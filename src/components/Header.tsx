@@ -22,7 +22,7 @@ const header3dIconBtn =
 const Icon3DSearch = () => (
   <svg
     viewBox="0 0 24 24"
-    className="size-4.5 shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6"
+    className="size-6 shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6"
     style={{ filter: 'drop-shadow(0 2px 3px rgba(16,23,66,0.28))' }}
     aria-hidden="true"
   >
