@@ -131,7 +131,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               type="button"
               onClick={() => onNavigate(metric.target)}
               title={metric.summary}
-              className="surface-3d hover-lift hover-accent-bar grid min-h-29 min-w-0 grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] grid-rows-[auto_1fr] items-end gap-x-2 gap-y-1.5 rounded-2xl p-3 text-start text-[#0b1738] hover:border-[#9ab0d0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#245fc7] sm:p-4 xl:min-h-33 xl:gap-x-3 dark:text-slate-50 dark:hover:border-blue-500"
+              className="surface-3d hover-lift grid min-h-29 min-w-0 grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] grid-rows-[auto_1fr] items-end gap-x-2 gap-y-1.5 rounded-2xl p-3 text-start text-[#0b1738] hover:border-[#9ab0d0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#245fc7] sm:p-4 xl:min-h-33 xl:gap-x-3 dark:text-slate-50 dark:hover:border-blue-500"
             >
               <span className="col-span-2 self-start text-sm leading-tight font-extrabold tracking-tight sm:text-xl">{metric.label}</span>
               <span className="min-w-0 text-3xl leading-none font-extrabold tracking-tight tabular-nums sm:text-5xl">{metric.value}<span className="sr-only"> · {metric.summary}</span></span>
@@ -160,7 +160,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </section>
 
       {/* Unified 3D Operations Section: Task Distribution + Calendar + Expiry Overview */}
-      <section className="surface-3d hover-accent-bar rounded-2xl p-4 text-[#0b1738] sm:p-6 dark:text-slate-50">
+      <section className="surface-3d rounded-2xl p-4 text-[#0b1738] sm:p-6 dark:text-slate-50">
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.75fr)_minmax(0,1fr)] xl:gap-0 xl:divide-x xl:divide-slate-200/90 dark:xl:divide-slate-700/80">
           {/* Task Distribution */}
           <div className="min-w-0 xl:pe-6">

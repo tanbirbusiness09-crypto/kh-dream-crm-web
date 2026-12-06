@@ -58,7 +58,7 @@ export function DashboardCalendar({ lang, tasks, documents, embedded = false }: 
       className={
         embedded
           ? 'group/cal min-w-0 text-[#0b1738] dark:text-slate-50'
-          : 'group/cal surface-3d hover-lift hover-accent-bar min-w-0 rounded-2xl p-4 text-[#0b1738] sm:p-5 dark:text-slate-50'
+          : 'group/cal surface-3d hover-lift min-w-0 rounded-2xl p-4 text-[#0b1738] sm:p-5 dark:text-slate-50'
       }
     >
       <div className="flex items-center justify-between gap-2">
