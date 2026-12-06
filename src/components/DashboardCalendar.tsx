@@ -41,7 +41,6 @@ export function DashboardCalendar({ lang, tasks, documents, embedded = false }: 
     if (existing) existing.push(event);
     else eventsByDate.set(event.date, [event]);
   }
-  const selectedEvents = eventsByDate.get(selected) ?? [];
 
   const moveMonth = (direction: number) => {
     const firstDay = new Date(Date.UTC(year, monthIndex + direction, 1)).toISOString().slice(0, 10);
@@ -58,20 +57,12 @@ export function DashboardCalendar({ lang, tasks, documents, embedded = false }: 
       aria-label={copy.heading}
       className={
         embedded
-          ? 'min-w-0 text-[#0b1738] dark:text-slate-50'
-          : 'surface-3d hover-lift hover-accent-bar min-w-0 rounded-2xl p-4 text-[#0b1738] sm:p-5 dark:text-slate-50'
+          ? 'group/cal min-w-0 text-[#0b1738] dark:text-slate-50'
+          : 'group/cal surface-3d hover-lift hover-accent-bar min-w-0 rounded-2xl p-4 text-[#0b1738] sm:p-5 dark:text-slate-50'
       }
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <h3 className="text-xl font-extrabold tracking-tight">{copy.heading}</h3>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold sm:text-sm">
-          {(['task', 'expiry'] as const).map((kind) => (
-            <span key={kind} className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${markerColors[kind]}`} />
-              {copy[kind]}
-            </span>
-          ))}
-        </div>
       </div>
 
       <div className="my-3.5 flex items-center justify-center gap-3">
@@ -80,15 +71,15 @@ export function DashboardCalendar({ lang, tasks, documents, embedded = false }: 
         <button type="button" aria-label={copy.next} className={monthButton} onClick={() => moveMonth(1)}><Next size={18} /></button>
       </div>
 
-      <div className="grid grid-cols-7 gap-1.5 rounded-2xl border border-slate-200/90 bg-slate-100/80 p-2 shadow-inner dark:border-slate-700/80 dark:bg-slate-900/60">
+      <div className="grid grid-cols-7 gap-1.5 rounded-2xl border border-slate-200/75 bg-slate-100/45 p-2 shadow-inner backdrop-blur-[2px] transition-all duration-300 group-hover/cal:border-blue-300/70 group-hover/cal:shadow-[0_0_24px_-6px_rgba(37,99,235,0.22)] dark:border-slate-700/70 dark:bg-slate-900/45 dark:group-hover/cal:border-rose-500/40 dark:group-hover/cal:shadow-[0_0_24px_-6px_rgba(220,30,42,0.28)]">
         {Array.from({ length: 7 }, (_, index) => (
-          <span key={index} className="py-1.5 text-center text-xs font-extrabold tracking-wide text-slate-700 sm:text-[13px] dark:text-slate-200">
+          <span key={index} className="py-1.5 text-center text-xs font-extrabold tracking-wide text-slate-800 sm:text-[13px] dark:text-slate-100">
             {format(new Date(Date.UTC(year, monthIndex, 1 - offset + index)), { weekday: 'short' })}
           </span>
         ))}
         {Array.from({ length: cellCount }, (_, index) => {
           const day = index - offset + 1;
-          if (day < 1 || day > days) return <span key={index} aria-hidden="true" className="min-h-10 rounded-lg bg-slate-200/35 dark:bg-slate-800/30" />;
+          if (day < 1 || day > days) return <span key={index} aria-hidden="true" className="min-h-10 rounded-lg bg-white/20 dark:bg-slate-800/20" />;
           const date = new Date(Date.UTC(year, monthIndex, day));
           const iso = date.toISOString().slice(0, 10);
           const dayEvents = eventsByDate.get(iso) ?? [];
@@ -100,7 +91,7 @@ export function DashboardCalendar({ lang, tasks, documents, embedded = false }: 
               aria-pressed={iso === selected}
               aria-current={iso === today ? 'date' : undefined}
               onClick={() => setSelected(iso)}
-              className={`cal-day-cell flex min-h-10 flex-col items-center justify-center gap-0.5 rounded-lg border border-slate-200/90 bg-white text-sm font-bold shadow-[0_2px_0_rgba(203,213,225,0.65)] hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-50/70 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 aria-pressed:border-blue-500 aria-pressed:bg-[#dceeff] aria-current:text-blue-700 sm:min-h-11 dark:border-slate-700 dark:bg-slate-800/90 dark:shadow-[0_2px_0_rgba(8,12,26,0.85)] dark:hover:bg-slate-700 dark:aria-pressed:border-blue-400 dark:aria-pressed:bg-blue-950 dark:aria-current:text-blue-300 ${iso === today ? 'cal-today-ring' : ''}`}
+              className={`cal-day-cell flex min-h-10 flex-col items-center justify-center gap-0.5 rounded-lg border border-slate-200/80 bg-white/65 text-sm font-bold shadow-[0_2px_0_rgba(203,213,225,0.55)] focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 aria-pressed:border-blue-500 aria-pressed:bg-[#dceeff]/85 aria-current:text-blue-700 sm:min-h-11 dark:border-slate-700/80 dark:bg-slate-800/65 dark:shadow-[0_2px_0_rgba(8,12,26,0.8)] dark:aria-pressed:border-blue-400 dark:aria-pressed:bg-blue-950/85 dark:aria-current:text-blue-300 ${iso === today ? 'cal-today-ring' : ''}`}
             >
               {format(date, { day: 'numeric' })}
               <span aria-hidden="true" className="flex h-1.5 items-center gap-0.5">
@@ -111,22 +102,6 @@ export function DashboardCalendar({ lang, tasks, documents, embedded = false }: 
             </button>
           );
         })}
-      </div>
-
-      <div className="mt-3.5 flex flex-col gap-2 border-t border-slate-200 pt-3 text-sm font-semibold min-[480px]:flex-row dark:border-slate-700" aria-live="polite">
-        <h4 className="shrink-0 font-extrabold min-[480px]:border-e min-[480px]:border-slate-200 min-[480px]:pe-3 dark:min-[480px]:border-slate-700">
-          {format(new Date(selected), { weekday: 'short', month: 'short', day: 'numeric' })}
-        </h4>
-        {selectedEvents.length > 0 ? (
-          <ul className="min-w-0 max-h-28 space-y-1 overflow-y-auto">
-            {selectedEvents.map((event) => (
-              <li key={event.key} className="hover-row flex items-baseline gap-1.5 break-words rounded-md px-1.5 py-0.5 hover:bg-slate-100/80 dark:hover:bg-slate-800/70">
-                <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${markerColors[event.kind]}`} />
-                <span className="min-w-0 font-semibold"><span className="sr-only">{copy[event.kind]}: </span>{event.title}{event.client && <span className="font-medium text-slate-700 dark:text-slate-200"> · {event.client}</span>}</span>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="font-medium text-slate-700 dark:text-slate-200">{copy.empty}</p>}
       </div>
     </section>
   );
