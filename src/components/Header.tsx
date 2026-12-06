@@ -270,6 +270,10 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <TransparentLogo src="./kh-logo.jpg" alt="" className="h-5 w-auto translate-y-[0.4px] lg:h-8" />
         </button>
+
+        <span className="truncate text-[16px] font-extrabold tracking-wide text-white drop-shadow-[0_2px_4px_rgba(90,5,10,0.45)] sm:text-[19px]">
+          Kh Dream service LTD
+        </span>
       </div>
 
       {/* Right actions */}
