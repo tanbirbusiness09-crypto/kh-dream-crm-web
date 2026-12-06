@@ -115,35 +115,35 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     icon: React.ReactNode;
     type: 'client' | 'agreement' | 'invoice' | 'task';
     colors: string;
-    iconColors: string;
+    iconBackground: string;
   }[] = [
     {
       label: t.addClient,
       icon: <Users size={16} />,
       type: 'client',
       colors: 'border-blue-200 bg-blue-50 text-[color:var(--navy-main)] hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-200 dark:hover:bg-blue-900',
-      iconColors: 'bg-blue-100 text-blue-700 dark:bg-blue-800 dark:text-blue-100',
+      iconBackground: 'bg-blue-900',
     },
     {
       label: t.addAgreement,
       icon: <FileSignature size={16} />,
       type: 'agreement',
       colors: 'border-indigo-200 bg-indigo-50 text-indigo-900 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950 dark:text-indigo-200 dark:hover:bg-indigo-900',
-      iconColors: 'bg-violet-100 text-violet-700 dark:bg-violet-800 dark:text-violet-100',
+      iconBackground: 'bg-violet-900',
     },
     {
       label: t.addInvoice,
       icon: <Receipt size={16} />,
       type: 'invoice',
       colors: 'border-rose-200 bg-rose-50 text-[color:var(--crimson-dark)] hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-200 dark:hover:bg-rose-900',
-      iconColors: 'bg-rose-100 text-rose-700 dark:bg-rose-800 dark:text-rose-100',
+      iconBackground: 'bg-rose-900',
     },
     {
       label: t.addTask,
       icon: <CheckSquare size={16} />,
       type: 'task',
       colors: 'border-teal-200 bg-teal-50 text-teal-900 hover:bg-teal-100 dark:border-teal-800 dark:bg-teal-950 dark:text-teal-200 dark:hover:bg-teal-900',
-      iconColors: 'bg-teal-100 text-teal-700 dark:bg-teal-800 dark:text-teal-100',
+      iconBackground: 'bg-teal-900',
     },
   ];
 
@@ -183,11 +183,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               onClick={() => onOpenAddModal(qa.type)}
               className={`flex min-h-12 min-w-0 items-center gap-2 rounded-full border p-1.5 text-start transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current sm:gap-3 sm:p-2 ${qa.colors}`}
             >
-              <span aria-hidden="true" className={`flex size-8 shrink-0 items-center justify-center rounded-full ${qa.iconColors}`}>
+              <span aria-hidden="true" className={`flex size-8 shrink-0 items-center justify-center rounded-full text-white ${qa.iconBackground}`}>
                 {qa.icon}
               </span>
               <span className="min-w-0 flex-1 text-xs leading-tight font-bold sm:text-[13px]">{qa.label}</span>
-              <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded-full bg-current/10 sm:size-6">
+              <span aria-hidden="true" className={`flex size-5 shrink-0 items-center justify-center rounded-full text-white sm:size-6 ${qa.iconBackground}`}>
                 <Plus size={13} strokeWidth={2.5} />
               </span>
             </button>

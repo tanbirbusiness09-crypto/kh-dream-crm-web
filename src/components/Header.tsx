@@ -18,7 +18,7 @@ import {
 import { AdminTab, Language } from '../types/crm';
 import { translations } from '../data/translations';
 
-const headerIconButton = 'flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+const headerIconButton = 'flex size-9 shrink-0 items-center justify-center rounded-full border border-white/20 bg-[#0b102a] text-white transition-colors hover:bg-[color:var(--navy-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
 
 interface HeaderProps {
   lang: Language;
@@ -97,12 +97,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header
-      className="sticky top-0 z-30 flex h-[66px] items-center justify-between gap-2.5 border-b border-[color:var(--navy-dark)] px-3 text-white sm:px-4 lg:px-7"
-      style={{
-        backgroundColor: 'var(--navy-dark)',
-        backgroundImage: 'linear-gradient(180deg, rgba(255, 255, 255, 0.13), transparent 60%), linear-gradient(105deg, var(--navy-dark), var(--navy-main) 58%, var(--navy-bright))',
-        boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.27), 0 4px 14px rgba(16, 23, 66, 0.19)',
-      }}
+      className="sticky top-0 z-30 flex h-[66px] items-center justify-between gap-2.5 border-b border-white/10 bg-[color:var(--navy-dark)] px-3 text-white shadow-sm sm:px-4 lg:px-7"
     >
       {/* Left context */}
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -130,12 +125,12 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           onClick={onOpenSearch}
           aria-label={t.quickSearch}
-          className="flex h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-white/80 bg-slate-50 px-2.5 text-[13px] font-medium text-[color:var(--navy-main)] transition-colors hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:px-3.5"
+          className="flex h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-white/20 bg-[#0b102a] px-2.5 text-[13px] font-medium text-white transition-colors hover:bg-[color:var(--navy-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:px-3.5"
         >
-          <Search size={14} className="text-blue-700" />
+          <Search size={14} />
           <span className="hidden md:inline">{t.quickSearch}</span>
           <kbd
-            className="hidden rounded-md bg-[#1b2566]/10 px-1.5 py-0.5 text-[10px] font-semibold md:inline"
+            className="hidden rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold md:inline"
           >
             Ctrl K
           </kbd>
@@ -170,7 +165,7 @@ export const Header: React.FC<HeaderProps> = ({
             aria-expanded={profileOpen}
             aria-haspopup="menu"
             aria-label="Admin menu"
-            className="flex h-9 min-w-9 items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-1.5 text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-expanded:bg-white/20 sm:px-2.5"
+            className="flex h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-white/20 bg-[#0b102a] px-1.5 text-white transition-colors hover:bg-[color:var(--navy-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-expanded:bg-[color:var(--navy-main)] sm:px-2.5"
           >
             <span className="relative flex size-6 items-center justify-center rounded-full bg-[color:var(--navy-main)] text-white ring-1 ring-white/35">
               <User size={13} strokeWidth={2.3} />
@@ -181,7 +176,7 @@ export const Header: React.FC<HeaderProps> = ({
             </span>
             <ChevronDown
               size={13}
-              className={`hidden text-blue-100 transition-transform duration-200 sm:block ${profileOpen ? 'rotate-180' : ''}`}
+              className={`hidden transition-transform duration-200 sm:block ${profileOpen ? 'rotate-180' : ''}`}
             />
           </button>
 
