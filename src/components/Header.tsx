@@ -270,21 +270,6 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <TransparentLogo src="./kh-logo.webp" alt="KH Dream Services LTD" className="h-6 w-auto object-contain lg:h-9" />
         </button>
-
-        <span
-          className="inline-flex items-baseline gap-2 truncate leading-none text-white"
-          style={{
-            fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif",
-            textShadow: '0 3px 8px rgba(80, 4, 10, 0.55), 0 1px 0 rgba(255, 255, 255, 0.22)',
-          }}
-        >
-          <span className="text-[20px] font-black tracking-tight italic sm:text-[24px] lg:text-[27px]">
-            Kh Dream
-          </span>
-          <span className="text-[13px] font-extrabold tracking-[0.08em] text-white/95 uppercase sm:text-[15px] lg:text-[17px]">
-            Service LTD
-          </span>
-        </span>
       </div>
 
       {/* Right actions */}
