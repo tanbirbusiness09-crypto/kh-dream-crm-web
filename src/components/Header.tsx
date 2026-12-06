@@ -143,16 +143,6 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <TransparentLogo src="./kh-logo.jpg" alt="" className="h-5 w-auto translate-y-[0.4px] lg:h-8" />
         </button>
-
-        <div className={`flex min-w-0 items-center gap-2.5 text-[13px] sm:text-[14px]${darkMode ? '' : ' max-[359px]:sr-only'}`}>
-          <span className="font-bold leading-tight tracking-tight">
-            {t.clientDocuments}
-          </span>
-          <span aria-hidden="true" className="hidden text-xs opacity-40 xl:inline">|</span>
-          <span className="hidden text-[13px] font-medium xl:inline">
-            {t.topContext}
-          </span>
-        </div>
       </div>
 
       {/* Right actions */}
