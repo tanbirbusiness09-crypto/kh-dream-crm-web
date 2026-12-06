@@ -1,9 +1,7 @@
 import React from 'react';
 import {
-  AlertCircle,
   Check,
   CheckCircle2,
-  Clock,
   CreditCard,
   FileText,
   Plus,
@@ -54,13 +52,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const expiredDocsCount = allDocs.filter((d) => d.daysLeft < 0).length;
   const expiring60Count = allDocs.filter((d) => d.daysLeft >= 0 && d.daysLeft <= 60).length;
   const expiring7Count = allDocs.filter((d) => d.daysLeft >= 0 && d.daysLeft <= 7).length;
-  const topExpiringDocs = [...allDocs]
-    .filter((d) => d.daysLeft <= 60)
-    .sort((a, b) => a.daysLeft - b.daysLeft)
-    .slice(0, 5);
-
-  const formatSAR = (val: number) =>
-    `${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} SAR`;
 
   const today = todayRiyadhISO();
   const isArabic = lang === 'ar';
@@ -281,182 +272,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             ))}
           </div>
-        </div>
-      </section>
-
-      {/* Bottom 3-Column Operational Watchlist */}
-      <section className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        {/* Top 5 Important Tasks */}
-        <div className="dashboard-surface hover-lift hover-accent-bar rounded-2xl border border-[#d4dbe6] p-5 text-[#0b1738] hover:border-[#9ab0d0] dark:border-slate-700 dark:text-slate-50 dark:hover:border-blue-500">
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-[#1b2566] dark:bg-blue-400" />
-              <h3 className="text-[14.5px] font-bold" style={{ color: 'var(--text-primary)' }}>
-                {t.topImportantTasks}
-              </h3>
-            </div>
-            <button
-              onClick={() => onNavigate('client-tasks')}
-              className="rounded-lg border px-2.5 py-1 text-[11.5px] font-semibold transition-colors hover:border-[#1b2566]/50"
-              style={{
-                backgroundColor: 'var(--bg-card-subtle)',
-                borderColor: 'var(--border-warm)',
-              }}
-            >
-              {t.viewAll}
-            </button>
-          </div>
-
-          {tasks.length === 0 ? (
-            <div
-              className="rounded-xl border border-dashed py-8 text-center text-[12.5px]"
-              style={{ borderColor: 'var(--border-warm)', color: 'var(--text-muted)' }}
-            >
-              {t.noRecords}
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {tasks.slice(0, 5).map((tk) => (
-                <div
-                  key={tk.id}
-                  className="hover-row flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-[13px] hover:border-[#1b2566]/35"
-                  style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
-                >
-                  <div className="min-w-0 pe-2">
-                    <div className="truncate font-semibold">{tk.title}</div>
-                    <div className="truncate text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
-                      {tk.clientName} · {tk.dueDate}
-                    </div>
-                  </div>
-                  <span className="shrink-0 rounded-md bg-[#1b2566]/10 px-2 py-0.5 text-[11px] font-bold text-[#1b2566] dark:bg-blue-500/20 dark:text-blue-300">
-                    {tk.priority}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Top 5 Overdue Invoices */}
-        <div className="dashboard-surface hover-lift hover-accent-bar rounded-2xl border border-[#d4dbe6] p-5 text-[#0b1738] hover:border-[#9ab0d0] dark:border-slate-700 dark:text-slate-50 dark:hover:border-blue-500">
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <AlertCircle size={15} className="text-[#dc1e2a]" />
-              <h3 className="text-[14.5px] font-bold" style={{ color: 'var(--text-primary)' }}>
-                {t.topOverdueInvoices}
-              </h3>
-            </div>
-            <button
-              onClick={() => onNavigate('invoices')}
-              className="rounded-lg border px-2.5 py-1 text-[11.5px] font-semibold transition-colors hover:border-[#dc1e2a]/50"
-              style={{
-                backgroundColor: 'var(--bg-card-subtle)',
-                borderColor: 'var(--border-warm)',
-              }}
-            >
-              {t.viewAll}
-            </button>
-          </div>
-
-          {overdueInvoices.length === 0 ? (
-            <div
-              className="rounded-xl border border-dashed py-8 text-center text-[12.5px]"
-              style={{ borderColor: 'var(--border-warm)', color: 'var(--text-muted)' }}
-            >
-              {t.noRecords}
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {overdueInvoices.slice(0, 5).map((inv) => (
-                <div
-                  key={inv.id}
-                  onClick={() => onNavigate('invoices')}
-                  className="hover-row flex cursor-pointer items-center justify-between rounded-xl border border-s-[3px] border-s-[#dc1e2a] px-3.5 py-2.5 hover:border-[#dc1e2a]/40"
-                  style={{
-                    backgroundColor: 'var(--bg-card-subtle)',
-                    borderColor: 'var(--border-warm)',
-                    borderInlineStartColor: '#dc1e2a',
-                  }}
-                >
-                  <div className="min-w-0 pe-2">
-                    <div className="font-mono text-[13px] font-bold" style={{ color: 'var(--text-primary)' }}>
-                      {inv.invoiceNo}
-                    </div>
-                    <div className="truncate text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
-                      {inv.clientName} · {inv.dueDate}
-                    </div>
-                  </div>
-                  <div className="tabular-nums shrink-0 text-[13px] font-extrabold text-[#dc1e2a]">
-                    {formatSAR(inv.total - inv.paid)}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Top 5 Expiring Documents */}
-        <div className="dashboard-surface hover-lift hover-accent-bar rounded-2xl border border-[#d4dbe6] p-5 text-[#0b1738] hover:border-[#9ab0d0] dark:border-slate-700 dark:text-slate-50 dark:hover:border-blue-500">
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Clock size={15} className="text-amber-500" />
-              <h3 className="text-[14.5px] font-bold" style={{ color: 'var(--text-primary)' }}>
-                {t.topExpiringDocs}
-              </h3>
-            </div>
-            <button
-              onClick={() => onNavigate('client-dossier')}
-              className="rounded-lg border px-2.5 py-1 text-[11.5px] font-semibold transition-colors hover:border-amber-500/50"
-              style={{
-                backgroundColor: 'var(--bg-card-subtle)',
-                borderColor: 'var(--border-warm)',
-              }}
-            >
-              {t.viewAll}
-            </button>
-          </div>
-
-          {topExpiringDocs.length === 0 ? (
-            <div
-              className="rounded-xl border border-dashed py-8 text-center text-[12.5px]"
-              style={{ borderColor: 'var(--border-warm)', color: 'var(--text-muted)' }}
-            >
-              {t.noRecords}
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {topExpiringDocs.map((doc) => (
-                <div
-                  key={doc.id}
-                  onClick={() => onNavigate('client-dossier')}
-                  className="hover-row flex cursor-pointer items-center justify-between rounded-xl border border-s-[3px] px-3.5 py-2.5 hover:border-amber-500/40"
-                  style={{
-                    backgroundColor: 'var(--bg-card-subtle)',
-                    borderColor: 'var(--border-warm)',
-                    borderInlineStartColor: doc.daysLeft < 0 ? '#dc1e2a' : '#f59e0b',
-                  }}
-                >
-                  <div className="min-w-0 pe-2">
-                    <div className="truncate text-[13px] font-bold" style={{ color: 'var(--text-primary)' }}>
-                      {doc.title}
-                    </div>
-                    <div className="truncate text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
-                      {doc.clientName} · {doc.expiryDate}
-                    </div>
-                  </div>
-                  <span
-                    className={`tabular-nums shrink-0 rounded-md px-2 py-0.5 text-[11px] font-extrabold ${
-                      doc.daysLeft < 0
-                        ? 'bg-[#dc1e2a]/12 text-[#dc1e2a]'
-                        : 'bg-amber-500/15 text-amber-600'
-                    }`}
-                  >
-                    {doc.daysLeft < 0 ? `${Math.abs(doc.daysLeft)}d overdue` : `${doc.daysLeft}d left`}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
       </section>
     </div>

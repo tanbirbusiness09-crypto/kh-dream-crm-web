@@ -10,7 +10,7 @@ import {
   UserCog,
   Users,
 } from 'lucide-react';
-import { AdminTab, Language } from '../types/crm';
+import { AdminTab, Language, PageId } from '../types/crm';
 import { translations } from '../data/translations';
 import { TransparentLogo } from './TransparentLogo';
 
@@ -124,6 +124,30 @@ const Icon3DGlobe = () => (
   </svg>
 );
 
+const Icon3DBell = () => (
+  <svg
+    viewBox="0 0 24 24"
+    className="size-6 shrink-0 transition-transform duration-200 group-hover:rotate-12 group-hover:scale-110"
+    style={{ filter: 'drop-shadow(0 3px 5px rgba(80, 5, 10, 0.5))' }}
+    aria-hidden="true"
+  >
+    <defs>
+      <linearGradient id="h3d-bell" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#ffffff" />
+        <stop offset="100%" stopColor="#dbeafe" />
+      </linearGradient>
+    </defs>
+    <path
+      fill="url(#h3d-bell)"
+      d="M12 2.5a1.5 1.5 0 0 0-1.5 1.5v.35A6.5 6.5 0 0 0 5.5 10.7v4.05L3.8 17.1a.9.9 0 0 0 .74 1.4h14.92a.9.9 0 0 0 .74-1.4l-1.7-2.35V10.7a6.5 6.5 0 0 0-5-6.35V4A1.5 1.5 0 0 0 12 2.5Z"
+    />
+    <path
+      fill="#fde047"
+      d="M9.6 19.5a2.5 2.5 0 0 0 4.8 0H9.6Z"
+    />
+  </svg>
+);
+
 const Icon3DUser = () => (
   <svg
     viewBox="0 0 24 24"
@@ -145,12 +169,23 @@ const Icon3DUser = () => (
   </svg>
 );
 
+export interface HeaderNotificationItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  badge?: string;
+  tone: 'red' | 'amber' | 'navy';
+  target: PageId;
+}
+
 interface HeaderProps {
   lang: Language;
   onToggleLang: (lang: Language) => void;
   darkMode: boolean;
   onToggleDark: () => void;
   onOpenSearch: () => void;
+  notifications?: HeaderNotificationItem[];
+  onNavigate?: (page: PageId) => void;
   onOpenAdminTab: (tab: AdminTab) => void;
   onOpenMobile: () => void;
   onOpenDashboard: () => void;
@@ -165,6 +200,8 @@ export const Header: React.FC<HeaderProps> = ({
   darkMode,
   onToggleDark,
   onOpenSearch,
+  notifications = [],
+  onNavigate,
   onOpenAdminTab,
   onOpenMobile,
   onOpenDashboard,
@@ -174,8 +211,10 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const t = translations[lang];
   const [profileOpen, setProfileOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const notifRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<number | null>(null);
 
   useEffect(() => {
@@ -214,9 +253,15 @@ export const Header: React.FC<HeaderProps> = ({
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setProfileOpen(false);
       }
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setProfileOpen(false);
+      if (e.key === 'Escape') {
+        setProfileOpen(false);
+        setNotifOpen(false);
+      }
     };
     document.addEventListener('mousedown', onClickOutside);
     document.addEventListener('keydown', onKeyDown);
@@ -266,9 +311,9 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={onOpenDashboard}
           aria-label={t.dashboard}
           title={t.dashboard}
-          className="flex shrink-0 items-center rounded-xl bg-white px-2.5 py-1 shadow-[0_3px_10px_rgba(16,23,66,0.28)] outline-none transition-all hover:scale-105 hover:ring-2 hover:ring-white/50 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#e61b24] lg:absolute lg:start-3 lg:top-1/2 lg:-translate-y-1/2"
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-white shadow-[0_3px_10px_rgba(16,23,66,0.28)] outline-none transition-all hover:scale-105 hover:ring-2 hover:ring-white/50 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#e61b24] lg:absolute lg:start-3 lg:top-1/2 lg:size-14 lg:-translate-y-1/2"
         >
-          <TransparentLogo src="./kh-logo.webp" alt="KH Dream Services LTD" className="h-6 w-auto object-contain lg:h-9" />
+          <TransparentLogo src="./kh-logo.jpg" alt="" className="h-5 w-auto translate-y-[0.4px] lg:h-8" />
         </button>
       </div>
 
@@ -313,6 +358,94 @@ export const Header: React.FC<HeaderProps> = ({
             <Icon3DTheme dark={darkMode} />
           </span>
         </button>
+
+        {/* Boxless 3D Notification Bell + Dropdown */}
+        <div ref={notifRef} className="relative">
+          <button
+            type="button"
+            onClick={() => {
+              setNotifOpen((prev) => !prev);
+              setProfileOpen(false);
+            }}
+            title={lang === 'ar' ? 'الإشعارات' : 'Notifications'}
+            aria-label={lang === 'ar' ? 'الإشعارات' : 'Notifications'}
+            aria-expanded={notifOpen}
+            aria-haspopup="menu"
+            className={header3dIconBtn}
+          >
+            <Icon3DBell />
+            {notifications.length > 0 && (
+              <span className="absolute -end-0.5 -top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#1b2566] px-1 text-[9.5px] font-extrabold leading-none text-white shadow-sm ring-1 ring-white/85">
+                {notifications.length}
+              </span>
+            )}
+          </button>
+
+          <div
+            role="menu"
+            aria-hidden={!notifOpen}
+            className={`absolute end-0 top-full z-60 mt-1.5 w-80 max-w-[calc(100vw-2rem)] origin-top-right rtl:origin-top-left rounded-xl border p-2 shadow-xl transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              notifOpen
+                ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
+                : 'pointer-events-none -translate-y-1.5 scale-95 opacity-0'
+            }`}
+            style={{
+              backgroundColor: 'var(--bg-card)',
+              borderColor: 'var(--border-warm)',
+            }}
+          >
+            <div className="flex items-center justify-between border-b px-2 py-1.5" style={{ borderColor: 'var(--border-warm)' }}>
+              <span className="text-[12px] font-extrabold" style={{ color: 'var(--text-primary)' }}>
+                {lang === 'ar' ? 'الإشعارات' : 'Notifications'}
+              </span>
+              <span className="rounded-full bg-[#dc1e2a]/12 px-2 py-0.5 text-[10.5px] font-bold text-[#dc1e2a]">
+                {notifications.length}
+              </span>
+            </div>
+
+            {notifications.length === 0 ? (
+              <div className="py-6 text-center text-[12px]" style={{ color: 'var(--text-muted)' }}>
+                {lang === 'ar' ? 'لا توجد إشعارات جديدة' : 'No new notifications'}
+              </div>
+            ) : (
+              <div className="mt-1.5 max-h-72 space-y-1 overflow-y-auto">
+                {notifications.map((item) => (
+                  <button
+                    key={item.id}
+                    role="menuitem"
+                    onClick={() => {
+                      onNavigate?.(item.target);
+                      setNotifOpen(false);
+                    }}
+                    className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-start transition-colors hover:bg-[#1b2566]/8 dark:hover:bg-slate-800"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate text-[12px] font-bold" style={{ color: 'var(--text-primary)' }}>
+                        {item.title}
+                      </div>
+                      <div className="truncate text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
+                        {item.subtitle}
+                      </div>
+                    </div>
+                    {item.badge && (
+                      <span
+                        className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold ${
+                          item.tone === 'red'
+                            ? 'bg-[#dc1e2a]/12 text-[#dc1e2a]'
+                            : item.tone === 'amber'
+                            ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                            : 'bg-[#1b2566]/10 text-[#1b2566] dark:bg-blue-500/20 dark:text-blue-300'
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
 
         {/* Boxless 3D Language Toggle Icon + Tiny Active Pill */}
         <button

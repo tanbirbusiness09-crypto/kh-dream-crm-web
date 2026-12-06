@@ -150,7 +150,7 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
             className="w-full max-w-lg rounded-2xl border bg-white p-6 text-slate-900 shadow-2xl"
           >
             <div className="flex items-start justify-between border-b pb-4">
-              <img src="./kh-logo.webp" alt="KH Dream" className="h-10 w-auto object-contain" />
+              <img src="./kh-logo.jpg" alt="KH Dream" className="h-10 w-auto object-contain" />
               <div className="text-end">
                 <div className="text-xs font-bold tracking-wider text-[#dc1e2a] uppercase">{previewDoc.type}</div>
                 <div className="font-mono text-sm font-extrabold">{previewDoc.code}</div>

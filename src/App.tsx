@@ -1,5 +1,6 @@
 import { lazy, useEffect, useRef, useState } from 'react';
 import { Lock } from 'lucide-react';
+import { daysUntil } from './utils/crmHelpers';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { DashboardView } from './components/DashboardView';
@@ -463,7 +464,7 @@ export function App() {
           className="crm-card w-full max-w-sm space-y-5 rounded-2xl p-7 text-center"
         >
           <div className="flex justify-center">
-            <TransparentLogo src="./kh-logo.webp" alt="KH Dream" className="h-14 w-auto" />
+            <TransparentLogo src="./kh-logo.jpg" alt="KH Dream" className="h-14 w-auto" />
           </div>
           <div>
             <h2 className="text-lg font-extrabold" style={{ color: 'var(--text-primary)' }}>
@@ -492,6 +493,47 @@ export function App() {
     );
   }
 
+  const headerNotifications = [
+    ...invoices
+      .filter((inv) => inv.status === 'Overdue')
+      .slice(0, 4)
+      .map((inv) => ({
+        id: `inv-${inv.id}`,
+        title: `${inv.invoiceNo} · ${inv.clientName}`,
+        subtitle: `Overdue · ${inv.dueDate}`,
+        badge: `${Math.max(0, inv.total - inv.paid).toLocaleString()} SAR`,
+        tone: 'red' as const,
+        target: 'invoices' as const,
+      })),
+    ...clients
+      .flatMap((c) =>
+        c.documents
+          .map((d) => ({ ...d, clientName: c.companyName, daysLeft: daysUntil(d.expiryDate) }))
+          .filter((d) => d.daysLeft <= 60)
+      )
+      .sort((a, b) => a.daysLeft - b.daysLeft)
+      .slice(0, 4)
+      .map((doc) => ({
+        id: `doc-${doc.id}`,
+        title: `${doc.title} · ${doc.clientName}`,
+        subtitle: `Expiry · ${doc.expiryDate}`,
+        badge: doc.daysLeft < 0 ? `${Math.abs(doc.daysLeft)}d overdue` : `${doc.daysLeft}d left`,
+        tone: 'amber' as const,
+        target: 'client-dossier' as const,
+      })),
+    ...tasks
+      .filter((tk) => tk.priority === 'High' && tk.status !== 'Completed')
+      .slice(0, 3)
+      .map((tk) => ({
+        id: `task-${tk.id}`,
+        title: tk.title,
+        subtitle: `${tk.clientName} · ${tk.dueDate}`,
+        badge: tk.priority,
+        tone: 'navy' as const,
+        target: 'client-tasks' as const,
+      })),
+  ];
+
   return (
     <div className="flex min-h-screen flex-col lg:grid lg:grid-cols-[210px_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
       <Header
@@ -500,6 +542,8 @@ export function App() {
         darkMode={darkMode}
         onToggleDark={() => setDarkMode((d) => !d)}
         onOpenSearch={() => setSearchOpen(true)}
+        notifications={headerNotifications}
+        onNavigate={setActivePage}
         onOpenAdminTab={(tab) => {
           setAdminTab(tab);
           setActivePage('staff-security');
@@ -538,7 +582,7 @@ export function App() {
           className="pointer-events-none fixed inset-0 z-0 flex items-center justify-center pt-[66px] select-none lg:ps-[210px]"
         >
           <TransparentLogo
-            src="./kh-logo.webp"
+            src="./kh-logo.jpg"
             alt=""
             className={`workspace-watermark h-auto object-contain ${activePage === 'dashboard' ? 'dashboard-watermark w-[min(600px,81vw)]' : 'w-[min(420px,55vw)]'}`}
           />
