@@ -18,7 +18,7 @@ import {
 import { AdminTab, Language } from '../types/crm';
 import { translations } from '../data/translations';
 
-const headerIconButton = 'flex size-9 shrink-0 items-center justify-center rounded-full border border-white/20 bg-[#0b102a] text-white transition-colors hover:bg-[color:var(--navy-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+const headerIconButton = 'flex size-9 shrink-0 items-center justify-center rounded-full border border-white/20 bg-[#641525] text-white transition-colors hover:bg-[#a22a3e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
 
 interface HeaderProps {
   lang: Language;
@@ -97,7 +97,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header
-      className="sticky top-0 z-30 flex h-[66px] items-center justify-between gap-2.5 border-b border-white/10 bg-[color:var(--navy-dark)] px-3 text-white shadow-sm sm:px-4 lg:px-7"
+      className="sticky top-0 z-30 flex h-[66px] items-center justify-between gap-2.5 border-b border-white/10 bg-[#8a2030] px-3 text-white shadow-sm sm:px-4 lg:px-7"
     >
       {/* Left context */}
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -114,7 +114,7 @@ export const Header: React.FC<HeaderProps> = ({
             {t.clientDocuments}
           </span>
           <span aria-hidden="true" className="hidden text-xs opacity-40 xl:inline">|</span>
-          <span className="hidden text-[13px] font-medium text-blue-100 xl:inline">
+          <span className="hidden text-[13px] font-medium text-rose-100 xl:inline">
             {t.topContext}
           </span>
         </div>
@@ -125,7 +125,7 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           onClick={onOpenSearch}
           aria-label={t.quickSearch}
-          className="flex h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-white/20 bg-[#0b102a] px-2.5 text-[13px] font-medium text-white transition-colors hover:bg-[color:var(--navy-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:px-3.5"
+          className="flex h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-white/20 bg-[#641525] px-2.5 text-[13px] font-medium text-white transition-colors hover:bg-[#a22a3e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:px-3.5"
         >
           <Search size={14} />
           <span className="hidden md:inline">{t.quickSearch}</span>
@@ -165,11 +165,11 @@ export const Header: React.FC<HeaderProps> = ({
             aria-expanded={profileOpen}
             aria-haspopup="menu"
             aria-label="Admin menu"
-            className="flex h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-white/20 bg-[#0b102a] px-1.5 text-white transition-colors hover:bg-[color:var(--navy-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-expanded:bg-[color:var(--navy-main)] sm:px-2.5"
+            className="flex h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-white/20 bg-[#641525] px-1.5 text-white transition-colors hover:bg-[#a22a3e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-expanded:bg-[#a22a3e] sm:px-2.5"
           >
-            <span className="relative flex size-6 items-center justify-center rounded-full bg-[color:var(--navy-main)] text-white ring-1 ring-white/35">
+            <span className="relative flex size-6 items-center justify-center rounded-full bg-[#a22a3e] text-white ring-1 ring-white/35">
               <User size={13} strokeWidth={2.3} />
-              <span className="absolute -end-0.5 -bottom-0.5 size-2 rounded-full border border-[color:var(--navy-dark)] bg-emerald-300" />
+              <span className="absolute -end-0.5 -bottom-0.5 size-2 rounded-full border border-[#641525] bg-emerald-300" />
             </span>
             <span className="hidden text-[12.5px] font-bold sm:inline">
               Admin
