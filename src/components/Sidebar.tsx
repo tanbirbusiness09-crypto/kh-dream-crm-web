@@ -201,7 +201,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           if (item.page) onNavigate(item.page);
           onCloseMobile();
         }}
-        className={`nav-item-btn relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-blue-200 ${
+        className={`nav-item-btn relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-blue-200 dark:focus-visible:ring-[#dc1e2a]/50 ${
           isActive ? 'nav-item-active' : ''
         }`}
       >
@@ -223,7 +223,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 ? 'bg-white text-[#1b2566]'
                 : item.key === 'invoice-list'
                 ? 'bg-[#dc1e2a] text-white'
-                : 'bg-white/15 text-white'
+                : 'bg-white/15 text-white dark:bg-white/20'
             }`}
           >
             {item.badge}
@@ -255,17 +255,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }}
               title={t.dashboard}
               aria-label={t.dashboard}
-              className="flex size-18 shrink-0 items-center justify-center rounded-full bg-white outline-none transition-shadow hover:ring-2 hover:ring-white/40 focus-visible:ring-2 focus-visible:ring-blue-200"
+              className="grid size-18 shrink-0 place-items-center rounded-full bg-white outline-none transition-shadow hover:ring-2 hover:ring-white/40 focus-visible:ring-2 focus-visible:ring-blue-200 dark:size-auto dark:rounded-xl dark:bg-transparent dark:px-2 dark:py-1 dark:transition-transform dark:hover:scale-105 dark:hover:ring-0 dark:focus-visible:ring-[#dc1e2a]/60"
             >
               <TransparentLogo
                 src="./kh-logo.jpg"
                 alt="KH Dream"
-                className="h-10 w-auto shrink-0"
+                className="h-10 w-auto shrink-0 translate-y-[0.5px] dark:h-11 dark:translate-y-0"
               />
             </button>
             <button
               onClick={onCloseMobile}
-              className="rounded-lg p-1 text-blue-100 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-blue-200 lg:hidden"
+              className="rounded-lg p-1 text-blue-100 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-blue-200 lg:hidden dark:text-[color:var(--text-muted)] dark:hover:text-[color:var(--text-muted)]"
               aria-label="Close navigation"
             >
               <X size={18} />
@@ -286,9 +286,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Footer status */}
-        <div className="flex items-center justify-center gap-2 border-t border-white/10 py-3.5">
+        <div className="flex items-center justify-center gap-2 border-t border-white/10 py-3.5 dark:border-t-0">
           <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-          <span className="text-[12px] font-semibold text-blue-100">{t.riyadhOffice}</span>
+          <span className="text-[12px] font-semibold text-blue-100 dark:text-[color:var(--text-primary)]">{t.riyadhOffice}</span>
         </div>
       </aside>
     </>
