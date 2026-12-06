@@ -225,7 +225,7 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
     });
 
     return (
-      <div className="page-enter space-y-5">
+      <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-[24px] font-bold">Client List</h1>
@@ -386,7 +386,7 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
     });
 
     return (
-      <div className="page-enter space-y-5">
+      <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-[24px] font-bold">Agreements</h1>
@@ -501,7 +501,7 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
         q.code.toLowerCase().includes(search.toLowerCase())
     );
     return (
-      <div className="page-enter space-y-5">
+      <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-[24px] font-bold">Quotations</h1>
@@ -601,7 +601,7 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
     });
 
     return (
-      <div className="page-enter space-y-5">
+      <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-[24px] font-bold">Invoice List</h1>
@@ -792,7 +792,7 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
   });
 
   return (
-    <div className="page-enter space-y-5">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[24px] font-bold">Manage Services ({services.length})</h1>

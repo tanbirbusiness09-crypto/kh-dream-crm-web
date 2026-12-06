@@ -106,7 +106,7 @@ export const TeamGrowthViews: React.FC<TeamGrowthViewsProps> = ({
   const owners = Array.from(new Set([...staff.map((s) => s.fullName), ...moduleItems.map((i) => i.owner)]));
 
   return (
-    <div className="page-enter space-y-5">
+    <div className="space-y-5">
       <div>
         <h1 className="text-[24px] font-bold">{cfg.title}</h1>
         <p className="text-[13px]" style={{ color: 'var(--text-muted)' }}>

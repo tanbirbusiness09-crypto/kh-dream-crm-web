@@ -133,7 +133,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   ];
 
   return (
-    <div className="dashboard-view page-enter space-y-6">
+    <div className="dashboard-view space-y-6">
       <section className="space-y-4 sm:space-y-5">
         <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4">
           {metrics.map((metric) => (

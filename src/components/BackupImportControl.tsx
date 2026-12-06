@@ -21,7 +21,7 @@ export function BackupImportControl({ onImport }: { onImport: (json: string) => 
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <label
-        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[color:var(--border-warm)] bg-[color:var(--bg-card-subtle)] px-4 py-2 text-xs font-semibold focus-within:outline-2 focus-within:outline-blue-600"
+        className="inline-flex min-h-9 min-w-40 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[color:var(--border-warm)] bg-[color:var(--bg-card-subtle)] px-4 py-1.5 text-xs font-semibold focus-within:outline-2 focus-within:outline-blue-600"
       >
         {reading ? <WorkspaceLoader compact label="Reading backup…" /> : <><Upload size={14} /> Import Backup (JSON)</>}
         <input

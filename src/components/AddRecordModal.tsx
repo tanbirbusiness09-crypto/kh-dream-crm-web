@@ -21,8 +21,9 @@ interface AddRecordModalProps {
   services: ServiceCatalogItem[];
   planPrices: PlanPricing;
   defaultInvoiceNo?: string;
+  saveError: string;
   onClose: () => void;
-  onSave: (type: Exclude<AddModalType, null>, payload: Record<string, string>) => void;
+  onSave: (type: Exclude<AddModalType, null>, payload: Record<string, string>) => boolean;
 }
 
 export const AddRecordModal: React.FC<AddRecordModalProps> = ({
@@ -31,6 +32,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
   services,
   planPrices,
   defaultInvoiceNo,
+  saveError,
   onClose,
   onSave,
 }) => {
@@ -39,10 +41,12 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
   const [f3, setF3] = useState('');
   const [f4, setF4] = useState('');
   const [f5, setF5] = useState('');
+  const [saveFailed, setSaveFailed] = useState(false);
 
   // Reset all fields cleanly whenever modal opens/switches type
   useEffect(() => {
     const firstClientId = clients[0]?.id ?? '';
+    setSaveFailed(false);
     setF1(type === 'invoice' ? defaultInvoiceNo ?? '' : '');
     setF2(
       type === 'invoice' ||
@@ -97,8 +101,8 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave(type, { f1, f2, f3, f4, f5 });
-    onClose();
+    if (onSave(type, { f1, f2, f3, f4, f5 })) onClose();
+    else setSaveFailed(true);
   };
 
   const inputCls = 'w-full rounded-xl border px-3 py-2 outline-none';
@@ -429,6 +433,7 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
             </>
           )}
 
+          {saveFailed && <p role="alert" className="text-xs text-red-700 dark:text-red-300">{saveError}</p>}
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"

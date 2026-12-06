@@ -1,18 +1,23 @@
-import React, { useState } from 'react';
-import { Kanban, List, Plus, RotateCcw, Search, Target, Trash2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Check, Kanban, List, Plus, RotateCcw, Search, Target, Trash2 } from 'lucide-react';
 import {
   Client,
   ClientTask,
+  Language,
   TaskPlatform,
   TaskPriority,
   TaskStatus,
 } from '../types/crm';
 import { addDaysISO, isOverdueDate, todayISO } from '../utils/crmHelpers';
+import { WorkspaceFeedback } from './WorkspaceFeedback';
 
 interface ClientTasksViewProps {
   tasks: ClientTask[];
   clients: Client[];
-  onAddTask: (task: Omit<ClientTask, 'id'>) => void;
+  lang: Language;
+  saveError: string;
+  completedTaskId?: string;
+  onAddTask: (task: Omit<ClientTask, 'id'>) => boolean;
   onUpdateStatus: (id: string, status: TaskStatus) => void;
   onDeleteTask: (id: string) => void;
 }
@@ -33,6 +38,9 @@ const PLATFORMS: TaskPlatform[] = [
 export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
   tasks,
   clients,
+  lang,
+  saveError,
+  completedTaskId,
   onAddTask,
   onUpdateStatus,
   onDeleteTask,
@@ -52,12 +60,19 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
   const [quickPlatform, setQuickPlatform] = useState<TaskPlatform>('MISA');
   const [quickDue, setQuickDue] = useState(() => addDaysISO(todayISO(), 7));
   const [quickPriority, setQuickPriority] = useState<TaskPriority>('High');
+  const [quickFeedback, setQuickFeedback] = useState<{ saved: boolean; id: number } | null>(null);
+
+  useEffect(() => {
+    if (!quickFeedback?.saved) return;
+    const timeout = window.setTimeout(() => setQuickFeedback(null), 2300);
+    return () => window.clearTimeout(timeout);
+  }, [quickFeedback]);
 
   const handleQuickAdd = (e: React.FormEvent) => {
     e.preventDefault();
     if (!quickTitle.trim()) return;
     const foundClient = clients.find((c) => c.id === quickClient) ?? clients[0];
-    onAddTask({
+    const saved = onAddTask({
       title: quickTitle.trim(),
       clientId: foundClient?.id ?? 'cl-1',
       clientName: foundClient?.companyName ?? 'Kh Dream Company',
@@ -67,7 +82,8 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
       priority: quickPriority,
       status: 'New',
     });
-    setQuickTitle('');
+    setQuickFeedback((current) => ({ saved, id: (current?.id ?? 0) + 1 }));
+    if (saved) setQuickTitle('');
   };
 
   const priorityWeight: Record<TaskPriority, number> = { Urgent: 0, High: 1, Normal: 2, Low: 3 };
@@ -95,6 +111,7 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
   ).length;
   const completedCount = tasks.filter((t) => t.status === 'Completed').length;
   const completedPct = tasks.length ? Math.round((completedCount / tasks.length) * 100) : 0;
+  const completionMark = <Check aria-hidden="true" size={16} className="workspace-success-mark shrink-0 text-emerald-700 dark:text-emerald-400" />;
 
   const columns: { title: string; statuses: TaskStatus[]; targetStatus: TaskStatus }[] = [
     { title: 'New', statuses: ['New'], targetStatus: 'New' },
@@ -104,7 +121,7 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
   ];
 
   return (
-    <div className="page-enter space-y-5">
+    <div className="space-y-5">
       {/* Header + View Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -214,6 +231,13 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
         <button type="submit" className="brand-cta inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs">
           <Plus size={14} /> Add
         </button>
+        {quickFeedback && (
+          <WorkspaceFeedback
+            key={quickFeedback.id}
+            message={quickFeedback.saved ? (lang === 'ar' ? 'تم الحفظ' : 'Saved') : saveError}
+            error={!quickFeedback.saved}
+          />
+        )}
       </form>
 
       {/* Filter Bar */}
@@ -353,7 +377,10 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
                             {tk.priority}
                           </span>
                         </div>
-                        <div className="mt-1.5 text-[13px] font-bold">{tk.title}</div>
+                        <div className="mt-1.5 flex items-center gap-1.5 text-[13px] font-bold">
+                          {tk.title}
+                          {tk.id === completedTaskId && tk.status === 'Completed' && completionMark}
+                        </div>
                         <div className="mt-1" style={{ color: 'var(--text-muted)' }}>
                           {tk.clientName} · {tk.dueDate}
                         </div>
@@ -408,7 +435,10 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
                   style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
                 >
                   <div>
-                    <div className="font-bold">{tk.title}</div>
+                    <div className="flex items-center gap-1.5 font-bold">
+                      {tk.title}
+                      {tk.id === completedTaskId && tk.status === 'Completed' && completionMark}
+                    </div>
                     <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
                       {tk.clientName} · {tk.platform} · Due {tk.dueDate}
                     </div>

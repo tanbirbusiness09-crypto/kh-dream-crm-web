@@ -16,7 +16,6 @@
   --crimson-dark: #b31420;
   --shadow-card: 0px 10px 28px -12px rgba(15, 23, 42, 0.12), 0px 2px 6px -2px rgba(15, 23, 42, 0.05);
   --motion-micro: 180ms;
-  --motion-page: 320ms;
   --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -243,18 +242,15 @@ body {
   transform: translateY(-1px);
 }
 
-@keyframes fadeSlideIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-success-mark {
+    animation: workspace-success-mark 220ms ease-out;
   }
 }
 
-.page-enter {
-  animation: fadeSlideIn var(--motion-page) var(--motion-ease-out);
+@keyframes workspace-success-mark {
+  0% { opacity: 0.5; transform: scale(0.72); }
+  65% { opacity: 1; transform: scale(1.12); }
+  100% { opacity: 1; transform: scale(1); }
 }
 

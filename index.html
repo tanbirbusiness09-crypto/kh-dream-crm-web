@@ -10,7 +10,7 @@
       rel="stylesheet"
     />
     <link rel="icon" type="image/jpeg" href="./kh-logo.jpg" />
-    <link rel="preload" as="image" href="./kh-logo.jpg" />
+    <link rel="preload" as="image" href="./kh-logo-loading.webp" />
     <title>KH Dream CRM | Business Operations Workspace</title>
     <script>
       try {
@@ -30,19 +30,18 @@
         display: grid;
         place-content: center;
         justify-items: center;
-        gap: 12px;
         background: #f4f6fb;
-        color: #1b2566;
-        font: 600 14px system-ui, sans-serif;
       }
-      .dark #crm-bootstrap { background: #0b1020; color: #e2e8f0; }
-      #crm-bootstrap img { width: 100px; height: auto; border-radius: 14px; }
+      .dark #crm-bootstrap { background: #0b1020; }
+      #crm-bootstrap img { width: 110px; height: auto; }
       #crm-bootstrap [lang="ar"], html[lang="ar"] #crm-bootstrap [lang="en"] { display: none; }
       html[lang="ar"] #crm-bootstrap [lang="ar"] { display: inline; }
-      .crm-logo-pulse { animation: crm-logo-pulse 1.3s ease-in-out infinite; }
+      .crm-loading-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      .crm-logo-pulse { animation: crm-logo-pulse 1.5s ease-in-out infinite; }
+      .dark .crm-logo-pulse { filter: brightness(1.26) drop-shadow(0 2px 8px rgb(122 147 239 / 22%)); }
       @keyframes crm-logo-pulse {
-        0%, 100% { transform: scale(.94); opacity: .72; }
-        50% { transform: scale(1.04); opacity: 1; }
+        0%, 100% { transform: scale(.96); opacity: .8; }
+        50% { transform: scale(1.045); opacity: 1; }
       }
       @media (prefers-reduced-motion: reduce) {
         .crm-logo-pulse { animation: none; }
@@ -52,9 +51,9 @@
   <body>
     <div id="root">
       <div id="crm-bootstrap" role="status">
-        <img class="crm-logo-pulse" src="./kh-logo.jpg" alt="" width="100" height="72" />
-        <span lang="en">Loading CRM…</span>
-        <span lang="ar">جاري تحميل النظام…</span>
+        <img class="crm-logo-pulse" src="./kh-logo-loading.webp" alt="" width="110" height="80" />
+        <span class="crm-loading-label" lang="en">Loading CRM…</span>
+        <span class="crm-loading-label" lang="ar">جاري تحميل النظام…</span>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

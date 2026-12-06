@@ -1,11 +1,12 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, useEffect, useRef, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { DashboardView } from './components/DashboardView';
 import { QuickSearchModal } from './components/QuickSearchModal';
 import { TransparentLogo } from './components/TransparentLogo';
-import { WorkspaceLoader } from './components/WorkspaceLoader';
+import { WorkspaceFeedback } from './components/WorkspaceFeedback';
+import { WorkspacePage } from './components/WorkspacePage';
 import { AddModalType, AddRecordModal } from './components/AddRecordModal';
 import { dashboardDemoData } from './data/dashboardDemoData';
 import {
@@ -38,6 +39,7 @@ import {
   ServiceCatalogItem,
   StaffUser,
   TaskPlatform,
+  TaskStatus,
   WorkItem,
 } from './types/crm';
 import {
@@ -60,7 +62,7 @@ const isDemoWorkspace = query.get('demo') === '1';
 // The trend samples have their own storage so existing demo edits are preserved.
 const demoPrefix = query.get('sample') === 'trends' ? 'demo_trends_' : 'demo_';
 
-function usePersistedState<T>(key: string, initial: T): [T, React.Dispatch<React.SetStateAction<T>>] {
+function usePersistedState<T>(key: string, initial: T): [T, React.Dispatch<React.SetStateAction<T>>, (next: T) => boolean] {
   const storageKey = isDemoWorkspace ? `${demoPrefix}${key}` : key;
   const [state, setState] = useState<T>(() => {
     try {
@@ -70,14 +72,28 @@ function usePersistedState<T>(key: string, initial: T): [T, React.Dispatch<React
       return initial;
     }
   });
+  const lastStored = useRef<T | undefined>(undefined);
   useEffect(() => {
+    if (Object.is(lastStored.current, state)) return;
     try {
       localStorage.setItem(storageKey, JSON.stringify(state));
+      lastStored.current = state;
     } catch {
-      // ignore storage quota errors
+      // Existing in-memory updates remain usable if storage is unavailable.
     }
   }, [storageKey, state]);
-  return [state, setState];
+
+  const saveNow = (next: T) => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {
+      return false;
+    }
+    lastStored.current = next;
+    setState(next);
+    return true;
+  };
+  return [state, setState, saveNow];
 }
 
 const defaultCompanySettings: CompanySettings = {
@@ -120,18 +136,19 @@ export function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [addModalType, setAddModalType] = useState<AddModalType>(null);
   const [locked, setLocked] = useState(false);
+  const [feedback, setFeedback] = useState<{ id: number; message: string; error: boolean; completedTaskId?: string } | null>(null);
   const [unlockPass, setUnlockPass] = useState('');
 
-  const [clients, setClients] = usePersistedState<Client[]>('kh_crm_clients', isDemoWorkspace ? dashboardDemoData.clients : initialClients);
+  const [clients, setClients, saveClients] = usePersistedState<Client[]>('kh_crm_clients', isDemoWorkspace ? dashboardDemoData.clients : initialClients);
   const [selectedClientId, setSelectedClientId] = useState<string>(() => clients[0]?.id ?? initialClients[0].id);
-  const [agreements, setAgreements] = usePersistedState<Agreement[]>('kh_crm_agreements', isDemoWorkspace ? dashboardDemoData.agreements : initialAgreements);
-  const [quotations, setQuotations] = usePersistedState<Quotation[]>('kh_crm_quotations', isDemoWorkspace ? dashboardDemoData.quotations : initialQuotations);
-  const [invoices, setInvoices] = usePersistedState<Invoice[]>('kh_crm_invoices', isDemoWorkspace ? dashboardDemoData.invoices : initialInvoices);
-  const [services, setServices] = usePersistedState<ServiceCatalogItem[]>('kh_crm_services', initialServices);
-  const [tasks, setTasks] = usePersistedState<ClientTask[]>('kh_crm_tasks', isDemoWorkspace ? dashboardDemoData.tasks : initialTasks);
-  const [saudiEmployees, setSaudiEmployees] = usePersistedState<SaudiEmployee[]>('kh_crm_saudi', initialSaudiEmployees);
-  const [khedmaSubs, setKhedmaSubs] = usePersistedState<KhedmaSubscription[]>('kh_crm_khedma', isDemoWorkspace ? [] : initialKhedmaSubscriptions);
-  const [staffUsers, setStaffUsers] = usePersistedState<StaffUser[]>('kh_crm_staff', initialStaffUsers);
+  const [agreements, setAgreements, saveAgreements] = usePersistedState<Agreement[]>('kh_crm_agreements', isDemoWorkspace ? dashboardDemoData.agreements : initialAgreements);
+  const [quotations, setQuotations, saveQuotations] = usePersistedState<Quotation[]>('kh_crm_quotations', isDemoWorkspace ? dashboardDemoData.quotations : initialQuotations);
+  const [invoices, setInvoices, saveInvoices] = usePersistedState<Invoice[]>('kh_crm_invoices', isDemoWorkspace ? dashboardDemoData.invoices : initialInvoices);
+  const [services, setServices, saveServices] = usePersistedState<ServiceCatalogItem[]>('kh_crm_services', initialServices);
+  const [tasks, setTasks, saveTasks] = usePersistedState<ClientTask[]>('kh_crm_tasks', isDemoWorkspace ? dashboardDemoData.tasks : initialTasks);
+  const [saudiEmployees, setSaudiEmployees, saveSaudiEmployees] = usePersistedState<SaudiEmployee[]>('kh_crm_saudi', initialSaudiEmployees);
+  const [khedmaSubs, setKhedmaSubs, saveKhedmaSubs] = usePersistedState<KhedmaSubscription[]>('kh_crm_khedma', isDemoWorkspace ? [] : initialKhedmaSubscriptions);
+  const [staffUsers, setStaffUsers, saveStaffUsers] = usePersistedState<StaffUser[]>('kh_crm_staff', initialStaffUsers);
   const [auditLogs, setAuditLogs] = usePersistedState<AuditLogEntry[]>('kh_crm_audit', isDemoWorkspace ? [] : initialAuditLogs);
   const [workItems, setWorkItems] = usePersistedState<WorkItem[]>('kh_crm_work', []);
 
@@ -154,6 +171,24 @@ export function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  const saveError = lang === 'ar' ? 'تعذر الحفظ على هذا الجهاز. حاول مرة أخرى.' : 'Could not save on this device. Try again.';
+  const showFeedback = (message: string, options: { error?: boolean; completedTaskId?: string } = {}) =>
+    setFeedback((current) => ({ id: (current?.id ?? 0) + 1, message, error: options.error ?? false, completedTaskId: options.completedTaskId }));
+
+  useEffect(() => {
+    if (!feedback) return;
+    const timeout = window.setTimeout(() => setFeedback(null), feedback.error ? 4500 : 2300);
+    return () => window.clearTimeout(timeout);
+  }, [feedback]);
+
+  const updateTaskStatus = (id: string, status: TaskStatus) => {
+    const task = tasks.find((entry) => entry.id === id);
+    if (!task || task.status === status) return;
+    const saved = saveTasks(tasks.map((entry) => entry.id === id ? { ...entry, status } : entry));
+    if (!saved) showFeedback(saveError, { error: true });
+    else if (status === 'Completed') showFeedback(lang === 'ar' ? 'اكتملت المهمة' : 'Task completed', { completedTaskId: id });
+  };
 
   const logAudit = (event: string, category: AuditLogEntry['category'], details: string) => {
     setAuditLogs((prev) => [
@@ -189,6 +224,7 @@ export function App() {
     p: Record<string, string>
   ) => {
     const nowId = String(Date.now());
+    let saved = false;
     const today = todayISO();
     const targetClient = clients.find((c) => c.id === p.f2) ?? clients[0];
 
@@ -221,12 +257,12 @@ export function App() {
         files: [],
         members: [],
       };
-      setClients((prev) => [newClient, ...prev]);
-      logAudit('Client Created', 'Admin & Backups', `Added ${newClient.companyName} (${code})`);
+      saved = saveClients([newClient, ...clients]);
+      if (saved) logAudit('Client Created', 'Admin & Backups', `Added ${newClient.companyName} (${code})`);
     } else if (type === 'agreement') {
       const code = nextSequentialCode('KHD-AGR-', agreements.map((a) => a.code), 101, 4);
       const category = p.f3 === 'Formation' ? 'Formation' : 'Khedma';
-      setAgreements((prev) => [
+      saved = saveAgreements([
         {
           id: `ag-${nowId}`,
           code,
@@ -238,11 +274,11 @@ export function App() {
           value: Number(p.f4) || 1500,
           status: 'Active',
         },
-        ...prev,
+        ...agreements,
       ]);
     } else if (type === 'quotation') {
       const code = nextSequentialCode('KHD-QT-', quotations.map((q) => q.code), 101, 4);
-      setQuotations((prev) => [
+      saved = saveQuotations([
         {
           id: `qt-${nowId}`,
           code,
@@ -253,13 +289,13 @@ export function App() {
           total: Number(p.f4) || 2500,
           status: 'Sent',
         },
-        ...prev,
+        ...quotations,
       ]);
     } else if (type === 'invoice') {
       const srv = services.find((s) => s.id === p.f3);
       const dueISO = p.f5 || addDaysISO(today, 10);
       const invNo = p.f1.trim() || nextInvoiceNo;
-      setInvoices((prev) => [
+      saved = saveInvoices([
         {
           id: `inv-${nowId}`,
           invoiceNo: invNo,
@@ -272,13 +308,13 @@ export function App() {
           status: 'Unpaid',
           serviceName: srv?.name,
         },
-        ...prev,
+        ...invoices,
       ]);
-      logAudit('Invoice Issued', 'Admin & Backups', `Created invoice ${invNo} for ${targetClient?.companyName ?? 'Client'}`);
+      if (saved) logAudit('Invoice Issued', 'Admin & Backups', `Created invoice ${invNo} for ${targetClient?.companyName ?? 'Client'}`);
     } else if (type === 'service') {
       const code = nextSequentialCode('SRV-', services.map((s) => s.code), 1, 3);
-      setServices((prev) => [
-        ...prev,
+      saved = saveServices([
+        ...services,
         {
           id: `srv-${nowId}`,
           code,
@@ -290,7 +326,7 @@ export function App() {
         },
       ]);
     } else if (type === 'task') {
-      setTasks((prev) => [
+      saved = saveTasks([
         {
           id: `tk-${nowId}`,
           title: p.f1 || 'New Operational Task',
@@ -302,10 +338,10 @@ export function App() {
           priority: 'High',
           status: 'New',
         },
-        ...prev,
+        ...tasks,
       ]);
     } else if (type === 'saudi') {
-      setSaudiEmployees((prev) => [
+      saved = saveSaudiEmployees([
         {
           id: `sa-${nowId}`,
           name: p.f1 || 'Saudi Employee',
@@ -318,15 +354,15 @@ export function App() {
           salary: 4000,
           status: 'Valid',
         },
-        ...prev,
+        ...saudiEmployees,
       ]);
     } else if (type === 'khedma') {
       const plan = p.f3 === 'Premium' || p.f3 === 'Standard' ? p.f3 : 'Basic';
-      setKhedmaSubs((prev) => [
+      saved = saveKhedmaSubs([
         {
           id: `kh-${nowId}`,
           clientId: targetClient?.id ?? 'cl-1',
-          clientCode: targetClient?.clientCode ?? nextSequentialCode('KHD-', prev.map((x) => x.clientCode), 101, 4),
+          clientCode: targetClient?.clientCode ?? nextSequentialCode('KHD-', khedmaSubs.map((x) => x.clientCode), 101, 4),
           clientName: targetClient?.companyName || 'Kh Dream Company',
           contact: `${targetClient?.name ?? 'Contact'} · ${targetClient?.phone ?? '+966 50 000 0000'}`,
           plan,
@@ -336,11 +372,11 @@ export function App() {
           daysLeft: 30,
           status: 'Valid',
         },
-        ...prev,
+        ...khedmaSubs,
       ]);
     } else if (type === 'staff') {
-      setStaffUsers((prev) => [
-        ...prev,
+      saved = saveStaffUsers([
+        ...staffUsers,
         {
           id: `st-${nowId}`,
           fullName: p.f1 || 'Staff Member',
@@ -353,8 +389,10 @@ export function App() {
           lastLogin: 'Just now',
         },
       ]);
-      logAudit('Staff Account Created', 'Admin & Backups', `Added staff user ${p.f1 || 'Staff Member'}`);
+      if (saved) logAudit('Staff Account Created', 'Admin & Backups', `Added staff user ${p.f1 || 'Staff Member'}`);
     }
+    if (saved) showFeedback(lang === 'ar' ? 'تم الحفظ' : 'Saved');
+    return saved;
   };
 
   const handleDownloadBackup = () => {
@@ -511,7 +549,7 @@ export function App() {
               </a>
             </div>
           )}
-          <Suspense fallback={<WorkspaceLoader label={lang === 'ar' ? 'جاري تحميل الصفحة…' : 'Loading page…'} />}>
+          <WorkspacePage page={activePage} loadingLabel={lang === 'ar' ? 'جاري تحميل الصفحة…' : 'Loading page…'}>
             {activePage === 'dashboard' && (
               <DashboardView
                 lang={lang}
@@ -543,10 +581,11 @@ export function App() {
               <ClientTasksView
                 tasks={tasks}
                 clients={clients}
-                onAddTask={(tk) => setTasks((prev) => [{ ...tk, id: `tk-${Date.now()}` }, ...prev])}
-                onUpdateStatus={(id, status) =>
-                  setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, status } : t)))
-                }
+                lang={lang}
+                saveError={saveError}
+                completedTaskId={feedback?.completedTaskId}
+                onAddTask={(task) => saveTasks([{ ...task, id: `tk-${Date.now()}` }, ...tasks])}
+                onUpdateStatus={updateTaskStatus}
                 onDeleteTask={(id) => setTasks((prev) => prev.filter((t) => t.id !== id))}
               />
             )}
@@ -695,7 +734,7 @@ export function App() {
                 onDelete={(id) => setWorkItems((prev) => prev.filter((w) => w.id !== id))}
               />
             )}
-          </Suspense>
+          </WorkspacePage>
         </main>
       </div>
 
@@ -710,12 +749,19 @@ export function App() {
         onOpenDossier={openDossier}
       />
 
+      {feedback && (
+        <div className="pointer-events-none fixed bottom-5 end-4 z-[70] max-w-[calc(100vw-2rem)] sm:end-6">
+          <WorkspaceFeedback key={feedback.id} message={feedback.message} error={feedback.error} />
+        </div>
+      )}
+
       <AddRecordModal
         type={addModalType}
         clients={clients}
         services={services}
         planPrices={planPrices}
         defaultInvoiceNo={nextInvoiceNo}
+        saveError={saveError}
         onClose={() => setAddModalType(null)}
         onSave={handleSaveModal}
       />
