@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Kanban, List, Plus, RotateCcw, Search, Target } from 'lucide-react';
+import { Kanban, List, Plus, RotateCcw, Search, Target, Trash2 } from 'lucide-react';
 import {
   Client,
   ClientTask,
@@ -7,12 +7,14 @@ import {
   TaskPriority,
   TaskStatus,
 } from '../types/crm';
+import { addDaysISO, isOverdueDate, todayISO } from '../utils/crmHelpers';
 
 interface ClientTasksViewProps {
   tasks: ClientTask[];
   clients: Client[];
   onAddTask: (task: Omit<ClientTask, 'id'>) => void;
   onUpdateStatus: (id: string, status: TaskStatus) => void;
+  onDeleteTask: (id: string) => void;
 }
 
 const PLATFORMS: TaskPlatform[] = [
@@ -33,6 +35,7 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
   clients,
   onAddTask,
   onUpdateStatus,
+  onDeleteTask,
 }) => {
   const [viewMode, setViewMode] = useState<'board' | 'list' | 'focus'>('board');
   const [search, setSearch] = useState('');
@@ -47,7 +50,7 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
   const [quickTitle, setQuickTitle] = useState('');
   const [quickClient, setQuickClient] = useState(clients[0]?.id ?? '');
   const [quickPlatform, setQuickPlatform] = useState<TaskPlatform>('MISA');
-  const [quickDue, setQuickDue] = useState('2026-12-12');
+  const [quickDue, setQuickDue] = useState(() => addDaysISO(todayISO(), 7));
   const [quickPriority, setQuickPriority] = useState<TaskPriority>('High');
 
   const handleQuickAdd = (e: React.FormEvent) => {
@@ -87,6 +90,9 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
     });
 
   const activeCount = tasks.filter((t) => t.status !== 'Completed' && t.status !== 'Cancelled').length;
+  const overdueTasksCount = tasks.filter(
+    (t) => t.status !== 'Completed' && t.status !== 'Cancelled' && isOverdueDate(t.dueDate)
+  ).length;
   const completedCount = tasks.filter((t) => t.status === 'Completed').length;
   const completedPct = tasks.length ? Math.round((completedCount / tasks.length) * 100) : 0;
 
@@ -144,7 +150,7 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
         {[
           { label: 'Total Tasks', value: tasks.length },
           { label: 'Active', value: activeCount },
-          { label: 'Overdue', value: 0 },
+          { label: 'Overdue', value: overdueTasksCount },
           { label: `Completed (${completedPct}%)`, value: completedCount },
         ].map((kpi) => (
           <div key={kpi.label} className="crm-card rounded-2xl p-4">
@@ -351,7 +357,7 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
                         <div className="mt-1" style={{ color: 'var(--text-muted)' }}>
                           {tk.clientName} · {tk.dueDate}
                         </div>
-                        <div className="mt-2.5 flex flex-wrap gap-1">
+                        <div className="mt-2.5 flex flex-wrap items-center gap-1">
                           {columns
                             .filter((c) => c.targetStatus !== col.targetStatus)
                             .map((dest) => (
@@ -364,6 +370,14 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
                                 → {dest.title}
                               </button>
                             ))}
+                          <button
+                            onClick={() => onDeleteTask(tk.id)}
+                            className="ms-auto rounded border p-1 text-red-500 hover:bg-red-500/10"
+                            style={{ borderColor: 'var(--border-warm)' }}
+                            title="Delete task"
+                          >
+                            <Trash2 size={11} />
+                          </button>
                         </div>
                       </div>
                     ))}

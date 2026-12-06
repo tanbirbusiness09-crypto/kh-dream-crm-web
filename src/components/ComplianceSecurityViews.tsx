@@ -14,6 +14,7 @@ import {
   AuditLogEntry,
   Client,
   KhedmaSubscription,
+  PlanPricing,
   SaudiEmployee,
   StaffUser,
 } from '../types/crm';
@@ -25,6 +26,10 @@ interface ComplianceSecurityViewsProps {
   khedmaSubs: KhedmaSubscription[];
   staffUsers: StaffUser[];
   auditLogs: AuditLogEntry[];
+  vendors: string[];
+  onUpdateVendors: (next: string[]) => void;
+  planPrices: PlanPricing;
+  onUpdatePlanPrices: (next: PlanPricing) => void;
   onOpenAddModal: (type: 'saudi' | 'khedma' | 'staff') => void;
   onDeleteSaudi?: (id: string) => void;
   onRenewKhedma: (id: string) => void;
@@ -42,6 +47,10 @@ export const ComplianceSecurityViews: React.FC<ComplianceSecurityViewsProps> = (
   khedmaSubs,
   staffUsers,
   auditLogs,
+  vendors,
+  onUpdateVendors,
+  planPrices,
+  onUpdatePlanPrices,
   onOpenAddModal,
   onDeleteSaudi,
   onRenewKhedma,
@@ -55,12 +64,10 @@ export const ComplianceSecurityViews: React.FC<ComplianceSecurityViewsProps> = (
   const [saudiStatus, setSaudiStatus] = useState<string>('All');
   const [saudiClientFilter, setSaudiClientFilter] = useState<string>('All');
   const [vendorsOpen, setVendorsOpen] = useState(false);
-  const [vendors, setVendors] = useState<string[]>(['Direct Placement', 'Al-Riyadh HR Solutions', 'Nitaqat Partner Co.']);
   const [newVendor, setNewVendor] = useState('');
   const [khedmaStatus, setKhedmaStatus] = useState<string>('All');
   const [planFilter, setPlanFilter] = useState<string>('All');
   const [plansOpen, setPlansOpen] = useState(false);
-  const [planPrices, setPlanPrices] = useState({ Basic: 500, Standard: 950, Premium: 1500 });
   const [logCategory, setLogCategory] = useState<string>('All');
 
   // 1. SAUDIZATION
@@ -212,7 +219,7 @@ export const ComplianceSecurityViews: React.FC<ComplianceSecurityViewsProps> = (
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (!newVendor.trim()) return;
-                  setVendors((prev) => [...prev, newVendor.trim()]);
+                  onUpdateVendors([...vendors, newVendor.trim()]);
                   setNewVendor('');
                 }}
                 className="flex gap-2"
@@ -230,7 +237,7 @@ export const ComplianceSecurityViews: React.FC<ComplianceSecurityViewsProps> = (
                 {vendors.map((v) => (
                   <div key={v} className="flex items-center justify-between rounded-xl border px-3 py-2 text-xs font-semibold" style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}>
                     <span>{v}</span>
-                    <button onClick={() => setVendors((prev) => prev.filter((x) => x !== v))} className="text-red-500 hover:opacity-75"><Trash2 size={13} /></button>
+                    <button onClick={() => onUpdateVendors(vendors.filter((x) => x !== v))} className="text-red-500 hover:opacity-75"><Trash2 size={13} /></button>
                   </div>
                 ))}
               </div>
@@ -421,7 +428,7 @@ export const ComplianceSecurityViews: React.FC<ComplianceSecurityViewsProps> = (
                   <input
                     type="number"
                     value={planPrices[tier]}
-                    onChange={(e) => setPlanPrices((prev) => ({ ...prev, [tier]: Number(e.target.value) || 0 }))}
+                    onChange={(e) => onUpdatePlanPrices({ ...planPrices, [tier]: Number(e.target.value) || 0 })}
                     className="w-28 rounded-xl border px-3 py-1.5 text-xs font-semibold outline-none"
                     style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
                   />

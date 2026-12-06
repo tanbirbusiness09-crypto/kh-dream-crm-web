@@ -13,16 +13,22 @@ import {
   UserCog,
   Users,
 } from 'lucide-react';
-import { AdminTab, AuditLogEntry, StaffUser } from '../types/crm';
+import { AdminTab, AuditLogEntry, CompanySettings, SecuritySettings, StaffUser } from '../types/crm';
 
 interface AdminCenterViewProps {
   activeTab: AdminTab;
   onChangeTab: (tab: AdminTab) => void;
   adminName: string;
   adminEmail: string;
-  onUpdateAdminProfile: (name: string, email: string) => void;
+  adminPhone: string;
+  onUpdateAdminProfile: (name: string, email: string, phone: string) => void;
+  companySettings: CompanySettings;
+  onUpdateCompanySettings: (next: CompanySettings) => void;
+  securitySettings: SecuritySettings;
+  onUpdateSecuritySettings: (next: SecuritySettings) => void;
   staffUsers: StaffUser[];
   auditLogs: AuditLogEntry[];
+  onLogAudit: (event: string, category: AuditLogEntry['category'], details: string) => void;
   onOpenAddStaff: () => void;
   onToggle2FA: (id: string) => void;
   onDownloadBackup: () => void;
@@ -34,9 +40,15 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
   onChangeTab,
   adminName,
   adminEmail,
+  adminPhone,
   onUpdateAdminProfile,
+  companySettings,
+  onUpdateCompanySettings,
+  securitySettings,
+  onUpdateSecuritySettings,
   staffUsers,
   auditLogs,
+  onLogAudit,
   onOpenAddStaff,
   onToggle2FA,
   onDownloadBackup,
@@ -45,20 +57,16 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
   // Profile state
   const [nameInput, setNameInput] = useState(adminName);
   const [emailInput, setEmailInput] = useState(adminEmail);
-  const [phoneInput, setPhoneInput] = useState('+966 50 482 9102');
+  const [phoneInput, setPhoneInput] = useState(adminPhone);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
 
-  // Company settings state
-  const [companyName, setCompanyName] = useState('KH Dream Services Ltd');
-  const [crNumber, setCrNumber] = useState('1010482910');
-  const [vatNumber, setVatNumber] = useState('310482910200003');
-  const [currency, setCurrency] = useState('SAR');
-  const [invoicePrefix, setInvoicePrefix] = useState('TMC');
-  const [timezone, setTimezone] = useState('Asia/Riyadh (UTC+3)');
-
-  // Security state
-  const [enforce2FA, setEnforce2FA] = useState(false);
-  const [sessionTimeout, setSessionTimeout] = useState('60 minutes');
+  // Company settings state (initialized from persisted settings)
+  const [companyName, setCompanyName] = useState(companySettings.companyName);
+  const [crNumber, setCrNumber] = useState(companySettings.crNumber);
+  const [vatNumber, setVatNumber] = useState(companySettings.vatNumber);
+  const [currency, setCurrency] = useState(companySettings.currency);
+  const [invoicePrefix, setInvoicePrefix] = useState(companySettings.invoicePrefix);
+  const [timezone, setTimezone] = useState(companySettings.timezone);
 
   // Audit log filters
   const [logCategory, setLogCategory] = useState<string>('All');
@@ -138,7 +146,12 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              onUpdateAdminProfile(nameInput.trim() || 'KH Rahul', emailInput.trim() || 'admin@khdream.sa');
+              onUpdateAdminProfile(
+                nameInput.trim() || 'KH Rahul',
+                emailInput.trim() || 'admin@khdream.sa',
+                phoneInput.trim() || '+966 50 482 9102'
+              );
+              onLogAudit('Admin Profile Updated', 'Admin & Backups', `Updated profile for ${nameInput.trim() || 'KH Rahul'}`);
               flashSaved('Admin profile updated');
             }}
             className="crm-card space-y-4 rounded-2xl p-5"
@@ -172,6 +185,7 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              onLogAudit('Admin Password Changed', 'Logins', 'Updated admin account password');
               flashSaved('Password updated securely');
             }}
             className="crm-card space-y-4 rounded-2xl p-5"
@@ -196,6 +210,15 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            onUpdateCompanySettings({
+              companyName,
+              crNumber,
+              vatNumber,
+              currency,
+              invoicePrefix,
+              timezone,
+            });
+            onLogAudit('Company Settings Updated', 'Admin & Backups', `Saved settings for ${companyName}`);
             flashSaved('Company settings saved');
           }}
           className="crm-card max-w-3xl space-y-4 rounded-2xl p-5"
@@ -319,14 +342,20 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
                       <td className="py-3 text-end">
                         <div className="inline-flex items-center gap-1.5">
                           <button
-                            onClick={() => flashSaved(`Password reset link sent to ${u.email}`)}
+                            onClick={() => {
+                              onLogAudit('Staff Password Reset', 'Admin & Backups', `Sent reset link to ${u.email}`);
+                              flashSaved(`Password reset link sent to ${u.email}`);
+                            }}
                             className="rounded-lg border px-2 py-1 text-[11px] font-semibold hover:border-[#1b2566]"
                             style={{ borderColor: 'var(--border-warm)' }}
                           >
                             Reset PW
                           </button>
                           <button
-                            onClick={() => flashSaved(`Forced logout for ${u.username}`)}
+                            onClick={() => {
+                              onLogAudit('Force Logout Executed', 'Logins', `Revoked active sessions for ${u.username}`);
+                              flashSaved(`Forced logout for ${u.username}`);
+                            }}
                             className="rounded-lg border px-2 py-1 text-[11px] font-semibold text-[#dc1e2a] hover:bg-[#dc1e2a]/10"
                             style={{ borderColor: 'var(--border-warm)' }}
                           >
@@ -355,12 +384,14 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
               </div>
               <button
                 onClick={() => {
-                  setEnforce2FA((v) => !v);
+                  const next = !securitySettings.enforce2FA;
+                  onUpdateSecuritySettings({ ...securitySettings, enforce2FA: next });
+                  onLogAudit('2FA Policy Changed', 'Admin & Backups', `Enforce 2FA set to ${next ? 'Enabled' : 'Disabled'}`);
                   flashSaved('2FA policy updated');
                 }}
-                className={`rounded-full px-3 py-1 text-xs font-bold ${enforce2FA ? 'bg-emerald-600 text-white' : 'bg-slate-500/20'}`}
+                className={`rounded-full px-3 py-1 text-xs font-bold ${securitySettings.enforce2FA ? 'bg-emerald-600 text-white' : 'bg-slate-500/20'}`}
               >
-                {enforce2FA ? 'Enabled' : 'Disabled'}
+                {securitySettings.enforce2FA ? 'Enabled' : 'Disabled'}
               </button>
             </div>
             <div>
@@ -368,9 +399,10 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
                 Auto-Lock Idle Session
               </label>
               <select
-                value={sessionTimeout}
+                value={securitySettings.sessionTimeout}
                 onChange={(e) => {
-                  setSessionTimeout(e.target.value);
+                  onUpdateSecuritySettings({ ...securitySettings, sessionTimeout: e.target.value });
+                  onLogAudit('Session Timeout Updated', 'Admin & Backups', `Idle timeout set to ${e.target.value}`);
                   flashSaved('Session timeout updated');
                 }}
                 className={inputCls}

@@ -16,6 +16,26 @@ export type WorkModule = 'employee-tasks';
 
 export type AdminTab = 'profile' | 'company' | 'staff' | 'security' | 'audit' | 'backup';
 
+export interface CompanySettings {
+  companyName: string;
+  crNumber: string;
+  vatNumber: string;
+  currency: string;
+  invoicePrefix: string;
+  timezone: string;
+}
+
+export interface SecuritySettings {
+  enforce2FA: boolean;
+  sessionTimeout: string;
+}
+
+export interface PlanPricing {
+  Basic: number;
+  Standard: number;
+  Premium: number;
+}
+
 export type WorkStatus = 'To Do' | 'In Progress' | 'Review' | 'Done';
 
 export interface WorkItem {

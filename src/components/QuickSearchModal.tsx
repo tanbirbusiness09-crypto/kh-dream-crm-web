@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { FileText, Receipt, Search, Users, X } from 'lucide-react';
-import { Client, Invoice, PageId } from '../types/crm';
+import { CheckSquare, FileSignature, FileText, Receipt, Search, Users, X } from 'lucide-react';
+import { Agreement, Client, ClientTask, Invoice, PageId } from '../types/crm';
 
 interface QuickSearchModalProps {
   open: boolean;
   onClose: () => void;
   clients: Client[];
   invoices: Invoice[];
+  agreements: Agreement[];
+  tasks: ClientTask[];
   onNavigate: (page: PageId) => void;
+  onOpenDossier: (clientId: string) => void;
 }
 
 export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
@@ -15,7 +18,10 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
   onClose,
   clients,
   invoices,
+  agreements,
+  tasks,
   onNavigate,
+  onOpenDossier,
 }) => {
   const [query, setQuery] = useState('');
 
@@ -30,6 +36,7 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
     (c) =>
       c.companyName.toLowerCase().includes(q) ||
       c.name.toLowerCase().includes(q) ||
+      c.clientCode.toLowerCase().includes(q) ||
       c.crNumber.includes(q)
   );
   const matchedInvoices = invoices.filter(
@@ -37,10 +44,22 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
       inv.invoiceNo.toLowerCase().includes(q) ||
       inv.clientName.toLowerCase().includes(q)
   );
+  const matchedAgreements = agreements.filter(
+    (ag) =>
+      ag.code.toLowerCase().includes(q) ||
+      ag.title.toLowerCase().includes(q) ||
+      ag.clientName.toLowerCase().includes(q)
+  );
+  const matchedTasks = tasks.filter(
+    (tk) =>
+      tk.title.toLowerCase().includes(q) ||
+      tk.clientName.toLowerCase().includes(q) ||
+      tk.platform.toLowerCase().includes(q)
+  );
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 px-4 pt-24 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-20 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
@@ -51,13 +70,13 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
           className="flex items-center gap-2.5 border-b pb-3"
           style={{ borderColor: 'var(--border-warm)' }}
         >
-          <Search size={18} className="text-[#c59b38]" />
+          <Search size={18} className="text-[#dc1e2a]" />
           <input
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search clients, CR numbers, or invoices..."
-            className="w-full bg-transparent text-[14.5px] outline-none"
+            placeholder="Search clients, CR, invoices, agreements, or tasks..."
+            className="w-full bg-transparent text-[14px] outline-none"
             style={{ color: 'var(--text-primary)' }}
           />
           <button
@@ -69,10 +88,11 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
           </button>
         </div>
 
-        <div className="mt-3 max-h-72 space-y-3 overflow-y-auto">
+        <div className="mt-3 max-h-80 space-y-3 overflow-y-auto">
+          {/* Clients (opens Dossier directly) */}
           <div>
             <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase" style={{ color: 'var(--text-muted)' }}>
-              <Users size={13} /> Clients
+              <Users size={13} className="text-[#1b2566] dark:text-blue-300" /> Clients
             </div>
             {matchedClients.length === 0 ? (
               <div className="px-2 py-1 text-xs" style={{ color: 'var(--text-muted)' }}>
@@ -83,26 +103,27 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
                 <button
                   key={client.id}
                   onClick={() => {
-                    onNavigate('client-list');
+                    onOpenDossier(client.id);
                     onClose();
                   }}
-                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-start text-[13.5px] transition-colors hover:bg-[#c59b38]/12"
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-start text-[13px] transition-colors hover:bg-[#1b2566]/8 dark:hover:bg-white/8"
                 >
                   <div>
                     <div className="font-semibold">{client.companyName}</div>
                     <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                      {client.name} · CR {client.crNumber}
+                      {client.clientCode} · {client.name} · CR {client.crNumber}
                     </div>
                   </div>
-                  <span className="text-xs font-semibold text-[#c59b38]">{client.city}</span>
+                  <span className="text-xs font-bold text-[#dc1e2a]">Dossier ↗</span>
                 </button>
               ))
             )}
           </div>
 
+          {/* Invoices */}
           <div>
             <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase" style={{ color: 'var(--text-muted)' }}>
-              <Receipt size={13} /> Invoices
+              <Receipt size={13} className="text-[#dc1e2a]" /> Invoices
             </div>
             {matchedInvoices.length === 0 ? (
               <div className="px-2 py-1 text-xs" style={{ color: 'var(--text-muted)' }}>
@@ -116,10 +137,10 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
                     onNavigate('invoices');
                     onClose();
                   }}
-                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-start text-[13.5px] transition-colors hover:bg-[#c59b38]/12"
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-start text-[13px] transition-colors hover:bg-[#1b2566]/8 dark:hover:bg-white/8"
                 >
                   <div className="flex items-center gap-2">
-                    <FileText size={15} className="text-[#8e0b13]" />
+                    <FileText size={15} className="text-[#1b2566] dark:text-blue-300" />
                     <div>
                       <div className="font-semibold">{inv.invoiceNo}</div>
                       <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
@@ -127,13 +148,65 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
                       </div>
                     </div>
                   </div>
-                  <span className="font-bold text-red-500">
+                  <span className="font-bold text-[#dc1e2a]">
                     {inv.total.toLocaleString('en-US', { minimumFractionDigits: 2 })} SAR
                   </span>
                 </button>
               ))
             )}
           </div>
+
+          {/* Agreements */}
+          {matchedAgreements.length > 0 && (
+            <div>
+              <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase" style={{ color: 'var(--text-muted)' }}>
+                <FileSignature size={13} className="text-[#1b2566] dark:text-blue-300" /> Agreements
+              </div>
+              {matchedAgreements.map((ag) => (
+                <button
+                  key={ag.id}
+                  onClick={() => {
+                    onNavigate('agreements');
+                    onClose();
+                  }}
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-start text-[13px] transition-colors hover:bg-[#1b2566]/8 dark:hover:bg-white/8"
+                >
+                  <div>
+                    <div className="font-semibold">{ag.code} — {ag.title}</div>
+                    <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{ag.clientName}</div>
+                  </div>
+                  <span className="text-xs font-bold">{ag.category}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Tasks */}
+          {matchedTasks.length > 0 && (
+            <div>
+              <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase" style={{ color: 'var(--text-muted)' }}>
+                <CheckSquare size={13} className="text-[#1b2566] dark:text-blue-300" /> Tasks
+              </div>
+              {matchedTasks.map((tk) => (
+                <button
+                  key={tk.id}
+                  onClick={() => {
+                    onNavigate('client-tasks');
+                    onClose();
+                  }}
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-start text-[13px] transition-colors hover:bg-[#1b2566]/8 dark:hover:bg-white/8"
+                >
+                  <div>
+                    <div className="font-semibold">{tk.title}</div>
+                    <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                      {tk.clientName} · {tk.platform}
+                    </div>
+                  </div>
+                  <span className="text-xs font-bold text-[#dc1e2a]">{tk.status}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

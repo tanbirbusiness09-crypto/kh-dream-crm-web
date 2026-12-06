@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Agreement, Client, ClientTask, Invoice, Language, PageId, Quotation } from '../types/crm';
 import { translations } from '../data/translations';
+import { daysUntil } from '../utils/crmHelpers';
 
 interface DashboardViewProps {
   lang: Language;
@@ -43,7 +44,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const receivableTotal = invoices.reduce((sum, i) => sum + Math.max(0, i.total - i.paid), 0);
   const activeAgreementsCount = agreements.filter((a) => a.status === 'Active').length;
   const allDocs = clients.flatMap((c) =>
-    c.documents.map((d) => ({ ...d, clientName: c.companyName }))
+    c.documents.map((d) => ({
+      ...d,
+      daysLeft: daysUntil(d.expiryDate),
+      clientName: c.companyName,
+    }))
   );
   const expiredDocsCount = allDocs.filter((d) => d.daysLeft < 0).length;
   const expiring60Count = allDocs.filter((d) => d.daysLeft >= 0 && d.daysLeft <= 60).length;

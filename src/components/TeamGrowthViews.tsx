@@ -8,6 +8,7 @@ import {
   WorkModule,
   WorkStatus,
 } from '../types/crm';
+import { addDaysISO, isOverdueDate, todayISO } from '../utils/crmHelpers';
 
 interface ModuleConfig {
   title: string;
@@ -59,7 +60,7 @@ export const TeamGrowthViews: React.FC<TeamGrowthViewsProps> = ({
   const [owner, setOwner] = useState(staff[0]?.fullName ?? 'KH Rahul');
   const [client, setClient] = useState('');
   const [tag, setTag] = useState(cfg.tags[0]);
-  const [due, setDue] = useState('2026-12-15');
+  const [due, setDue] = useState(() => addDaysISO(todayISO(), 7));
   const [priority, setPriority] = useState<TaskPriority>('Normal');
   const [value, setValue] = useState('');
   const [search, setSearch] = useState('');
@@ -77,6 +78,7 @@ export const TeamGrowthViews: React.FC<TeamGrowthViewsProps> = ({
 
   const inProgress = moduleItems.filter((i) => i.status === 'In Progress' || i.status === 'Review').length;
   const done = moduleItems.filter((i) => i.status === 'Done').length;
+  const overdueCount = moduleItems.filter((i) => i.status !== 'Done' && isOverdueDate(i.dueDate)).length;
   const totalValue = moduleItems.reduce((s, i) => s + i.value, 0);
 
   const submit = (e: React.FormEvent) => {
@@ -122,7 +124,7 @@ export const TeamGrowthViews: React.FC<TeamGrowthViewsProps> = ({
                 label: cfg.valueLabel.replace(' (SAR)', ' Total'),
                 value: `${totalValue.toLocaleString('en-US', { minimumFractionDigits: 2 })} SAR`,
               }
-            : { label: 'Overdue', value: 0 },
+            : { label: 'Overdue', value: overdueCount },
         ].map((k) => (
           <div key={k.label} className="crm-card rounded-2xl p-4">
             <div className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>

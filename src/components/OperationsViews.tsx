@@ -31,6 +31,8 @@ interface OperationsViewsProps {
   onOpenAddModal: (type: 'client' | 'agreement' | 'quotation' | 'invoice' | 'service') => void;
   onDeleteClient: (id: string) => void;
   onDeleteAgreement: (id: string) => void;
+  onDeleteQuotation: (id: string) => void;
+  onUpdateQuotationStatus: (id: string, status: Quotation['status']) => void;
   onRecordPayment: (invoiceId: string, amount: number) => void;
   onDeleteInvoice: (id: string) => void;
   onDeleteService: (id: string) => void;
@@ -49,6 +51,8 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
   onOpenAddModal,
   onDeleteClient,
   onDeleteAgreement,
+  onDeleteQuotation,
+  onUpdateQuotationStatus,
   onRecordPayment,
   onDeleteInvoice,
   onDeleteService,
@@ -346,7 +350,11 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
                             Dossier <ArrowUpRight size={13} />
                           </button>
                           <button
-                            onClick={() => onDeleteClient(c.id)}
+                            onClick={() => {
+                              if (window.confirm(`Remove ${c.companyName} from Client List?`)) {
+                                onDeleteClient(c.id);
+                              }
+                            }}
                             className="rounded-lg border p-1.5 text-red-500 hover:bg-red-500/10"
                             style={{ borderColor: 'var(--border-warm)' }}
                             title="Remove"
@@ -528,8 +536,18 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
                       {q.clientName} · Valid until {q.validUntil}
                     </div>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <span className="font-extrabold">{formatSAR(q.total)}</span>
+                    <select
+                      value={q.status}
+                      onChange={(e) => onUpdateQuotationStatus(q.id, e.target.value as Quotation['status'])}
+                      className="rounded-lg border px-2 py-1 text-xs font-semibold outline-none"
+                      style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card)' }}
+                    >
+                      <option value="Draft">Draft</option>
+                      <option value="Sent">Sent</option>
+                      <option value="Accepted">Accepted</option>
+                    </select>
                     <button
                       onClick={() =>
                         setPreviewDoc({
@@ -546,6 +564,14 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
                       style={{ borderColor: 'var(--border-warm)' }}
                     >
                       View / PDF
+                    </button>
+                    <button
+                      onClick={() => onDeleteQuotation(q.id)}
+                      className="rounded-lg border p-1.5 text-red-500 hover:bg-red-500/10"
+                      style={{ borderColor: 'var(--border-warm)' }}
+                      title="Remove quotation"
+                    >
+                      <Trash2 size={13} />
                     </button>
                   </div>
                 </div>

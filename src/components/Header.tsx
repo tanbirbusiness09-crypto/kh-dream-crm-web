@@ -26,6 +26,7 @@ interface HeaderProps {
   onOpenSearch: () => void;
   onOpenAdminTab: (tab: AdminTab) => void;
   onOpenMobile: () => void;
+  onLogout: () => void;
   adminName: string;
   adminEmail: string;
 }
@@ -38,6 +39,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenSearch,
   onOpenAdminTab,
   onOpenMobile,
+  onLogout,
   adminName,
   adminEmail,
 }) => {
@@ -249,7 +251,7 @@ export const Header: React.FC<HeaderProps> = ({
               role="menuitem"
               onClick={() => {
                 setProfileOpen(false);
-                alert('Workspace session locked safely.');
+                onLogout();
               }}
               className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-[12.5px] font-semibold text-[#dc1e2a] transition-all duration-150 hover:translate-x-0.5 rtl:hover:-translate-x-0.5 hover:bg-[#dc1e2a]/10"
             >

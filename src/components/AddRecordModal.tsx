@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import { Client, ServiceCatalogItem } from '../types/crm';
+import { Client, PlanPricing, ServiceCatalogItem } from '../types/crm';
+import { addDaysISO, todayISO } from '../utils/crmHelpers';
 
 export type AddModalType =
   | 'client'
@@ -18,6 +19,8 @@ interface AddRecordModalProps {
   type: AddModalType;
   clients: Client[];
   services: ServiceCatalogItem[];
+  planPrices: PlanPricing;
+  defaultInvoiceNo?: string;
   onClose: () => void;
   onSave: (type: Exclude<AddModalType, null>, payload: Record<string, string>) => void;
 }
@@ -26,6 +29,8 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
   type,
   clients,
   services,
+  planPrices,
+  defaultInvoiceNo,
   onClose,
   onSave,
 }) => {
@@ -33,6 +38,48 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
   const [f2, setF2] = useState('');
   const [f3, setF3] = useState('');
   const [f4, setF4] = useState('');
+  const [f5, setF5] = useState('');
+
+  // Reset all fields cleanly whenever modal opens/switches type
+  useEffect(() => {
+    const firstClientId = clients[0]?.id ?? '';
+    setF1(type === 'invoice' ? defaultInvoiceNo ?? '' : '');
+    setF2(
+      type === 'invoice' ||
+        type === 'agreement' ||
+        type === 'quotation' ||
+        type === 'task' ||
+        type === 'saudi' ||
+        type === 'khedma'
+        ? firstClientId
+        : ''
+    );
+    setF3(
+      type === 'service'
+        ? 'Formation'
+        : type === 'task'
+        ? 'MISA'
+        : type === 'khedma'
+        ? 'Basic'
+        : type === 'agreement'
+        ? 'Khedma'
+        : ''
+    );
+    setF4(
+      type === 'client'
+        ? 'Main'
+        : type === 'khedma'
+        ? String(planPrices.Basic)
+        : ''
+    );
+    setF5(
+      type === 'invoice'
+        ? addDaysISO(todayISO(), 10)
+        : type === 'task'
+        ? addDaysISO(todayISO(), 7)
+        : ''
+    );
+  }, [type, clients, planPrices, defaultInvoiceNo]);
 
   if (!type) return null;
 
@@ -50,12 +97,15 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave(type, { f1, f2, f3, f4 });
-    setF1('');
-    setF2('');
-    setF3('');
-    setF4('');
+    onSave(type, { f1, f2, f3, f4, f5 });
     onClose();
+  };
+
+  const inputCls = 'w-full rounded-xl border px-3 py-2 outline-none';
+  const inputStyle = {
+    borderColor: 'var(--border-warm)',
+    backgroundColor: 'var(--bg-card-subtle)',
+    color: 'var(--text-primary)',
   };
 
   return (
@@ -82,28 +132,28 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                 value={f1}
                 onChange={(e) => setF1(e.target.value)}
                 placeholder="Company Name (e.g., Al-Noor Logistics)"
-                className="w-full rounded-xl border px-3 py-2 outline-none"
-                style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                className={inputCls}
+                style={inputStyle}
               />
               <input
                 value={f2}
                 onChange={(e) => setF2(e.target.value)}
                 placeholder="Contact Person Name"
-                className="w-full rounded-xl border px-3 py-2 outline-none"
-                style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                className={inputCls}
+                style={inputStyle}
               />
               <input
                 value={f3}
                 onChange={(e) => setF3(e.target.value)}
                 placeholder="CR Number"
-                className="w-full rounded-xl border px-3 py-2 outline-none"
-                style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                className={inputCls}
+                style={inputStyle}
               />
               <select
                 value={f4 || 'Main'}
                 onChange={(e) => setF4(e.target.value)}
-                className="w-full rounded-xl border px-3 py-2 outline-none"
-                style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                className={inputCls}
+                style={inputStyle}
               >
                 <option value="Main">Main Client</option>
                 <option value="Khedma">Khedma Client</option>
@@ -118,17 +168,17 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                 value={f1}
                 onChange={(e) => setF1(e.target.value)}
                 placeholder="Invoice No (e.g., TMC102)"
-                className="w-full rounded-xl border px-3 py-2 outline-none"
-                style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                className={inputCls}
+                style={inputStyle}
               />
               <select
-                value={f2 || clients[0]?.id || ''}
+                value={f2}
                 onChange={(e) => setF2(e.target.value)}
-                className="w-full rounded-xl border px-3 py-2 outline-none"
-                style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                className={inputCls}
+                style={inputStyle}
               >
                 {clients.map((c) => (
-                  <option key={c.id} value={c.id}>{c.companyName}</option>
+                  <option key={c.id} value={c.id}>{c.clientCode} · {c.companyName}</option>
                 ))}
               </select>
               <select
@@ -138,8 +188,8 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                   const srv = services.find((s) => s.id === e.target.value);
                   if (srv) setF4(String(srv.defaultPrice));
                 }}
-                className="w-full rounded-xl border px-3 py-2 outline-none"
-                style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                className={inputCls}
+                style={inputStyle}
               >
                 <option value="">-- Pick Service from Catalog (Optional) --</option>
                 {services.map((s) => (
@@ -148,69 +198,233 @@ export const AddRecordModal: React.FC<AddRecordModalProps> = ({
                   </option>
                 ))}
               </select>
-              <input
-                type="number"
-                required
-                value={f4}
-                onChange={(e) => setF4(e.target.value)}
-                placeholder="Total Amount (SAR)"
-                className="w-full rounded-xl border px-3 py-2 outline-none"
-                style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
-              />
+              <div className="grid grid-cols-2 gap-2.5">
+                <input
+                  type="number"
+                  required
+                  min="1"
+                  value={f4}
+                  onChange={(e) => setF4(e.target.value)}
+                  placeholder="Amount (SAR)"
+                  className={inputCls}
+                  style={inputStyle}
+                />
+                <input
+                  type="date"
+                  required
+                  value={f5}
+                  onChange={(e) => setF5(e.target.value)}
+                  className={inputCls}
+                  style={inputStyle}
+                />
+              </div>
             </>
           )}
 
-          {(type === 'agreement' || type === 'quotation' || type === 'task' || type === 'service' || type === 'saudi' || type === 'khedma' || type === 'staff') && (
+          {type === 'agreement' && (
             <>
               <input
                 required
                 value={f1}
                 onChange={(e) => setF1(e.target.value)}
-                placeholder={
-                  type === 'saudi'
-                    ? 'Employee Full Name'
-                    : type === 'staff'
-                    ? 'Staff Full Name'
-                    : type === 'service'
-                    ? 'Service Name'
-                    : type === 'khedma'
-                    ? 'Client Company Name'
-                    : 'Title / Subject'
-                }
-                className="w-full rounded-xl border px-3 py-2 outline-none"
-                style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                placeholder="Agreement Title"
+                className={inputCls}
+                style={inputStyle}
+              />
+              <select value={f2} onChange={(e) => setF2(e.target.value)} className={inputCls} style={inputStyle}>
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>{c.clientCode} · {c.companyName}</option>
+                ))}
+              </select>
+              <div className="grid grid-cols-2 gap-2.5">
+                <select value={f3} onChange={(e) => setF3(e.target.value)} className={inputCls} style={inputStyle}>
+                  <option value="Khedma">Khedma</option>
+                  <option value="Formation">Formation</option>
+                </select>
+                <input
+                  type="number"
+                  required
+                  min="0"
+                  value={f4}
+                  onChange={(e) => setF4(e.target.value)}
+                  placeholder="Value (SAR)"
+                  className={inputCls}
+                  style={inputStyle}
+                />
+              </div>
+            </>
+          )}
+
+          {type === 'quotation' && (
+            <>
+              <input
+                required
+                value={f1}
+                onChange={(e) => setF1(e.target.value)}
+                placeholder="Quotation Subject"
+                className={inputCls}
+                style={inputStyle}
+              />
+              <select value={f2} onChange={(e) => setF2(e.target.value)} className={inputCls} style={inputStyle}>
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>{c.clientCode} · {c.companyName}</option>
+                ))}
+              </select>
+              <input
+                type="number"
+                required
+                min="0"
+                value={f4}
+                onChange={(e) => setF4(e.target.value)}
+                placeholder="Total Quote (SAR)"
+                className={inputCls}
+                style={inputStyle}
+              />
+            </>
+          )}
+
+          {type === 'task' && (
+            <>
+              <input
+                required
+                value={f1}
+                onChange={(e) => setF1(e.target.value)}
+                placeholder="Task Title (e.g., Renew MISA License)"
+                className={inputCls}
+                style={inputStyle}
+              />
+              <select value={f2} onChange={(e) => setF2(e.target.value)} className={inputCls} style={inputStyle}>
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>{c.clientCode} · {c.companyName}</option>
+                ))}
+              </select>
+              <div className="grid grid-cols-2 gap-2.5">
+                <select value={f3} onChange={(e) => setF3(e.target.value)} className={inputCls} style={inputStyle}>
+                  {['MISA', 'Qiwa', 'Muqeem', 'Mudad', 'ZATCA', 'Chamber', 'CR', 'Absher', 'Gmail', 'Other'].map((p) => (
+                    <option key={p} value={p}>{p}</option>
+                  ))}
+                </select>
+                <input type="date" value={f5} onChange={(e) => setF5(e.target.value)} className={inputCls} style={inputStyle} />
+              </div>
+            </>
+          )}
+
+          {type === 'service' && (
+            <>
+              <input
+                required
+                value={f1}
+                onChange={(e) => setF1(e.target.value)}
+                placeholder="Service Name"
+                className={inputCls}
+                style={inputStyle}
+              />
+              <select value={f3} onChange={(e) => setF3(e.target.value)} className={inputCls} style={inputStyle}>
+                {['Formation', 'Renewal', 'Government', 'Khedma', 'Saudization', 'Other'].map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+              <input
+                type="number"
+                required
+                min="0"
+                value={f4}
+                onChange={(e) => setF4(e.target.value)}
+                placeholder="Default Price (SAR)"
+                className={inputCls}
+                style={inputStyle}
+              />
+            </>
+          )}
+
+          {type === 'saudi' && (
+            <>
+              <input
+                required
+                value={f1}
+                onChange={(e) => setF1(e.target.value)}
+                placeholder="Saudi Employee Full Name"
+                className={inputCls}
+                style={inputStyle}
               />
               <input
-                value={f2}
-                onChange={(e) => setF2(e.target.value)}
-                placeholder={
-                  type === 'saudi'
-                    ? 'National ID (10 digits)'
-                    : type === 'staff'
-                    ? 'Username (e.g., sara.pro)'
-                    : type === 'service'
-                    ? 'Category (Formation/Khedma/Government)'
-                    : type === 'khedma'
-                    ? 'Plan (Basic / Standard / Premium)'
-                    : 'Client Company Name'
-                }
-                className="w-full rounded-xl border px-3 py-2 outline-none"
-                style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
-              />
-              <input
+                required
                 value={f3}
                 onChange={(e) => setF3(e.target.value)}
-                placeholder={
-                  type === 'saudi'
-                    ? 'Client Company Name'
-                    : type === 'staff'
-                    ? 'Email Address'
-                    : type === 'task'
-                    ? 'Platform (MISA / Qiwa / ZATCA)'
-                    : 'Amount / Fee (SAR)'
-                }
-                className="w-full rounded-xl border px-3 py-2 outline-none"
-                style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                placeholder="National ID (10 digits)"
+                className={inputCls}
+                style={inputStyle}
+              />
+              <select value={f2} onChange={(e) => setF2(e.target.value)} className={inputCls} style={inputStyle}>
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>{c.clientCode} · {c.companyName}</option>
+                ))}
+              </select>
+            </>
+          )}
+
+          {type === 'khedma' && (
+            <>
+              <select value={f2} onChange={(e) => setF2(e.target.value)} className={inputCls} style={inputStyle}>
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>{c.clientCode} · {c.companyName}</option>
+                ))}
+              </select>
+              <div className="grid grid-cols-2 gap-2.5">
+                <select
+                  value={f3}
+                  onChange={(e) => {
+                    const plan = e.target.value as keyof PlanPricing;
+                    setF3(plan);
+                    setF4(String(planPrices[plan]));
+                  }}
+                  className={inputCls}
+                  style={inputStyle}
+                >
+                  <option value="Basic">Basic ({planPrices.Basic} SAR)</option>
+                  <option value="Standard">Standard ({planPrices.Standard} SAR)</option>
+                  <option value="Premium">Premium ({planPrices.Premium} SAR)</option>
+                </select>
+                <input
+                  type="number"
+                  required
+                  min="0"
+                  value={f4}
+                  onChange={(e) => setF4(e.target.value)}
+                  placeholder="Monthly Fee (SAR)"
+                  className={inputCls}
+                  style={inputStyle}
+                />
+              </div>
+            </>
+          )}
+
+          {type === 'staff' && (
+            <>
+              <input
+                required
+                value={f1}
+                onChange={(e) => setF1(e.target.value)}
+                placeholder="Staff Full Name"
+                className={inputCls}
+                style={inputStyle}
+              />
+              <input
+                required
+                value={f3}
+                onChange={(e) => setF3(e.target.value)}
+                placeholder="Username (e.g., sara.pro)"
+                className={inputCls}
+                style={inputStyle}
+              />
+              <input
+                type="email"
+                required
+                value={f4}
+                onChange={(e) => setF4(e.target.value)}
+                placeholder="Email Address"
+                className={inputCls}
+                style={inputStyle}
               />
             </>
           )}

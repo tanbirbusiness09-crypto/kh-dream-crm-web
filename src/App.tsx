@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Lock } from 'lucide-react';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { DashboardView } from './components/DashboardView';
@@ -29,17 +30,27 @@ import {
   AuditLogEntry,
   Client,
   ClientTask,
+  CompanySettings,
   Invoice,
   KhedmaSubscription,
   Language,
   PageId,
+  PlanPricing,
   Quotation,
   SaudiEmployee,
+  SecuritySettings,
   ServiceCatalogItem,
   StaffUser,
   TaskPlatform,
   WorkItem,
 } from './types/crm';
+import {
+  addDaysISO,
+  formatDisplayDate,
+  nextSequentialCode,
+  nowRiyadhStamp,
+  todayISO,
+} from './utils/crmHelpers';
 
 function usePersistedState<T>(key: string, initial: T): [T, React.Dispatch<React.SetStateAction<T>>] {
   const [state, setState] = useState<T>(() => {
@@ -60,16 +71,47 @@ function usePersistedState<T>(key: string, initial: T): [T, React.Dispatch<React
   return [state, setState];
 }
 
+const defaultCompanySettings: CompanySettings = {
+  companyName: 'KH Dream Services Ltd',
+  crNumber: '1010482910',
+  vatNumber: '310482910200003',
+  currency: 'SAR',
+  invoicePrefix: 'TMC',
+  timezone: 'Asia/Riyadh (UTC+3)',
+};
+
+const defaultSecuritySettings: SecuritySettings = {
+  enforce2FA: false,
+  sessionTimeout: '60 minutes',
+};
+
+const defaultVendors = ['Direct Placement', 'Al-Riyadh HR Solutions', 'Nitaqat Partner Co.'];
+const defaultPlanPrices: PlanPricing = { Basic: 500, Standard: 950, Premium: 1500 };
+
 export function App() {
   const [activePage, setActivePage] = useState<PageId>('dashboard');
   const [adminTab, setAdminTab] = useState<AdminTab>('profile');
-  const [adminName, setAdminName] = useState('KH Rahul');
-  const [adminEmail, setAdminEmail] = useState('admin@khdream.sa');
-  const [lang, setLang] = useState<Language>('en');
-  const [darkMode, setDarkMode] = useState(false);
+  const [adminName, setAdminName] = usePersistedState('kh_crm_admin_name', 'KH Rahul');
+  const [adminEmail, setAdminEmail] = usePersistedState('kh_crm_admin_email', 'admin@khdream.sa');
+  const [adminPhone, setAdminPhone] = usePersistedState('kh_crm_admin_phone', '+966 50 482 9102');
+  const [lang, setLang] = usePersistedState<Language>('kh_crm_lang', 'en');
+  const [darkMode, setDarkMode] = usePersistedState('kh_crm_dark', false);
+  const [companySettings, setCompanySettings] = usePersistedState<CompanySettings>(
+    'kh_crm_company',
+    defaultCompanySettings
+  );
+  const [securitySettings, setSecuritySettings] = usePersistedState<SecuritySettings>(
+    'kh_crm_security',
+    defaultSecuritySettings
+  );
+  const [vendors, setVendors] = usePersistedState<string[]>('kh_crm_vendors', defaultVendors);
+  const [planPrices, setPlanPrices] = usePersistedState<PlanPricing>('kh_crm_plans', defaultPlanPrices);
+
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [addModalType, setAddModalType] = useState<AddModalType>(null);
+  const [locked, setLocked] = useState(false);
+  const [unlockPass, setUnlockPass] = useState('');
 
   const [clients, setClients] = usePersistedState<Client[]>('kh_crm_clients', initialClients);
   const [selectedClientId, setSelectedClientId] = useState<string>(() => clients[0]?.id ?? initialClients[0].id);
@@ -104,6 +146,21 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  const logAudit = (event: string, category: AuditLogEntry['category'], details: string) => {
+    setAuditLogs((prev) => [
+      {
+        id: `log-${Date.now()}`,
+        time: nowRiyadhStamp(),
+        event,
+        category,
+        user: 'kh.admin',
+        ipCountry: 'Riyadh, SA',
+        details,
+      },
+      ...prev,
+    ]);
+  };
+
   const overdueCount = invoices.filter((i) => i.status === 'Overdue').length;
 
   const openDossier = (clientId: string) => {
@@ -111,15 +168,26 @@ export function App() {
     setActivePage('client-dossier');
   };
 
+  const nextInvoiceNo = nextSequentialCode(
+    companySettings.invoicePrefix || 'TMC',
+    invoices.map((i) => i.invoiceNo),
+    101,
+    3
+  );
+
   const handleSaveModal = (
     type: Exclude<AddModalType, null>,
     p: Record<string, string>
   ) => {
     const nowId = String(Date.now());
+    const today = todayISO();
+    const targetClient = clients.find((c) => c.id === p.f2) ?? clients[0];
+
     if (type === 'client') {
+      const code = nextSequentialCode('KHD-', clients.map((c) => c.clientCode), 101, 4);
       const newClient: Client = {
         id: `cl-${nowId}`,
-        clientCode: `KHD-010${clients.length + 1}`,
+        clientCode: code,
         companyName: p.f1 || 'New Client Company',
         arabicName: p.f1 || 'شركة جديدة',
         name: p.f2 || 'Authorized Representative',
@@ -138,52 +206,58 @@ export function App() {
         city: 'Riyadh',
         country: 'Saudi Arabia',
         status: 'Active',
-        createdAt: '2026-12-05',
+        createdAt: today,
         portals: [],
         documents: [],
+        files: [],
         members: [],
       };
       setClients((prev) => [newClient, ...prev]);
+      logAudit('Client Created', 'Admin & Backups', `Added ${newClient.companyName} (${code})`);
     } else if (type === 'agreement') {
+      const code = nextSequentialCode('KHD-AGR-', agreements.map((a) => a.code), 101, 4);
+      const category = p.f3 === 'Formation' ? 'Formation' : 'Khedma';
       setAgreements((prev) => [
         {
           id: `ag-${nowId}`,
-          code: `KHD-AGR-010${prev.length + 1}`,
-          category: 'Khedma',
+          code,
+          category,
           tier: 'Standard',
           title: p.f1 || 'Service Agreement',
-          clientName: p.f2 || clients[0]?.companyName || 'Kh Dream Company',
-          date: '2026-12-05',
-          value: Number(p.f3) || 1500,
+          clientName: targetClient?.companyName || 'Kh Dream Company',
+          date: today,
+          value: Number(p.f4) || 1500,
           status: 'Active',
         },
         ...prev,
       ]);
     } else if (type === 'quotation') {
+      const code = nextSequentialCode('KHD-QT-', quotations.map((q) => q.code), 101, 4);
       setQuotations((prev) => [
         {
           id: `qt-${nowId}`,
-          code: `KHD-QT-010${prev.length + 1}`,
+          code,
           title: p.f1 || 'Formation Proposal',
-          clientName: p.f2 || clients[0]?.companyName || 'Kh Dream Company',
-          date: '2026-12-05',
-          validUntil: '2026-12-20',
-          total: Number(p.f3) || 2500,
+          clientName: targetClient?.companyName || 'Kh Dream Company',
+          date: today,
+          validUntil: addDaysISO(today, 15),
+          total: Number(p.f4) || 2500,
           status: 'Sent',
         },
         ...prev,
       ]);
     } else if (type === 'invoice') {
-      const targetClient = clients.find((c) => c.id === p.f2) ?? clients[0];
       const srv = services.find((s) => s.id === p.f3);
+      const dueISO = p.f5 || addDaysISO(today, 10);
+      const invNo = p.f1.trim() || nextInvoiceNo;
       setInvoices((prev) => [
         {
           id: `inv-${nowId}`,
-          invoiceNo: p.f1 || `TMC10${prev.length + 1}`,
+          invoiceNo: invNo,
           clientId: targetClient?.id ?? 'cl-1',
           clientName: targetClient?.companyName ?? 'Kh Dream Company',
-          issueDate: '2026-12-05',
-          dueDate: '15 Dec 2026',
+          issueDate: today,
+          dueDate: formatDisplayDate(dueISO),
           total: Number(p.f4) || srv?.defaultPrice || 1000,
           paid: 0,
           status: 'Unpaid',
@@ -191,17 +265,19 @@ export function App() {
         },
         ...prev,
       ]);
+      logAudit('Invoice Issued', 'Admin & Backups', `Created invoice ${invNo} for ${targetClient?.companyName ?? 'Client'}`);
     } else if (type === 'service') {
+      const code = nextSequentialCode('SRV-', services.map((s) => s.code), 1, 3);
       setServices((prev) => [
         ...prev,
         {
           id: `srv-${nowId}`,
-          code: `SRV-00${prev.length + 1}`,
+          code,
           name: p.f1 || 'Custom PRO Service',
-          category: (['Formation', 'Renewal', 'Government', 'Khedma', 'Saudization'].includes(p.f2)
-            ? p.f2
+          category: (['Formation', 'Renewal', 'Government', 'Khedma', 'Saudization'].includes(p.f3)
+            ? p.f3
             : 'Other') as ServiceCatalogItem['category'],
-          defaultPrice: Number(p.f3) || 750,
+          defaultPrice: Number(p.f4) || 750,
         },
       ]);
     } else if (type === 'task') {
@@ -209,11 +285,11 @@ export function App() {
         {
           id: `tk-${nowId}`,
           title: p.f1 || 'New Operational Task',
-          clientId: clients[0]?.id ?? 'cl-1',
-          clientName: p.f2 || clients[0]?.companyName || 'Kh Dream Company',
+          clientId: targetClient?.id ?? 'cl-1',
+          clientName: targetClient?.companyName ?? 'Kh Dream Company',
           platform: (p.f3 as TaskPlatform) || 'MISA',
-          assignee: 'KH Rahul',
-          dueDate: '2026-12-12',
+          assignee: adminName,
+          dueDate: p.f5 || addDaysISO(today, 7),
           priority: 'High',
           status: 'New',
         },
@@ -224,30 +300,30 @@ export function App() {
         {
           id: `sa-${nowId}`,
           name: p.f1 || 'Saudi Employee',
-          nationalId: p.f2 || '1088001122',
+          nationalId: p.f3 || '1088001122',
           mobile: '+966 50 111 2233',
-          clientName: p.f3 || clients[0]?.companyName || 'Kh Dream Company',
-          vendor: 'Direct',
-          startDate: '2026-12-05',
-          renewalDate: '2027-12-05',
+          clientName: targetClient?.companyName || 'Kh Dream Company',
+          vendor: vendors[0] || 'Direct Placement',
+          startDate: today,
+          renewalDate: addDaysISO(today, 365),
           salary: 4000,
           status: 'Valid',
         },
         ...prev,
       ]);
     } else if (type === 'khedma') {
-      const plan = p.f2 === 'Premium' || p.f2 === 'Standard' ? p.f2 : 'Basic';
+      const plan = p.f3 === 'Premium' || p.f3 === 'Standard' ? p.f3 : 'Basic';
       setKhedmaSubs((prev) => [
         {
           id: `kh-${nowId}`,
-          clientId: clients[0]?.id ?? 'cl-1',
-          clientCode: `KHD-010${prev.length + 1}`,
-          clientName: p.f1 || 'Kh Dream Company',
-          contact: '+966 50 482 9102',
+          clientId: targetClient?.id ?? 'cl-1',
+          clientCode: targetClient?.clientCode ?? nextSequentialCode('KHD-', prev.map((x) => x.clientCode), 101, 4),
+          clientName: targetClient?.companyName || 'Kh Dream Company',
+          contact: `${targetClient?.name ?? 'Contact'} · ${targetClient?.phone ?? '+966 50 000 0000'}`,
           plan,
-          monthlyFee: Number(p.f3) || (plan === 'Premium' ? 1500 : plan === 'Standard' ? 950 : 500),
-          startDate: '2026-12-05',
-          nextRenewal: '2027-01-05',
+          monthlyFee: Number(p.f4) || planPrices[plan],
+          startDate: today,
+          nextRenewal: addDaysISO(today, 30),
           daysLeft: 30,
           status: 'Valid',
         },
@@ -259,21 +335,37 @@ export function App() {
         {
           id: `st-${nowId}`,
           fullName: p.f1 || 'Staff Member',
-          username: p.f2 || 'staff.user',
-          email: p.f3 || 'staff@khdream.sa',
+          username: p.f3 || 'staff.user',
+          email: p.f4 || 'staff@khdream.sa',
           role: 'STAFF',
           permissions: ['Tasks', 'Documents'],
-          twoFA: true,
+          twoFA: securitySettings.enforce2FA,
           status: 'Active',
           lastLogin: 'Just now',
         },
       ]);
+      logAudit('Staff Account Created', 'Admin & Backups', `Added staff user ${p.f1 || 'Staff Member'}`);
     }
   };
 
   const handleDownloadBackup = () => {
     const payload = JSON.stringify(
-      { clients, agreements, quotations, invoices, services, tasks, saudiEmployees, khedmaSubs, staffUsers },
+      {
+        clients,
+        agreements,
+        quotations,
+        invoices,
+        services,
+        tasks,
+        saudiEmployees,
+        khedmaSubs,
+        staffUsers,
+        workItems,
+        companySettings,
+        securitySettings,
+        vendors,
+        planPrices,
+      },
       null,
       2
     );
@@ -281,22 +373,77 @@ export function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'kh-dream-crm-backup.json';
+    a.download = `kh-dream-crm-backup-${todayISO()}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setAuditLogs((prev) => [
-      {
-        id: `log-${Date.now()}`,
-        time: 'Just now',
-        event: 'Full JSON Backup Downloaded',
-        category: 'Admin & Backups',
-        user: 'kh.admin',
-        ipCountry: 'Riyadh, SA',
-        details: 'Exported complete workspace state',
-      },
-      ...prev,
-    ]);
+    logAudit('Full JSON Backup Downloaded', 'Admin & Backups', 'Exported complete workspace state');
   };
+
+  const handleImportBackup = (raw: string) => {
+    try {
+      const data = JSON.parse(raw);
+      if (Array.isArray(data.clients)) setClients(data.clients);
+      if (Array.isArray(data.agreements)) setAgreements(data.agreements);
+      if (Array.isArray(data.quotations)) setQuotations(data.quotations);
+      if (Array.isArray(data.invoices)) setInvoices(data.invoices);
+      if (Array.isArray(data.services)) setServices(data.services);
+      if (Array.isArray(data.tasks)) setTasks(data.tasks);
+      if (Array.isArray(data.saudiEmployees)) setSaudiEmployees(data.saudiEmployees);
+      if (Array.isArray(data.khedmaSubs)) setKhedmaSubs(data.khedmaSubs);
+      if (Array.isArray(data.staffUsers)) setStaffUsers(data.staffUsers);
+      if (Array.isArray(data.workItems)) setWorkItems(data.workItems);
+      if (data.companySettings) setCompanySettings(data.companySettings);
+      if (data.securitySettings) setSecuritySettings(data.securitySettings);
+      if (Array.isArray(data.vendors)) setVendors(data.vendors);
+      if (data.planPrices) setPlanPrices(data.planPrices);
+      logAudit('Workspace Backup Restored', 'Admin & Backups', 'Imported JSON workspace backup');
+      alert('Full workspace backup restored successfully.');
+    } catch {
+      alert('Invalid JSON backup file.');
+    }
+  };
+
+  if (locked) {
+    return (
+      <div className="flex min-h-screen items-center justify-center px-4" style={{ backgroundColor: 'var(--bg-page)' }}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setLocked(false);
+            setUnlockPass('');
+            logAudit('Workspace Unlocked', 'Logins', `Session resumed by ${adminName}`);
+          }}
+          className="crm-card w-full max-w-sm space-y-5 rounded-2xl p-7 text-center"
+        >
+          <div className="flex justify-center">
+            <TransparentLogo src="./kh-logo.jpg" alt="KH Dream" className="h-14 w-auto" />
+          </div>
+          <div>
+            <h2 className="text-lg font-extrabold" style={{ color: 'var(--text-primary)' }}>
+              Workspace Locked
+            </h2>
+            <p className="mt-1 text-xs" style={{ color: 'var(--text-muted)' }}>
+              Signed in as <strong>{adminName}</strong> ({adminEmail})
+            </p>
+          </div>
+          <input
+            type="password"
+            value={unlockPass}
+            onChange={(e) => setUnlockPass(e.target.value)}
+            placeholder="Enter password to unlock (or click Unlock)"
+            className="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:border-[#1b2566]"
+            style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+          />
+          <button
+            type="submit"
+            className="brand-cta inline-flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm"
+          >
+            <Lock size={15} /> Unlock Workspace
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen">
@@ -326,6 +473,10 @@ export function App() {
             setActivePage('staff-security');
           }}
           onOpenMobile={() => setMobileOpen(true)}
+          onLogout={() => {
+            logAudit('Workspace Locked', 'Logins', `Session locked by ${adminName}`);
+            setLocked(true);
+          }}
           adminName={adminName}
           adminEmail={adminEmail}
         />
@@ -378,6 +529,7 @@ export function App() {
               onUpdateStatus={(id, status) =>
                 setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, status } : t)))
               }
+              onDeleteTask={(id) => setTasks((prev) => prev.filter((t) => t.id !== id))}
             />
           )}
 
@@ -396,9 +548,24 @@ export function App() {
               onNavigate={setActivePage}
               onOpenDossier={openDossier}
               onOpenAddModal={setAddModalType}
-              onDeleteClient={(id) => setClients((prev) => prev.filter((c) => c.id !== id))}
+              onDeleteClient={(id) => {
+                const removed = clients.find((c) => c.id === id);
+                setClients((prev) => {
+                  const next = prev.filter((c) => c.id !== id);
+                  if (selectedClientId === id && next[0]) {
+                    setSelectedClientId(next[0].id);
+                  }
+                  return next;
+                });
+                if (removed) logAudit('Client Removed', 'Admin & Backups', `Deleted ${removed.companyName}`);
+              }}
               onDeleteAgreement={(id) => setAgreements((prev) => prev.filter((a) => a.id !== id))}
-              onRecordPayment={(id, amount) =>
+              onDeleteQuotation={(id) => setQuotations((prev) => prev.filter((q) => q.id !== id))}
+              onUpdateQuotationStatus={(id, status) =>
+                setQuotations((prev) => prev.map((q) => (q.id === id ? { ...q, status } : q)))
+              }
+              onRecordPayment={(id, amount) => {
+                const target = invoices.find((i) => i.id === id);
                 setInvoices((prev) =>
                   prev.map((inv) => {
                     if (inv.id !== id) return inv;
@@ -409,8 +576,15 @@ export function App() {
                       status: paid >= inv.total ? 'Paid' : 'Partial',
                     };
                   })
-                )
-              }
+                );
+                if (target) {
+                  logAudit(
+                    'Payment Recorded',
+                    'Admin & Backups',
+                    `Recorded ${amount.toLocaleString('en-US')} SAR for ${target.invoiceNo}`
+                  );
+                }
+              }}
               onDeleteInvoice={(id) => setInvoices((prev) => prev.filter((i) => i.id !== id))}
               onDeleteService={(id) => setServices((prev) => prev.filter((s) => s.id !== id))}
               onResetServices={() => setServices(initialServices)}
@@ -425,12 +599,23 @@ export function App() {
               khedmaSubs={khedmaSubs}
               staffUsers={staffUsers}
               auditLogs={auditLogs}
+              vendors={vendors}
+              onUpdateVendors={setVendors}
+              planPrices={planPrices}
+              onUpdatePlanPrices={setPlanPrices}
               onOpenAddModal={setAddModalType}
               onDeleteSaudi={(id) => setSaudiEmployees((prev) => prev.filter((e) => e.id !== id))}
               onRenewKhedma={(id) =>
                 setKhedmaSubs((prev) =>
                   prev.map((s) =>
-                    s.id === id ? { ...s, daysLeft: s.daysLeft + 30, status: 'Valid' } : s
+                    s.id === id
+                      ? {
+                          ...s,
+                          daysLeft: s.daysLeft + 30,
+                          nextRenewal: addDaysISO(s.nextRenewal, 30),
+                          status: 'Valid',
+                        }
+                      : s
                   )
                 )
               }
@@ -446,17 +631,7 @@ export function App() {
                 )
               }
               onDownloadBackup={handleDownloadBackup}
-              onImportBackup={(raw) => {
-                try {
-                  const data = JSON.parse(raw);
-                  if (Array.isArray(data.clients)) setClients(data.clients);
-                  if (Array.isArray(data.invoices)) setInvoices(data.invoices);
-                  if (Array.isArray(data.tasks)) setTasks(data.tasks);
-                  alert('Backup restored successfully.');
-                } catch {
-                  alert('Invalid JSON backup file.');
-                }
-              }}
+              onImportBackup={handleImportBackup}
             />
           )}
 
@@ -466,12 +641,19 @@ export function App() {
               onChangeTab={setAdminTab}
               adminName={adminName}
               adminEmail={adminEmail}
-              onUpdateAdminProfile={(name, email) => {
+              adminPhone={adminPhone}
+              onUpdateAdminProfile={(name, email, phone) => {
                 setAdminName(name);
                 setAdminEmail(email);
+                setAdminPhone(phone);
               }}
+              companySettings={companySettings}
+              onUpdateCompanySettings={setCompanySettings}
+              securitySettings={securitySettings}
+              onUpdateSecuritySettings={setSecuritySettings}
               staffUsers={staffUsers}
               auditLogs={auditLogs}
+              onLogAudit={logAudit}
               onOpenAddStaff={() => setAddModalType('staff')}
               onToggle2FA={(id) =>
                 setStaffUsers((prev) =>
@@ -479,17 +661,7 @@ export function App() {
                 )
               }
               onDownloadBackup={handleDownloadBackup}
-              onImportBackup={(raw) => {
-                try {
-                  const data = JSON.parse(raw);
-                  if (Array.isArray(data.clients)) setClients(data.clients);
-                  if (Array.isArray(data.invoices)) setInvoices(data.invoices);
-                  if (Array.isArray(data.tasks)) setTasks(data.tasks);
-                  alert('Backup restored successfully.');
-                } catch {
-                  alert('Invalid JSON backup file.');
-                }
-              }}
+              onImportBackup={handleImportBackup}
             />
           )}
           {activePage === 'employee-tasks' && (
@@ -513,13 +685,18 @@ export function App() {
         onClose={() => setSearchOpen(false)}
         clients={clients}
         invoices={invoices}
+        agreements={agreements}
+        tasks={tasks}
         onNavigate={setActivePage}
+        onOpenDossier={openDossier}
       />
 
       <AddRecordModal
         type={addModalType}
         clients={clients}
         services={services}
+        planPrices={planPrices}
+        defaultInvoiceNo={nextInvoiceNo}
         onClose={() => setAddModalType(null)}
         onSave={handleSaveModal}
       />

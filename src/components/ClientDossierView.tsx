@@ -28,6 +28,7 @@ import {
   Invoice,
   SaudiEmployee,
 } from '../types/crm';
+import { daysUntil, formatDisplayDate, todayISO } from '../utils/crmHelpers';
 
 interface ClientDossierViewProps {
   clients: Client[];
@@ -131,9 +132,7 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
   const handleAddDocument = (e: React.FormEvent) => {
     e.preventDefault();
     if (!docTitle.trim()) return;
-    const today = new Date('2026-12-05');
-    const exp = new Date(docExpiry);
-    const daysLeft = Math.ceil((exp.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+    const daysLeft = daysUntil(docExpiry);
     const status: ClientDocument['status'] =
       daysLeft < 0 ? 'Expired' : daysLeft <= 60 ? 'Expiring Soon' : 'Valid';
     const doc: ClientDocument = {
@@ -156,7 +155,7 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
       name: f.name,
       category: fileCategory,
       size: `${Math.max(1, Math.round(f.size / 1024))} KB`,
-      uploadedAt: '5 Dec 2026',
+      uploadedAt: formatDisplayDate(todayISO()),
     };
     patchClient({ files: [newFile, ...clientFiles] });
     e.target.value = '';
