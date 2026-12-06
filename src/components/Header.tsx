@@ -4,17 +4,17 @@ import {
   Building2,
   ChevronDown,
   Database,
-  Globe,
+  Globe2,
   LogOut,
-  Maximize,
+  Maximize2,
   Menu,
-  Minimize,
+  Minimize2,
   MoonStar,
   Search,
   Shield,
   SunMedium,
+  UserCheck,
   UserCog,
-  UserRound,
   Users,
 } from 'lucide-react';
 import { AdminTab, Language } from '../types/crm';
@@ -22,7 +22,7 @@ import { translations } from '../data/translations';
 import { TransparentLogo } from './TransparentLogo';
 
 const headerIconButton =
-  'flex size-9 shrink-0 items-center justify-center rounded-full border border-white/90 bg-white text-[#1b2566] shadow-xs transition-all duration-150 hover:scale-105 hover:bg-white hover:text-[#dc1e2a] hover:ring-2 hover:ring-white/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+  'flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/90 bg-white text-[#1b2566] shadow-[0_2px_0_rgba(16,23,66,0.18)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-white hover:text-[#dc1e2a] hover:shadow-[0_4px_10px_rgba(16,23,66,0.22)] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
 
 interface HeaderProps {
   lang: Language;
@@ -151,7 +151,7 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           onClick={onOpenSearch}
           aria-label={lang === 'ar' ? 'بحث' : 'Search'}
-          className="group flex h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-white/90 bg-white px-3 text-[13px] font-semibold text-[#1b2566] shadow-xs transition-all duration-150 hover:bg-white hover:ring-2 hover:ring-white/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:px-4"
+          className="group flex h-9 min-w-9 items-center justify-center gap-2 rounded-xl border border-white/90 bg-white px-3 text-[13px] font-semibold text-[#1b2566] shadow-[0_2px_0_rgba(16,23,66,0.18)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_4px_10px_rgba(16,23,66,0.22)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:px-4"
         >
           <Search size={15} strokeWidth={2.2} className="shrink-0 text-[#1b2566] transition-colors duration-150 group-hover:text-[#dc1e2a]" />
           <span className="hidden md:inline">{lang === 'ar' ? 'بحث' : 'Search'}</span>
@@ -164,7 +164,7 @@ export const Header: React.FC<HeaderProps> = ({
           aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
           className={headerIconButton}
         >
-          {isFullscreen ? <Minimize size={16} strokeWidth={2.2} /> : <Maximize size={16} strokeWidth={2.2} />}
+          {isFullscreen ? <Minimize2 size={16} strokeWidth={2.2} /> : <Maximize2 size={16} strokeWidth={2.2} />}
         </button>
 
         <button
@@ -181,7 +181,7 @@ export const Header: React.FC<HeaderProps> = ({
           aria-label={lang === 'en' ? 'Switch to Arabic' : 'Switch to English'}
           className={headerIconButton}
         >
-          <Globe size={16} strokeWidth={2.2} />
+          <Globe2 size={16} strokeWidth={2.2} />
         </button>
 
         {/* Compact Profile Icon + "Admin" Trigger & Hover Dropdown */}
@@ -196,10 +196,10 @@ export const Header: React.FC<HeaderProps> = ({
             aria-expanded={profileOpen}
             aria-haspopup="menu"
             aria-label="Admin menu"
-            className="group flex h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-white/90 bg-white px-1.5 text-[#1b2566] shadow-xs transition-all duration-150 hover:bg-white hover:ring-2 hover:ring-white/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-2.5"
+            className="group flex h-9 min-w-9 items-center justify-center gap-2 rounded-xl border border-white/90 bg-white px-2 text-[#1b2566] shadow-[0_2px_0_rgba(16,23,66,0.18)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_4px_10px_rgba(16,23,66,0.22)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-2.5"
           >
-            <span className="relative flex size-6 items-center justify-center rounded-full bg-[#1b2566]/10 text-[#1b2566] transition-colors duration-150 group-hover:bg-[#dc1e2a]/12 group-hover:text-[#dc1e2a] group-aria-expanded:text-[#dc1e2a]">
-              <UserRound size={14} strokeWidth={2.3} />
+            <span className="relative flex size-6 items-center justify-center rounded-lg bg-[#1b2566]/10 text-[#1b2566] transition-colors duration-150 group-hover:bg-[#dc1e2a]/12 group-hover:text-[#dc1e2a] group-aria-expanded:text-[#dc1e2a]">
+              <UserCheck size={14} strokeWidth={2.3} />
               <span className="absolute -end-0.5 -bottom-0.5 size-2 rounded-full border border-white bg-emerald-500" />
             </span>
             <span className="hidden text-[12.5px] font-bold sm:inline">

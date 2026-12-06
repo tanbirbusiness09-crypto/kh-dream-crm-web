@@ -273,7 +273,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col items-stretch overflow-y-auto overflow-x-hidden px-3 pt-2 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex min-h-0 flex-1 flex-col items-stretch overflow-y-auto overflow-x-hidden px-3 pt-5 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:pt-6">
           <nav className="flex w-full flex-col items-stretch" aria-label="Main navigation">
             <div className="flex min-w-0 flex-col gap-1.5">
               {groups.map((group, index) => (
