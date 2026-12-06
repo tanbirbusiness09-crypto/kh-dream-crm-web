@@ -42,7 +42,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const overdueInvoices = invoices.filter((i) => i.status === 'Overdue');
   const receivableTotal = invoices.reduce((sum, i) => sum + Math.max(0, i.total - i.paid), 0);
-  const activeAgreementsCount = agreements.filter((a) => a.status === 'Active').length;
+  const activeClientsCount = clients.filter((client) => client.status === 'Active').length;
+  const expiringAgreementsCount = agreements.filter((agreement) => agreement.status === 'Expiring Soon').length;
+  const sentQuotationsCount = quotations.filter((quotation) => quotation.status === 'Sent').length;
   const allDocs = clients.flatMap((c) =>
     c.documents.map((d) => ({
       ...d,
@@ -61,75 +63,52 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const formatSAR = (val: number) =>
     `${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} SAR`;
 
+  const isArabic = lang === 'ar';
+  const invoiceSummary = overdueInvoices.length > 0
+    ? isArabic ? `متأخرة: ${overdueInvoices.length}` : `Overdue: ${overdueInvoices.length}`
+    : receivableTotal > 0
+      ? isArabic ? `المتبقي: ${formatSAR(receivableTotal)}` : `Due: ${formatSAR(receivableTotal)}`
+      : isArabic ? 'لا يوجد مبلغ مستحق' : 'No balance due';
+
   const metrics: {
     label: string;
     value: number;
-    tag: string;
-    footnote: string;
-    accent: 'navy' | 'indigo' | 'slate' | 'crimson';
+    summary: string;
     icon: React.ReactNode;
     target: PageId;
+    statusClassName?: string;
   }[] = [
     {
       label: t.totalClients,
       value: clients.length,
-      tag: 'Active',
-      footnote: `${clients.filter((c) => c.status === 'Active').length} active profiles`,
-      accent: 'navy',
-      icon: <Users size={19} />,
+      summary: isArabic ? `نشطون: ${activeClientsCount}` : `Active: ${activeClientsCount}`,
+      icon: <Users size={17} />,
       target: 'client-list',
     },
     {
       label: t.totalAgreements,
       value: agreements.length,
-      tag: 'Signed',
-      footnote: `${activeAgreementsCount} active contract${activeAgreementsCount === 1 ? '' : 's'}`,
-      accent: 'indigo',
-      icon: <FileSignature size={19} />,
+      summary: isArabic ? `تنتهي قريبًا: ${expiringAgreementsCount}` : `Expiring soon: ${expiringAgreementsCount}`,
+      icon: <FileSignature size={17} />,
       target: 'agreements',
+      statusClassName: expiringAgreementsCount > 0 ? 'text-amber-700 dark:text-amber-300' : undefined,
     },
     {
       label: t.totalQuotations,
       value: quotations.length,
-      tag: 'Proposals',
-      footnote: quotations.length > 0 ? `${quotations.length} open quote(s)` : 'Ready to create',
-      accent: 'slate',
-      icon: <FileSpreadsheet size={19} />,
+      summary: isArabic ? `مرسلة: ${sentQuotationsCount}` : `Sent: ${sentQuotationsCount}`,
+      icon: <FileSpreadsheet size={17} />,
       target: 'quotations',
     },
     {
       label: t.totalInvoices,
       value: invoices.length,
-      tag: overdueInvoices.length > 0 ? `${overdueInvoices.length} Overdue` : 'Up to date',
-      footnote: receivableTotal > 0 ? `${formatSAR(receivableTotal)} due` : 'All invoices settled',
-      accent: 'crimson',
-      icon: <Receipt size={19} />,
+      summary: invoiceSummary,
+      icon: <Receipt size={17} />,
       target: 'invoices',
+      statusClassName: overdueInvoices.length > 0 ? 'text-red-700 dark:text-red-300' : undefined,
     },
   ];
-
-  const accentStyles = {
-    navy: {
-      iconBox: 'bg-[#1b2566]/10 text-[#1b2566] dark:bg-blue-500/15 dark:text-blue-300',
-      tag: 'bg-[#1b2566]/8 text-[#1b2566] dark:bg-blue-500/15 dark:text-blue-300',
-      glow: 'from-[#1b2566]/8 to-transparent',
-    },
-    indigo: {
-      iconBox: 'bg-indigo-600/10 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300',
-      tag: 'bg-indigo-600/8 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300',
-      glow: 'from-indigo-500/8 to-transparent',
-    },
-    slate: {
-      iconBox: 'bg-slate-600/10 text-slate-700 dark:bg-slate-400/15 dark:text-slate-300',
-      tag: 'bg-slate-500/10 text-slate-600 dark:bg-slate-400/15 dark:text-slate-300',
-      glow: 'from-slate-500/8 to-transparent',
-    },
-    crimson: {
-      iconBox: 'bg-[#dc1e2a]/10 text-[#dc1e2a] dark:bg-rose-500/15 dark:text-rose-300',
-      tag: 'bg-[#dc1e2a]/10 text-[#dc1e2a] dark:bg-rose-500/15 dark:text-rose-300',
-      glow: 'from-[#dc1e2a]/10 to-transparent',
-    },
-  };
 
   const quickActions: {
     label: string;
@@ -147,60 +126,27 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     <div className="page-enter space-y-6">
       {/* Top KPI Cards + Quick Action Strip */}
       <section className="space-y-4">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {metrics.map((m) => {
-            const st = accentStyles[m.accent];
-            return (
-              <button
-                key={m.label}
-                onClick={() => onNavigate(m.target)}
-                className="crm-card group relative flex flex-col justify-between rounded-2xl p-5 text-start transition-all duration-200 hover:-translate-y-1 hover:border-[#1b2566]/35 dark:hover:border-white/20"
-              >
-                {/* Subtle corner hover glow */}
-                <div
-                  className={`pointer-events-none absolute -end-8 -top-8 h-28 w-28 rounded-full bg-radial ${st.glow} opacity-0 transition-opacity duration-300 group-hover:opacity-100`}
-                />
-
-                {/* Header Row: Icon + Status Pill */}
-                <div className="relative flex w-full items-center justify-between gap-2">
-                  <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${st.iconBox}`}>
-                    {m.icon}
-                  </div>
-                  <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${st.tag}`}>
-                    {m.tag}
-                  </span>
-                </div>
-
-                {/* Metric Value + Label */}
-                <div className="relative mt-5">
-                  <div
-                    className="tabular-nums text-[34px] font-extrabold leading-none tracking-tight"
-                    style={{ color: 'var(--text-primary)' }}
-                  >
-                    {m.value}
-                  </div>
-                  <div
-                    className="mt-1.5 text-[13px] font-semibold"
-                    style={{ color: 'var(--text-muted)' }}
-                  >
-                    {m.label}
-                  </div>
-                </div>
-
-                {/* Footer Context Strip */}
-                <div
-                  className="relative mt-4 flex w-full items-center justify-between border-t pt-3 text-[11.5px] font-medium"
-                  style={{ borderColor: 'var(--border-warm)', color: 'var(--text-muted)' }}
-                >
-                  <span className="truncate">{m.footnote}</span>
-                  <ArrowUpRight
-                    size={15}
-                    className="shrink-0 text-[#dc1e2a] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                  />
-                </div>
-              </button>
-            );
-          })}
+        <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4">
+          {metrics.map((metric) => (
+            <button
+              key={metric.target}
+              type="button"
+              onClick={() => onNavigate(metric.target)}
+              className="group flex min-w-0 flex-col gap-2 rounded-xl border border-[color:var(--border-warm)] bg-[color:var(--bg-card)] p-3 text-start text-[color:var(--text-primary)] transition-colors hover:border-[#1b2566]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b2566] sm:p-4 dark:hover:border-blue-300/50 dark:focus-visible:outline-blue-300"
+            >
+              <span className="flex w-full items-center gap-2 text-[color:var(--text-muted)]">
+                <span aria-hidden="true" className="shrink-0 text-[#1b2566] dark:text-blue-300">
+                  {metric.icon}
+                </span>
+                <span className="flex-1 text-xs font-semibold sm:text-sm">{metric.label}</span>
+                <ArrowUpRight size={14} aria-hidden="true" className="hidden shrink-0 sm:block" />
+              </span>
+              <span className="text-3xl leading-none font-bold tabular-nums">{metric.value}</span>
+              <span className={`text-xs font-medium tabular-nums ${metric.statusClassName ?? 'text-[color:var(--text-muted)]'}`}>
+                {metric.summary}
+              </span>
+            </button>
+          ))}
         </div>
 
         {/* Executive Quick Action Tiles */}
