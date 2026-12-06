@@ -508,7 +508,7 @@ export function App() {
         onCloseMobile={() => setMobileOpen(false)}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className={`flex min-w-0 flex-1 flex-col${activePage === 'dashboard' ? ' bg-[#f5efe0] dark:bg-transparent' : ''}`}>
         <Header
           lang={lang}
           onToggleLang={setLang}
@@ -540,7 +540,7 @@ export function App() {
           />
         </div>
 
-        <main className="relative z-10 mx-auto w-full max-w-[1450px] flex-1 px-4 pt-6 pb-12 sm:px-7">
+        <main className="relative z-10 mx-auto w-full max-w-[1450px] flex-1 px-4 pt-8 pb-12 sm:px-7">
           {isDemoWorkspace && (
             <div className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100">
               <span className="font-bold">{lang === 'ar' ? 'مساحة تجريبية' : 'Demo workspace'}</span>
