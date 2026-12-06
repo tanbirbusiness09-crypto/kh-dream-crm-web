@@ -3,14 +3,17 @@ import {
   AlertCircle,
   ArrowUpRight,
   CheckCircle2,
-  CheckSquare,
+  ClipboardCheck,
   Clock,
+  ContactRound,
+  FileCheck2,
   FileClock,
   FileSignature,
   FileSpreadsheet,
   ListChecks,
   Plus,
   Receipt,
+  ReceiptText,
   Users,
 } from 'lucide-react';
 import { Agreement, Client, ClientTask, Invoice, Language, PageId, Quotation } from '../types/crm';
@@ -114,36 +117,31 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     label: string;
     icon: React.ReactNode;
     type: 'client' | 'agreement' | 'invoice' | 'task';
-    colors: string;
-    iconBackground: string;
+    iconFinish: [highlight: string, face: string, edge: string];
   }[] = [
     {
       label: t.addClient,
-      icon: <Users size={16} />,
+      icon: <ContactRound size={21} strokeWidth={2.15} />,
       type: 'client',
-      colors: 'border-blue-200 bg-blue-50 text-[color:var(--navy-main)] hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-200 dark:hover:bg-blue-900',
-      iconBackground: 'bg-blue-900',
+      iconFinish: ['#458cf0', '#245fc7', '#19428e'],
     },
     {
       label: t.addAgreement,
-      icon: <FileSignature size={16} />,
+      icon: <FileCheck2 size={21} strokeWidth={2.15} />,
       type: 'agreement',
-      colors: 'border-indigo-200 bg-indigo-50 text-indigo-900 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950 dark:text-indigo-200 dark:hover:bg-indigo-900',
-      iconBackground: 'bg-violet-900',
+      iconFinish: ['#9c6bdd', '#703fc0', '#4c238b'],
     },
     {
       label: t.addInvoice,
-      icon: <Receipt size={16} />,
+      icon: <ReceiptText size={21} strokeWidth={2.15} />,
       type: 'invoice',
-      colors: 'border-rose-200 bg-rose-50 text-[color:var(--crimson-dark)] hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-200 dark:hover:bg-rose-900',
-      iconBackground: 'bg-rose-900',
+      iconFinish: ['#e48c32', '#ae551b', '#773410'],
     },
     {
       label: t.addTask,
-      icon: <CheckSquare size={16} />,
+      icon: <ClipboardCheck size={21} strokeWidth={2.15} />,
       type: 'task',
-      colors: 'border-teal-200 bg-teal-50 text-teal-900 hover:bg-teal-100 dark:border-teal-800 dark:bg-teal-950 dark:text-teal-200 dark:hover:bg-teal-900',
-      iconBackground: 'bg-teal-900',
+      iconFinish: ['#29a78b', '#137460', '#0b4e41'],
     },
   ];
 
@@ -176,22 +174,31 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         {/* Quick Actions */}
         <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4">
-          {quickActions.map((qa) => (
-            <button
-              key={qa.type}
-              type="button"
-              onClick={() => onOpenAddModal(qa.type)}
-              className={`flex min-h-12 min-w-0 items-center gap-2 rounded-full border p-1.5 text-start transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current sm:gap-3 sm:p-2 ${qa.colors}`}
-            >
-              <span aria-hidden="true" className={`flex size-8 shrink-0 items-center justify-center rounded-full text-white ${qa.iconBackground}`}>
-                {qa.icon}
-              </span>
-              <span className="min-w-0 flex-1 text-xs leading-tight font-bold sm:text-[13px]">{qa.label}</span>
-              <span aria-hidden="true" className={`flex size-5 shrink-0 items-center justify-center rounded-full text-white sm:size-6 ${qa.iconBackground}`}>
-                <Plus size={13} strokeWidth={2.5} />
-              </span>
-            </button>
-          ))}
+          {quickActions.map((action) => {
+            const [highlight, face, edge] = action.iconFinish;
+            return (
+              <button
+                key={action.type}
+                type="button"
+                onClick={() => onOpenAddModal(action.type)}
+                className="group flex min-h-16 min-w-0 items-center gap-2.5 rounded-2xl border border-[color:var(--border-warm)] bg-[color:var(--bg-card)] px-2.5 pt-2 pb-3 text-start text-[color:var(--text-primary)] transition-colors hover:border-blue-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1b2566] sm:px-3 dark:hover:border-blue-700 dark:focus-visible:outline-blue-300"
+              >
+                <span
+                  aria-hidden="true"
+                  className="relative isolate flex size-9 shrink-0 -rotate-3 items-center justify-center overflow-hidden rounded-[11px] text-white motion-safe:transition-transform motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:rotate-0 motion-safe:group-active:translate-y-0.5 sm:size-10"
+                  style={{
+                    backgroundImage: `linear-gradient(150deg, rgba(255,255,255,.32), transparent 52%), linear-gradient(155deg, ${highlight}, ${face} 63%, ${edge})`,
+                    boxShadow: `inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 1px rgba(0,0,0,.25), 0 3px 0 ${edge}, 0 6px 9px -4px ${edge}`,
+                  }}
+                >
+                  <span className="pointer-events-none absolute inset-x-1.5 top-0.5 -z-10 h-1/3 rounded-full bg-white/15 blur-[2px]" />
+                  <span className="drop-shadow-[0_2px_0_rgba(0,0,0,.30)]">{action.icon}</span>
+                </span>
+                <span className="min-w-0 flex-1 text-xs leading-tight font-bold sm:text-[13px]">{action.label}</span>
+                <Plus aria-hidden="true" size={15} className="hidden shrink-0 text-[color:var(--text-muted)] sm:block" />
+              </button>
+            );
+          })}
         </div>
       </section>
 
