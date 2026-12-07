@@ -443,31 +443,33 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onDemoAcces
               </div>
             </div>
 
-            <h2 className="mt-8 text-2xl leading-snug font-black tracking-tight text-white">
+            <h2
+              className="mt-10 text-2xl sm:text-[27px] leading-[1.2] font-black tracking-tight text-white"
+              style={{ fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif" }}
+            >
               Executive Corporate CRM &amp; Client Operations
             </h2>
-            <p className="mt-2 text-xs leading-relaxed text-blue-100/85">
-              Manage client dossiers, government portals, Nitaqat compliance, Khedma retainers, and A4 / POS invoicing in one unified 3D workspace.
-            </p>
           </div>
 
           {/* 3D Feature Pills */}
-          <div className="mt-8 space-y-2.5">
+          <div className="mt-8 space-y-3">
             {[
-              { icon: <ShieldCheck size={16} className="text-emerald-300" />, title: '6-Digit Email OTP Security', desc: 'Verified sign-up & OTP password recovery' },
-              { icon: <Database size={16} className="text-sky-300" />, title: 'PostgreSQL Cloud Ready', desc: 'Row-Level Security & encrypted backups' },
-              { icon: <FileText size={16} className="text-rose-300" />, title: 'A4 & POS 80mm Billing', desc: 'Configurable VAT & itemized invoicing' },
+              { icon: <ShieldCheck size={17} className="text-emerald-300" />, title: '6-Digit Email OTP Security' },
+              { icon: <Database size={17} className="text-sky-300" />, title: 'PostgreSQL Cloud Ready' },
+              { icon: <FileText size={17} className="text-rose-300" />, title: 'A4 & POS 80mm Billing' },
             ].map((feat) => (
               <div
                 key={feat.title}
-                className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_18px_-10px_rgba(0,0,0,0.5)] backdrop-blur-xs"
+                className="flex items-center gap-3.5 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_18px_-10px_rgba(0,0,0,0.5)] backdrop-blur-xs"
               >
                 <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/15 shadow-inner">
                   {feat.icon}
                 </div>
-                <div>
-                  <div className="text-xs font-extrabold text-white">{feat.title}</div>
-                  <div className="text-[11px] text-blue-100/80">{feat.desc}</div>
+                <div
+                  className="text-sm font-extrabold tracking-wide text-white"
+                  style={{ fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif" }}
+                >
+                  {feat.title}
                 </div>
               </div>
             ))}
