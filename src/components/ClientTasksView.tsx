@@ -16,6 +16,7 @@ interface ClientTasksViewProps {
   clients: Client[];
   lang: Language;
   adminName?: string;
+  staffNames?: string[];
   saveError: string;
   completedTaskId?: string;
   onAddTask: (task: Omit<ClientTask, 'id'>) => boolean;
@@ -41,6 +42,7 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
   clients,
   lang,
   adminName = 'Admin',
+  staffNames = [],
   saveError,
   completedTaskId,
   onAddTask,
@@ -62,6 +64,7 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
   const [quickPlatform, setQuickPlatform] = useState<TaskPlatform>('MISA');
   const [quickDue, setQuickDue] = useState(() => addDaysISO(todayISO(), 7));
   const [quickPriority, setQuickPriority] = useState<TaskPriority>('High');
+  const [quickAssignee, setQuickAssignee] = useState(adminName);
   const [quickFeedback, setQuickFeedback] = useState<{ saved: boolean; id: number } | null>(null);
 
   useEffect(() => {
@@ -85,7 +88,7 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
       clientId: foundClient?.id ?? 'cl-1',
       clientName: foundClient?.companyName ?? 'Kh Dream Company',
       platform: quickPlatform,
-      assignee: adminName,
+      assignee: quickAssignee || adminName,
       dueDate: quickDue,
       priority: quickPriority,
       status: 'New',
@@ -236,6 +239,19 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
             <option key={pr} value={pr}>{pr}</option>
           ))}
         </select>
+        {staffNames.length > 0 && (
+          <select
+            value={quickAssignee}
+            onChange={(e) => setQuickAssignee(e.target.value)}
+            className="rounded-xl border px-3 py-2 text-xs font-semibold outline-none"
+            style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+            title="Assignee"
+          >
+            {staffNames.map((name) => (
+              <option key={name} value={name}>{name}</option>
+            ))}
+          </select>
+        )}
         <button type="submit" className="brand-cta inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs">
           <Plus size={14} /> Add
         </button>

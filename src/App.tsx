@@ -2,6 +2,7 @@ import { lazy, useEffect, useRef, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { computeInvoiceStatus, daysUntil } from './utils/crmHelpers';
 import { ClientEditorModal } from './components/ClientEditorModal';
+import { NewInvoiceView } from './components/NewInvoiceView';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { DashboardView } from './components/DashboardView';
@@ -642,6 +643,7 @@ export function App() {
                 onNavigate={setActivePage}
                 onOpenAddModal={(type) => {
                   if (type === 'client') setClientEditor({ open: true, client: null });
+                  else if (type === 'invoice') setActivePage('new-invoice');
                   else setAddModalType(type);
                 }}
               />
@@ -668,11 +670,31 @@ export function App() {
                 clients={clients}
                 lang={lang}
                 adminName={adminName}
+                staffNames={staffUsers.map((u) => u.fullName)}
                 saveError={saveError}
                 completedTaskId={feedback?.completedTaskId}
                 onAddTask={(task) => saveTasks([{ ...task, id: `tk-${Date.now()}` }, ...tasks])}
                 onUpdateStatus={updateTaskStatus}
                 onDeleteTask={(id) => setTasks((prev) => prev.filter((t) => t.id !== id))}
+              />
+            )}
+
+            {activePage === 'new-invoice' && (
+              <NewInvoiceView
+                clients={clients}
+                services={services}
+                companySettings={companySettings}
+                nextInvoiceNo={nextInvoiceNo}
+                onCreateInvoice={(inv) => {
+                  const created: Invoice = { ...inv, id: `inv-${Date.now()}` };
+                  const saved = saveInvoices([created, ...invoices]);
+                  if (saved) {
+                    logAudit('Invoice Issued', 'Admin & Backups', `Issued ${created.invoiceNo} for ${created.clientName}`);
+                    showFeedback(lang === 'ar' ? 'تم إصدار الفاتورة' : `Issued ${created.invoiceNo}`);
+                  }
+                  return saved;
+                }}
+                onCancel={() => setActivePage('invoices')}
               />
             )}
 
@@ -705,10 +727,36 @@ export function App() {
                   if (removed) logAudit('Client Removed', 'Admin & Backups', `Deleted ${removed.companyName}`);
                 }}
                 onDeleteAgreement={(id) => setAgreements((prev) => prev.filter((a) => a.id !== id))}
+                onUpdateAgreementStatus={(id, status) =>
+                  setAgreements((prev) => prev.map((a) => (a.id === id ? { ...a, status } : a)))
+                }
                 onDeleteQuotation={(id) => setQuotations((prev) => prev.filter((q) => q.id !== id))}
                 onUpdateQuotationStatus={(id, status) =>
                   setQuotations((prev) => prev.map((q) => (q.id === id ? { ...q, status } : q)))
                 }
+                onConvertQuotationToInvoice={(q) => {
+                  const matchedClient = clients.find((c) => c.companyName === q.clientName) ?? clients[0];
+                  const dueISO = addDaysISO(todayISO(), 10);
+                  const dueFormatted = formatDisplayDate(dueISO);
+                  const inv: Invoice = {
+                    id: `inv-${Date.now()}`,
+                    invoiceNo: nextInvoiceNo,
+                    clientId: matchedClient?.id ?? 'cl-1',
+                    clientName: q.clientName,
+                    issueDate: todayISO(),
+                    dueDate: dueFormatted,
+                    total: q.total,
+                    paid: 0,
+                    status: computeInvoiceStatus(q.total, 0, dueFormatted),
+                    serviceName: `${q.code} · ${q.title}`,
+                  };
+                  if (saveInvoices([inv, ...invoices])) {
+                    setQuotations((prev) => prev.map((x) => (x.id === q.id ? { ...x, status: 'Accepted' } : x)));
+                    logAudit('Quotation Converted', 'Admin & Backups', `Converted ${q.code} to ${inv.invoiceNo}`);
+                    showFeedback(`Converted ${q.code} -> ${inv.invoiceNo}`);
+                    setActivePage('invoices');
+                  }
+                }}
                 onRecordPayment={(id, amount) => {
                   const target = invoices.find((i) => i.id === id);
                   setInvoices((prev) =>
@@ -732,6 +780,9 @@ export function App() {
                 }}
                 onDeleteInvoice={(id) => setInvoices((prev) => prev.filter((i) => i.id !== id))}
                 onDeleteService={(id) => setServices((prev) => prev.filter((s) => s.id !== id))}
+                onUpdateService={(updated) =>
+                  setServices((prev) => prev.map((s) => (s.id === updated.id ? updated : s)))
+                }
                 onResetServices={() => setServices(initialServices)}
               />
             )}

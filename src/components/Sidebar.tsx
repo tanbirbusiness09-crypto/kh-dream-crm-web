@@ -62,7 +62,6 @@ const TONES: Record<string, Tone> = {
 export const Sidebar: React.FC<SidebarProps> = ({
   activePage,
   onNavigate,
-  onNewInvoice,
   clientCount,
   overdueCount,
   lang,
@@ -128,8 +127,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           label: t.navInvoice,
           icon: <FilePlus2 size={iconSize} strokeWidth={strokeWidth} />,
           tone: TONES.invoice,
-          action: onNewInvoice,
-          activeOn: [],
+          page: 'new-invoice',
+          activeOn: ['new-invoice'],
         },
         {
           key: 'invoice-list',

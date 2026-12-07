@@ -37,11 +37,14 @@ interface OperationsViewsProps {
   onOpenAddModal: (type: 'client' | 'agreement' | 'quotation' | 'invoice' | 'service') => void;
   onDeleteClient: (id: string) => void;
   onDeleteAgreement: (id: string) => void;
+  onUpdateAgreementStatus?: (id: string, status: Agreement['status']) => void;
   onDeleteQuotation: (id: string) => void;
   onUpdateQuotationStatus: (id: string, status: Quotation['status']) => void;
+  onConvertQuotationToInvoice?: (quotation: Quotation) => void;
   onRecordPayment: (invoiceId: string, amount: number) => void;
   onDeleteInvoice: (id: string) => void;
   onDeleteService: (id: string) => void;
+  onUpdateService?: (service: ServiceCatalogItem) => void;
   onResetServices: () => void;
 }
 
@@ -59,11 +62,14 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
   onOpenAddModal,
   onDeleteClient,
   onDeleteAgreement,
+  onUpdateAgreementStatus,
   onDeleteQuotation,
   onUpdateQuotationStatus,
+  onConvertQuotationToInvoice,
   onRecordPayment,
   onDeleteInvoice,
   onDeleteService,
+  onUpdateService,
   onResetServices,
 }) => {
   const [search, setSearch] = useState('');
@@ -79,6 +85,9 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
   const [srvCat, setSrvCat] = useState<string>('All');
   const [paymentModalInv, setPaymentModalInv] = useState<Invoice | null>(null);
   const [paymentAmount, setPaymentAmount] = useState('');
+  const [editingServiceId, setEditingServiceId] = useState<string | null>(null);
+  const [editSrvName, setEditSrvName] = useState('');
+  const [editSrvPrice, setEditSrvPrice] = useState('');
   const [previewDoc, setPreviewDoc] = useState<{
     type: 'Agreement' | 'Quotation' | 'Invoice';
     code: string;
@@ -88,6 +97,11 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
     total: number;
     paid?: number;
     status: string;
+    items?: Invoice['items'];
+    subtotal?: number;
+    vatRate?: number;
+    vatAmount?: number;
+    notes?: string;
   } | null>(null);
 
   const formatSAR = (v: number) =>
@@ -185,6 +199,25 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
                 <span className="text-slate-500">Date / Due</span>
                 <span>{previewDoc.date}</span>
               </div>
+              {previewDoc.items && previewDoc.items.length > 0 && (
+                <div className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                  {previewDoc.items.map((it) => (
+                    <div key={it.id} className="flex justify-between gap-2">
+                      <span className="font-semibold">{it.description} × {it.qty}</span>
+                      <span className="font-bold tabular-nums">{formatSAR(it.qty * it.unitPrice)}</span>
+                    </div>
+                  ))}
+                  {previewDoc.subtotal !== undefined && previewDoc.vatAmount !== undefined && (
+                    <div className="border-t border-slate-200 pt-1.5 text-[11px] text-slate-600">
+                      <div className="flex justify-between"><span>Subtotal</span><span>{formatSAR(previewDoc.subtotal)}</span></div>
+                      <div className="flex justify-between"><span>VAT ({previewDoc.vatRate ?? 15}%)</span><span>{formatSAR(previewDoc.vatAmount)}</span></div>
+                    </div>
+                  )}
+                </div>
+              )}
+              {previewDoc.notes && (
+                <div className="text-xs text-slate-500">Note: {previewDoc.notes}</div>
+              )}
               <div className="flex justify-between border-t pt-2">
                 <span className="font-bold">Total Amount</span>
                 <span className="text-base font-extrabold text-[#1b2566]">{formatSAR(previewDoc.total)}</span>
@@ -615,6 +648,18 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
                     <td className="py-3 pe-4">{ag.date}</td>
                     <td className="py-3 text-end">
                       <div className="inline-flex items-center gap-1.5">
+                        {onUpdateAgreementStatus && (
+                          <select
+                            value={ag.status}
+                            onChange={(e) => onUpdateAgreementStatus(ag.id, e.target.value as Agreement['status'])}
+                            className="rounded-lg border px-2 py-1 text-xs font-semibold outline-none"
+                            style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card)' }}
+                          >
+                            <option value="Active">Active</option>
+                            <option value="Expiring Soon">Expiring Soon</option>
+                            <option value="Draft">Draft</option>
+                          </select>
+                        )}
                         <button
                           onClick={() =>
                             setPreviewDoc({
@@ -709,6 +754,15 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
                       <option value="Sent">Sent</option>
                       <option value="Accepted">Accepted</option>
                     </select>
+                    {onConvertQuotationToInvoice && (
+                      <button
+                        onClick={() => onConvertQuotationToInvoice(q)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#1b2566] px-2.5 py-1 text-xs font-semibold text-white hover:opacity-90"
+                        title="Convert quotation to invoice"
+                      >
+                        <ArrowUpRight size={13} /> To Invoice
+                      </button>
+                    )}
                     <button
                       onClick={() =>
                         setPreviewDoc({
@@ -781,7 +835,7 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
               Manage Services ({services.length})
             </button>
             <button
-              onClick={() => onOpenAddModal('invoice')}
+              onClick={() => onNavigate('new-invoice')}
               className="brand-cta inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[13px]"
             >
               <Plus size={15} /> New Invoice
@@ -915,6 +969,11 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
                                 total: inv.total,
                                 paid: inv.paid,
                                 status: inv.status,
+                                items: inv.items,
+                                subtotal: inv.subtotal,
+                                vatRate: inv.vatRate,
+                                vatAmount: inv.vatAmount,
+                                notes: inv.notes,
                               })
                             }
                             className="rounded-lg border p-1.5"
@@ -1034,23 +1093,79 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
               {filteredServices.map((s) => (
                 <tr key={s.id} className="border-b last:border-0" style={{ borderColor: 'var(--border-warm)' }}>
                   <td className="py-3 pe-4 font-mono font-bold">{s.code}</td>
-                  <td className="py-3 pe-4 font-semibold">{s.name}</td>
+                  <td className="py-3 pe-4 font-semibold">
+                    {editingServiceId === s.id ? (
+                      <input
+                        value={editSrvName}
+                        onChange={(e) => setEditSrvName(e.target.value)}
+                        className="w-full rounded-lg border px-2 py-1 text-xs font-semibold outline-none"
+                        style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                      />
+                    ) : (
+                      s.name
+                    )}
+                  </td>
                   <td className="py-3 pe-4">
                     <span className="rounded-md bg-[#1b2566]/10 px-2 py-0.5 text-xs font-bold text-[#1b2566] dark:bg-blue-500/20 dark:text-blue-300">
                       {s.category}
                     </span>
                   </td>
-                  <td className="py-3 pe-4 font-bold">{formatSAR(s.defaultPrice)}</td>
+                  <td className="py-3 pe-4 font-bold">
+                    {editingServiceId === s.id ? (
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={editSrvPrice}
+                        onChange={(e) => setEditSrvPrice(e.target.value)}
+                        className="w-28 rounded-lg border px-2 py-1 text-xs font-bold outline-none"
+                        style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                      />
+                    ) : (
+                      formatSAR(s.defaultPrice)
+                    )}
+                  </td>
                   <td className="py-3 text-end">
-                    <button
-                      onClick={() => {
-                        if (window.confirm(`Delete service ${s.name}?`)) onDeleteService(s.id);
-                      }}
-                      className="rounded-lg border p-1.5 text-red-500 hover:bg-red-500/10"
-                      style={{ borderColor: 'var(--border-warm)' }}
-                    >
-                      <Trash2 size={13} />
-                    </button>
+                    <div className="inline-flex items-center gap-1.5">
+                      {onUpdateService && (
+                        editingServiceId === s.id ? (
+                          <button
+                            onClick={() => {
+                              onUpdateService({
+                                ...s,
+                                name: editSrvName.trim() || s.name,
+                                defaultPrice: Math.max(0, Number(editSrvPrice) || 0),
+                              });
+                              setEditingServiceId(null);
+                            }}
+                            className="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white"
+                          >
+                            Save
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => {
+                              setEditingServiceId(s.id);
+                              setEditSrvName(s.name);
+                              setEditSrvPrice(String(s.defaultPrice));
+                            }}
+                            className="rounded-lg border px-2.5 py-1 text-xs font-semibold hover:border-[#1b2566]"
+                            style={{ borderColor: 'var(--border-warm)' }}
+                          >
+                            <Pencil size={12} className="inline me-1" /> Edit
+                          </button>
+                        )
+                      )}
+                      <button
+                        onClick={() => {
+                          if (window.confirm(`Delete service ${s.name}?`)) onDeleteService(s.id);
+                        }}
+                        className="rounded-lg border p-1.5 text-red-500 hover:bg-red-500/10"
+                        style={{ borderColor: 'var(--border-warm)' }}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

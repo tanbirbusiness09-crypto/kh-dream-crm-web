@@ -5,6 +5,7 @@ export type PageId =
   | 'client-tasks'
   | 'agreements'
   | 'quotations'
+  | 'new-invoice'
   | 'invoices'
   | 'manage-services'
   | 'saudization'
@@ -151,6 +152,13 @@ export interface ClientTask {
   notes?: string;
 }
 
+export interface InvoiceLineItem {
+  id: string;
+  description: string;
+  qty: number;
+  unitPrice: number;
+}
+
 export interface Invoice {
   id: string;
   invoiceNo: string;
@@ -162,6 +170,11 @@ export interface Invoice {
   paid: number;
   status: 'Unpaid' | 'Partial' | 'Paid' | 'Overdue';
   serviceName?: string;
+  items?: InvoiceLineItem[];
+  subtotal?: number;
+  vatRate?: number;
+  vatAmount?: number;
+  notes?: string;
 }
 
 export interface ServiceCatalogItem {
