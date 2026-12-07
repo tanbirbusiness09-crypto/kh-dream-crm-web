@@ -1,6 +1,7 @@
 import { lazy, useEffect, useRef, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { computeInvoiceStatus, daysUntil } from './utils/crmHelpers';
+import { ClientEditorModal } from './components/ClientEditorModal';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { DashboardView } from './components/DashboardView';
@@ -117,6 +118,10 @@ const defaultPlanPrices: PlanPricing = { Basic: 500, Standard: 950, Premium: 150
 export function App() {
   const [activePage, setActivePage] = useState<PageId>('dashboard');
   const [adminTab, setAdminTab] = useState<AdminTab>('profile');
+  const [clientEditor, setClientEditor] = useState<{ open: boolean; client: Client | null }>({
+    open: false,
+    client: null,
+  });
   const [adminName, setAdminName] = usePersistedState('kh_crm_admin_name', 'KH Rahul');
   const [adminEmail, setAdminEmail] = usePersistedState('kh_crm_admin_email', 'admin@khdream.sa');
   const [adminPhone, setAdminPhone] = usePersistedState('kh_crm_admin_phone', '+966 50 482 9102');
@@ -635,7 +640,10 @@ export function App() {
                 invoices={effectiveInvoices}
                 tasks={tasks}
                 onNavigate={setActivePage}
-                onOpenAddModal={setAddModalType}
+                onOpenAddModal={(type) => {
+                  if (type === 'client') setClientEditor({ open: true, client: null });
+                  else setAddModalType(type);
+                }}
               />
             )}
 
@@ -650,6 +658,7 @@ export function App() {
                 onUpdateClient={(updated) =>
                   setClients((prev) => prev.map((c) => (c.id === updated.id ? updated : c)))
                 }
+                onEditClient={(c) => setClientEditor({ open: true, client: c })}
               />
             )}
 
@@ -681,6 +690,8 @@ export function App() {
                 services={services}
                 onNavigate={setActivePage}
                 onOpenDossier={openDossier}
+                onOpenNewClient={() => setClientEditor({ open: true, client: null })}
+                onEditClient={(c) => setClientEditor({ open: true, client: c })}
                 onOpenAddModal={setAddModalType}
                 onDeleteClient={(id) => {
                   const removed = clients.find((c) => c.id === id);
@@ -845,6 +856,40 @@ export function App() {
         saveError={saveError}
         onClose={() => setAddModalType(null)}
         onSave={handleSaveModal}
+      />
+
+      <ClientEditorModal
+        open={clientEditor.open}
+        client={clientEditor.client}
+        nextClientCode={nextSequentialCode('KHD-', clients.map((c) => c.clientCode), 101, 4)}
+        onClose={() => setClientEditor({ open: false, client: null })}
+        onSave={(data, existingId) => {
+          if (existingId) {
+            const next = clients.map((c) =>
+              c.id === existingId ? { ...c, ...data } : c
+            );
+            const saved = saveClients(next);
+            if (saved) {
+              logAudit('Client Updated', 'Admin & Backups', `Updated profile & files for ${data.companyName}`);
+              showFeedback(lang === 'ar' ? 'تم تحديث بيانات العميل' : `Updated ${data.companyName}`);
+            }
+            return saved;
+          }
+          const code = nextSequentialCode('KHD-', clients.map((c) => c.clientCode), 101, 4);
+          const created: Client = {
+            ...data,
+            id: `cl-${Date.now()}`,
+            clientCode: code,
+            createdAt: todayISO(),
+          };
+          const saved = saveClients([created, ...clients]);
+          if (saved) {
+            setSelectedClientId(created.id);
+            logAudit('Client Created', 'Admin & Backups', `Added ${code} · ${created.companyName}`);
+            showFeedback(lang === 'ar' ? 'تمت إضافة العميل' : `Added ${created.companyName}`);
+          }
+          return saved;
+        }}
       />
     </div>
   );

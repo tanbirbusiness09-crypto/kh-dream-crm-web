@@ -106,6 +106,7 @@ export interface ClientFile {
   category: string;
   size: string;
   uploadedAt: string;
+  fileDataUrl?: string;
 }
 
 export interface Client {
@@ -129,6 +130,7 @@ export interface Client {
   city: string;
   country: string;
   status: 'Active' | 'Pending' | 'Expired';
+  avatarUrl?: string;
   createdAt: string;
   portals: ClientPortalCred[];
   documents: ClientDocument[];

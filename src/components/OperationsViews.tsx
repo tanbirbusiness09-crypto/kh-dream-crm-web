@@ -3,6 +3,9 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Eye,
+  LayoutGrid,
+  List,
+  Pencil,
   Plus,
   Printer,
   RotateCcw,
@@ -10,6 +13,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { ClientAvatar } from './ClientAvatar';
 import {
   Agreement,
   Client,
@@ -28,6 +32,8 @@ interface OperationsViewsProps {
   services: ServiceCatalogItem[];
   onNavigate: (page: PageId) => void;
   onOpenDossier: (clientId: string) => void;
+  onOpenNewClient?: () => void;
+  onEditClient?: (client: Client) => void;
   onOpenAddModal: (type: 'client' | 'agreement' | 'quotation' | 'invoice' | 'service') => void;
   onDeleteClient: (id: string) => void;
   onDeleteAgreement: (id: string) => void;
@@ -48,6 +54,8 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
   services,
   onNavigate,
   onOpenDossier,
+  onOpenNewClient,
+  onEditClient,
   onOpenAddModal,
   onDeleteClient,
   onDeleteAgreement,
@@ -63,6 +71,8 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
     setSearch('');
   }, [page]);
   const [clientTab, setClientTab] = useState<'All' | 'Main' | 'Khedma'>('All');
+  const [clientViewMode, setClientViewMode] = useState<'cards' | 'table'>('cards');
+  const [clientBalanceFilter, setClientBalanceFilter] = useState<'All' | 'Clear' | 'Due'>('All');
   const [agrCat, setAgrCat] = useState<'All' | 'Formation' | 'Khedma'>('All');
   const [invStatus, setInvStatus] = useState<'All' | 'Unpaid' | 'Partial' | 'Paid' | 'Overdue'>('All');
   const [invClientFilter, setInvClientFilter] = useState<string>('All');
@@ -221,26 +231,32 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
 
     const filtered = clients.filter((c) => {
       const matchesType = clientTab === 'All' || c.clientType === clientTab;
+      const due = clientDue(c);
+      const matchesBal =
+        clientBalanceFilter === 'All' ||
+        (clientBalanceFilter === 'Due' ? due > 0 : due <= 0);
       const q = search.toLowerCase();
       const matchesQ =
         c.companyName.toLowerCase().includes(q) ||
         c.name.toLowerCase().includes(q) ||
         c.clientCode.toLowerCase().includes(q) ||
-        c.crNumber.includes(q);
-      return matchesType && matchesQ;
+        c.crNumber.includes(q) ||
+        c.phone.toLowerCase().includes(q) ||
+        c.email.toLowerCase().includes(q);
+      return matchesType && matchesBal && matchesQ;
     });
 
     return (
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-[24px] font-bold">Client List</h1>
+            <h1 className="text-[24px] font-bold">Client Directory</h1>
             <p className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
-              Click any client row or Dossier to open their full 8-tab corporate profile
+              Manage client profiles, photos, documents, portals &amp; billing
             </p>
           </div>
           <button
-            onClick={() => onOpenAddModal('client')}
+            onClick={() => (onOpenNewClient ? onOpenNewClient() : onOpenAddModal('client'))}
             className="brand-cta inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[13px]"
           >
             <Plus size={15} /> Add New Client
@@ -261,9 +277,28 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
           ))}
         </div>
 
-        <div className="crm-card rounded-2xl p-5 space-y-4">
+        <div className="crm-card rounded-2xl p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex rounded-xl border p-0.5" style={{ borderColor: 'var(--border-warm)' }}>
+                <button
+                  onClick={() => setClientViewMode('cards')}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold ${
+                    clientViewMode === 'cards' ? 'bg-[#1b2566] text-white' : ''
+                  }`}
+                >
+                  <LayoutGrid size={13} /> Cards
+                </button>
+                <button
+                  onClick={() => setClientViewMode('table')}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold ${
+                    clientViewMode === 'table' ? 'bg-[#1b2566] text-white' : ''
+                  }`}
+                >
+                  <List size={13} /> Table
+                </button>
+              </div>
+
               {([
                 { id: 'All', label: `All (${clients.length})` },
                 { id: 'Main', label: `Main (${mainCount})` },
@@ -272,7 +307,7 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
                 <button
                   key={tab.id}
                   onClick={() => setClientTab(tab.id)}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${
+                  className={`rounded-xl px-3 py-1.5 text-xs font-bold ${
                     clientTab === tab.id ? 'bg-[#1b2566] text-white' : 'border'
                   }`}
                   style={clientTab !== tab.id ? { borderColor: 'var(--border-warm)' } : undefined}
@@ -280,102 +315,220 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
                   {tab.label}
                 </button>
               ))}
+
+              <select
+                value={clientBalanceFilter}
+                onChange={(e) => setClientBalanceFilter(e.target.value as 'All' | 'Clear' | 'Due')}
+                className="rounded-xl border px-2.5 py-1.5 text-xs font-bold outline-none"
+                style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+              >
+                <option value="All">All Balances</option>
+                <option value="Due">Balance Due</option>
+                <option value="Clear">Clear</option>
+              </select>
             </div>
 
             <div
-              className="flex min-w-[220px] items-center gap-2 rounded-xl border px-3 py-1.5 text-xs"
+              className="flex min-w-[230px] items-center gap-2 rounded-xl border px-3 py-1.5 text-xs"
               style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
             >
               <Search size={14} className="text-[#dc1e2a]" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search records..."
+                placeholder="Search name, code, CR, phone..."
                 className="w-full bg-transparent outline-none"
               />
             </div>
           </div>
+        </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-start text-[13px]">
-              <thead>
-                <tr className="border-b text-[11px] uppercase" style={{ borderColor: 'var(--border-warm)', color: 'var(--text-muted)' }}>
-                  <th className="py-2.5 pe-4 text-start">Client / Company</th>
-                  <th className="py-2.5 pe-4 text-start">Type</th>
-                  <th className="py-2.5 pe-4 text-start">Contact</th>
-                  <th className="py-2.5 pe-4 text-start">Status</th>
-                  <th className="py-2.5 text-end">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((c) => {
-                  const due = clientDue(c);
-                  return (
-                    <tr
-                      key={c.id}
-                      className="border-b last:border-0 hover:bg-black/2 dark:hover:bg-white/2"
-                      style={{ borderColor: 'var(--border-warm)' }}
-                    >
-                      <td className="py-3 pe-4">
-                        <button
-                          onClick={() => onOpenDossier(c.id)}
-                          className="text-start font-bold hover:text-[#dc1e2a]"
-                        >
-                          {c.companyName}
-                        </button>
-                        <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                          {c.clientCode} · {c.name}
-                        </div>
-                      </td>
-                      <td className="py-3 pe-4">
-                        <span className="rounded-md bg-[#1b2566]/10 px-2 py-0.5 text-xs font-bold text-[#1b2566] dark:bg-blue-500/20 dark:text-blue-300">
+        {clientViewMode === 'cards' ? (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {filtered.map((c) => {
+              const due = clientDue(c);
+              return (
+                <div key={c.id} className="crm-card hover-lift flex flex-col justify-between gap-4 rounded-2xl p-5">
+                  <div className="flex items-start gap-3.5">
+                    <ClientAvatar client={c} size="md" />
+                    <div className="min-w-0 flex-1">
+                      <button
+                        onClick={() => onOpenDossier(c.id)}
+                        className="truncate text-start text-[16px] font-extrabold hover:text-[#dc1e2a]"
+                      >
+                        {c.companyName}
+                      </button>
+                      <div className="truncate text-xs" style={{ color: 'var(--text-muted)' }}>
+                        {c.arabicName}
+                      </div>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        <span className="rounded-md bg-[#1b2566]/10 px-2 py-0.5 font-mono text-[11px] font-bold text-[#1b2566] dark:bg-blue-500/20 dark:text-blue-300">
+                          {c.clientCode}
+                        </span>
+                        <span className="rounded-md bg-slate-500/10 px-2 py-0.5 text-[11px] font-bold">
                           {c.clientType}
                         </span>
-                      </td>
-                      <td className="py-3 pe-4">
-                        <div>{c.phone}</div>
-                        <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{c.email}</div>
-                      </td>
-                      <td className="py-3 pe-4">
                         {due > 0 ? (
-                          <span className="rounded-full bg-red-500/15 px-2.5 py-0.5 text-xs font-bold text-[#dc1e2a]">
+                          <span className="rounded-full bg-red-500/15 px-2.5 py-0.5 text-[11px] font-bold text-[#dc1e2a]">
                             Due {formatSAR(due)}
                           </span>
                         ) : (
-                          <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold text-emerald-600">
+                          <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-600">
                             Clear
                           </span>
                         )}
-                      </td>
-                      <td className="py-3 text-end">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            onClick={() => onOpenDossier(c.id)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#1b2566] px-2.5 py-1 text-xs font-semibold text-white hover:opacity-90"
-                          >
-                            Dossier <ArrowUpRight size={13} />
-                          </button>
-                          <button
-                            onClick={() => {
-                              if (window.confirm(`Remove ${c.companyName} from Client List?`)) {
-                                onDeleteClient(c.id);
-                              }
-                            }}
-                            className="rounded-lg border p-1.5 text-red-500 hover:bg-red-500/10"
-                            style={{ borderColor: 'var(--border-warm)' }}
-                            title="Remove"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    className="space-y-1.5 rounded-xl border px-3.5 py-2.5 text-xs"
+                    style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                  >
+                    <div className="flex justify-between gap-2">
+                      <span style={{ color: 'var(--text-muted)' }}>Contact</span>
+                      <span className="truncate font-bold">{c.name}</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span style={{ color: 'var(--text-muted)' }}>Mobile</span>
+                      <span className="font-bold">{c.phone}</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span style={{ color: 'var(--text-muted)' }}>CR / MISA</span>
+                      <span className="font-mono font-bold">{c.crNumber} · {c.misaNumber}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => onOpenDossier(c.id)}
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#1b2566] px-3 py-2 text-xs font-bold text-white shadow-[0_2px_0_#0f1642] transition-opacity hover:opacity-90"
+                    >
+                      <Eye size={13} /> View
+                    </button>
+                    {onEditClient && (
+                      <button
+                        onClick={() => onEditClient(c)}
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-colors hover:border-[#1b2566]"
+                        style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card)' }}
+                      >
+                        <Pencil size={13} /> Edit
+                      </button>
+                    )}
+                    <button
+                      onClick={() => {
+                        if (window.confirm(`Remove ${c.companyName} from Client List?`)) {
+                          onDeleteClient(c.id);
+                        }
+                      }}
+                      className="rounded-xl border p-2 text-red-500 hover:bg-red-500/10"
+                      style={{ borderColor: 'var(--border-warm)' }}
+                      title="Remove"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-        </div>
+        ) : (
+          <div className="crm-card rounded-2xl p-5">
+            <div className="overflow-x-auto">
+              <table className="w-full text-start text-[13px]">
+                <thead>
+                  <tr className="border-b text-xs font-bold uppercase" style={{ borderColor: 'var(--border-warm)', color: 'var(--text-muted)' }}>
+                    <th className="py-2.5 pe-4 text-start">Client / Company</th>
+                    <th className="py-2.5 pe-4 text-start">Type</th>
+                    <th className="py-2.5 pe-4 text-start">Contact</th>
+                    <th className="py-2.5 pe-4 text-start">Status</th>
+                    <th className="py-2.5 text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((c) => {
+                    const due = clientDue(c);
+                    return (
+                      <tr
+                        key={c.id}
+                        className="border-b last:border-0 hover:bg-black/2 dark:hover:bg-white/2"
+                        style={{ borderColor: 'var(--border-warm)' }}
+                      >
+                        <td className="py-3 pe-4">
+                          <div className="flex items-center gap-3">
+                            <ClientAvatar client={c} size="sm" />
+                            <div>
+                              <button
+                                onClick={() => onOpenDossier(c.id)}
+                                className="text-start font-bold hover:text-[#dc1e2a]"
+                              >
+                                {c.companyName}
+                              </button>
+                              <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                                {c.clientCode} · {c.name}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3 pe-4">
+                          <span className="rounded-md bg-[#1b2566]/10 px-2 py-0.5 text-xs font-bold text-[#1b2566] dark:bg-blue-500/20 dark:text-blue-300">
+                            {c.clientType}
+                          </span>
+                        </td>
+                        <td className="py-3 pe-4">
+                          <div>{c.phone}</div>
+                          <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{c.email}</div>
+                        </td>
+                        <td className="py-3 pe-4">
+                          {due > 0 ? (
+                            <span className="rounded-full bg-red-500/15 px-2.5 py-0.5 text-xs font-bold text-[#dc1e2a]">
+                              Due {formatSAR(due)}
+                            </span>
+                          ) : (
+                            <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold text-emerald-600">
+                              Clear
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 text-end">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              onClick={() => onOpenDossier(c.id)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#1b2566] px-2.5 py-1 text-xs font-semibold text-white hover:opacity-90"
+                            >
+                              View <ArrowUpRight size={13} />
+                            </button>
+                            {onEditClient && (
+                              <button
+                                onClick={() => onEditClient(c)}
+                                className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold hover:border-[#1b2566]"
+                                style={{ borderColor: 'var(--border-warm)' }}
+                              >
+                                <Pencil size={12} /> Edit
+                              </button>
+                            )}
+                            <button
+                              onClick={() => {
+                                if (window.confirm(`Remove ${c.companyName} from Client List?`)) {
+                                  onDeleteClient(c.id);
+                                }
+                              }}
+                              className="rounded-lg border p-1.5 text-red-500 hover:bg-red-500/10"
+                              style={{ borderColor: 'var(--border-warm)' }}
+                              title="Remove"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </div>
     );
   }

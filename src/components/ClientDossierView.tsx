@@ -3,6 +3,7 @@ import {
   Building2,
   Check,
   Copy,
+  Download,
   Edit3,
   Eye,
   EyeOff,
@@ -29,6 +30,7 @@ import {
   SaudiEmployee,
 } from '../types/crm';
 import { daysUntil, formatDisplayDate, todayISO } from '../utils/crmHelpers';
+import { ClientAvatar } from './ClientAvatar';
 
 interface ClientDossierViewProps {
   clients: Client[];
@@ -38,6 +40,7 @@ interface ClientDossierViewProps {
   tasks: ClientTask[];
   saudiEmployees: SaudiEmployee[];
   onUpdateClient: (client: Client) => void;
+  onEditClient?: (client: Client) => void;
 }
 
 type DossierTab =
@@ -58,6 +61,7 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
   tasks,
   saudiEmployees,
   onUpdateClient,
+  onEditClient,
 }) => {
   const [activeTab, setActiveTab] = useState<DossierTab>('profile');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -233,13 +237,24 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
             {copiedKey === 'portal-link' ? <Check size={15} className="text-emerald-500" /> : <Link2 size={15} className="text-[#dc1e2a]" />}
             <span>{copiedKey === 'portal-link' ? 'Portal Link Copied' : 'Client Portal Link'}</span>
           </button>
+
+          {onEditClient && (
+            <button
+              onClick={() => onEditClient(client)}
+              className="brand-cta inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[13px]"
+            >
+              <Edit3 size={14} /> Edit All Information
+            </button>
+          )}
         </div>
       </div>
 
       {/* Client Summary Header */}
       <div className="hero-surface brand-pattern rounded-[18px] p-6 text-white">
         <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-          <div>
+          <div className="flex items-center gap-4">
+            <ClientAvatar client={client} size="xl" />
+            <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-md bg-white/15 px-2.5 py-0.5 font-mono text-xs font-bold">
                 {client.clientCode}
@@ -261,6 +276,7 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
               <span>CR: <strong>{client.crNumber}</strong></span>
               <span>MISA: <strong>{client.misaNumber}</strong></span>
             </div>
+          </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -463,13 +479,26 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
                       {f.category} · {f.size} · Uploaded {f.uploadedAt}
                     </div>
                   </div>
-                  <button
-                    onClick={() => patchClient({ files: clientFiles.filter((x) => x.id !== f.id) })}
-                    className="rounded-lg border p-1.5 text-red-500 hover:bg-red-500/10"
-                    style={{ borderColor: 'var(--border-warm)' }}
-                  >
-                    <Trash2 size={14} />
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    {f.fileDataUrl && (
+                      <a
+                        href={f.fileDataUrl}
+                        download={f.name}
+                        className="rounded-lg border p-1.5 text-[#1b2566] hover:bg-black/5 dark:text-blue-300"
+                        style={{ borderColor: 'var(--border-warm)' }}
+                        title="Download"
+                      >
+                        <Download size={14} />
+                      </a>
+                    )}
+                    <button
+                      onClick={() => patchClient({ files: clientFiles.filter((x) => x.id !== f.id) })}
+                      className="rounded-lg border p-1.5 text-red-500 hover:bg-red-500/10"
+                      style={{ borderColor: 'var(--border-warm)' }}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
