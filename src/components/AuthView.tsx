@@ -2,8 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
+  Database,
   Eye,
   EyeOff,
+  FileText,
   KeyRound,
   Lock,
   Mail,
@@ -404,69 +406,122 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onDemoAcces
   };
 
   const inputCls =
-    'w-full rounded-xl border border-slate-200 bg-white/90 py-2.5 ps-10 pe-3.5 text-sm font-semibold text-[#0b1738] outline-none transition-all focus:border-[#1b2566] focus:ring-2 focus:ring-[#1b2566]/15 dark:border-slate-700 dark:bg-slate-800/90 dark:text-white';
+    'w-full rounded-xl border border-slate-300/90 bg-slate-50/90 py-2.5 ps-10 pe-3.5 text-sm font-semibold text-[#0b1738] shadow-[inset_0_2px_4px_rgba(16,23,66,0.06)] outline-none transition-all focus:border-[#1b2566] focus:bg-white focus:ring-2 focus:ring-[#1b2566]/15 dark:border-slate-700 dark:bg-slate-800/90 dark:text-white';
 
   return (
     <div
-      className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10"
+      className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-8"
       style={{
         backgroundImage:
-          'radial-gradient(520px 360px at 85% 12%, rgba(220, 30, 42, 0.34), transparent 70%), radial-gradient(480px 360px at 12% 88%, rgba(37, 99, 235, 0.25), transparent 70%), linear-gradient(145deg, #0b1029 0%, #162056 52%, #241030 100%)',
+          'radial-gradient(640px 420px at 88% 10%, rgba(220, 30, 42, 0.38), transparent 70%), radial-gradient(560px 400px at 10% 90%, rgba(37, 99, 235, 0.28), transparent 70%), linear-gradient(145deg, #090e26 0%, #141d4d 50%, #2b0c1f 100%)',
       }}
     >
       {/* Subtle watermark */}
-      <div className="pointer-events-none fixed inset-0 flex items-center justify-center opacity-[0.07]">
-        <TransparentLogo src="./kh-logo.jpg" alt="" className="w-[min(560px,80vw)]" />
+      <div className="pointer-events-none fixed inset-0 flex items-center justify-center opacity-[0.06]">
+        <TransparentLogo src="./kh-logo.jpg" alt="" className="w-[min(640px,85vw)]" />
       </div>
 
-      <div className="relative z-10 w-full max-w-md rounded-3xl border border-white/25 bg-white/95 p-6 shadow-[0_28px_70px_-15px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-md sm:p-8 dark:border-slate-700/80 dark:bg-[#111834]/95">
-        {/* Top Brand Logo & DB Badge */}
-        <div className="flex flex-col items-center text-center">
-          <div className="grid size-16 place-items-center rounded-2xl bg-white p-2 shadow-[0_8px_20px_-6px_rgba(16,23,66,0.35)] ring-1 ring-slate-200">
-            <TransparentLogo src="./kh-logo.jpg" alt="KH Dream Services Ltd" className="h-11 w-auto" />
+      {/* 3D Split Executive Card */}
+      <div className="relative z-10 grid w-full max-w-4xl overflow-hidden rounded-[28px] border border-white/25 bg-white/95 shadow-[0_36px_80px_-16px_rgba(0,0,0,0.75),0_8px_0_rgba(15,22,66,0.55),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-xl md:grid-cols-[1.02fr_1.1fr] dark:border-slate-700/80 dark:bg-[#111834]/95">
+        {/* Left 3D Royal Navy + Crimson Showcase Panel */}
+        <div
+          className="brand-pattern relative hidden flex-col justify-between p-8 text-white md:flex"
+          style={{
+            backgroundImage:
+              'radial-gradient(320px 260px at 90% 10%, rgba(255, 62, 76, 0.36), transparent 70%), radial-gradient(280px 260px at 10% 95%, rgba(56, 189, 248, 0.22), transparent 72%), linear-gradient(160deg, #25348a 0%, #151e54 48%, #0b102e 100%)',
+            boxShadow: 'inset -8px 0 24px -12px rgba(0, 0, 0, 0.55)',
+          }}
+        >
+          <div>
+            <div className="inline-flex items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_10px_24px_-8px_rgba(0,0,0,0.45)] backdrop-blur-md">
+              <div className="grid size-11 place-items-center rounded-xl bg-white p-1.5 shadow-sm">
+                <TransparentLogo src="./kh-logo.jpg" alt="KH Dream" className="h-8 w-auto" />
+              </div>
+              <div>
+                <div className="text-sm font-black tracking-tight text-white">KH Dream Services Ltd</div>
+                <div className="text-[11px] font-semibold text-blue-200">Riyadh Operations Workspace</div>
+              </div>
+            </div>
+
+            <h2 className="mt-8 text-2xl leading-snug font-black tracking-tight text-white">
+              Executive Corporate CRM &amp; Client Operations
+            </h2>
+            <p className="mt-2 text-xs leading-relaxed text-blue-100/85">
+              Manage client dossiers, government portals, Nitaqat compliance, Khedma retainers, and A4 / POS invoicing in one unified 3D workspace.
+            </p>
           </div>
-          <h1 className="mt-3 text-xl font-black tracking-tight text-[#0b1738] dark:text-white">
-            KH Dream Services Ltd
-          </h1>
-          <div className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-            <ShieldCheck size={12} className={isSupabaseConfigured ? 'text-emerald-500' : 'text-amber-500'} />
-            {isSupabaseConfigured ? 'PostgreSQL Cloud Connected' : 'Local Auth Mode (Ready for Supabase)'}
+
+          {/* 3D Feature Pills */}
+          <div className="mt-8 space-y-2.5">
+            {[
+              { icon: <ShieldCheck size={16} className="text-emerald-300" />, title: '6-Digit Email OTP Security', desc: 'Verified sign-up & OTP password recovery' },
+              { icon: <Database size={16} className="text-sky-300" />, title: 'PostgreSQL Cloud Ready', desc: 'Row-Level Security & encrypted backups' },
+              { icon: <FileText size={16} className="text-rose-300" />, title: 'A4 & POS 80mm Billing', desc: 'Configurable VAT & itemized invoicing' },
+            ].map((feat) => (
+              <div
+                key={feat.title}
+                className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_18px_-10px_rgba(0,0,0,0.5)] backdrop-blur-xs"
+              >
+                <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/15 shadow-inner">
+                  {feat.icon}
+                </div>
+                <div>
+                  <div className="text-xs font-extrabold text-white">{feat.title}</div>
+                  <div className="text-[11px] text-blue-100/80">{feat.desc}</div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* Mode Switch Tabs for Login / Create Account */}
-        {(screen === 'login' || screen === 'signup') && (
-          <div className="mt-5 grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800/80">
-            <button
-              type="button"
-              onClick={() => {
-                resetMessages();
-                setScreen('login');
-              }}
-              className={`rounded-xl py-2 text-xs font-extrabold transition-all ${
-                screen === 'login'
-                  ? 'bg-[#1b2566] text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-              }`}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                resetMessages();
-                setScreen('signup');
-              }}
-              className={`rounded-xl py-2 text-xs font-extrabold transition-all ${
-                screen === 'signup'
-                  ? 'bg-[#dc1e2a] text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-              }`}
-            >
-              Create Account
-            </button>
+        {/* Right 3D Auth Form Panel */}
+        <div className="p-6 sm:p-8">
+          <div className="flex flex-col items-center text-center md:items-start md:text-start">
+            <div className="grid size-14 place-items-center rounded-2xl bg-white p-1.5 shadow-[0_8px_20px_-6px_rgba(16,23,66,0.35)] ring-1 ring-slate-200 md:hidden">
+              <TransparentLogo src="./kh-logo.jpg" alt="KH Dream Services Ltd" className="h-10 w-auto" />
+            </div>
+            <h1 className="mt-3 text-xl font-black tracking-tight text-[#0b1738] md:mt-0 md:text-2xl dark:text-white">
+              Welcome Back
+            </h1>
+            <div className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              <ShieldCheck size={12} className={isSupabaseConfigured ? 'text-emerald-500' : 'text-amber-500'} />
+              {isSupabaseConfigured ? 'PostgreSQL Cloud Connected' : 'Local Auth Mode (Ready for Supabase)'}
+            </div>
           </div>
-        )}
+
+          {/* 3D Mode Switch Tabs */}
+          {(screen === 'login' || screen === 'signup') && (
+            <div className="mt-5 grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-200 bg-slate-100/90 p-1 shadow-inner dark:border-slate-700 dark:bg-slate-800/80">
+              <button
+                type="button"
+                onClick={() => {
+                  resetMessages();
+                  setScreen('login');
+                }}
+                className={`rounded-xl py-2.5 text-xs font-extrabold transition-all ${
+                  screen === 'login'
+                    ? 'bg-gradient-to-b from-[#25348a] to-[#141d54] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_3px_0_#0b1033]'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  resetMessages();
+                  setScreen('signup');
+                }}
+                className={`rounded-xl py-2.5 text-xs font-extrabold transition-all ${
+                  screen === 'signup'
+                    ? 'bg-gradient-to-b from-[#ff3a47] to-[#b8111c] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_3px_0_#7d0911]'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                }`}
+              >
+                Create Account
+              </button>
+            </div>
+          )}
 
         {/* Alerts */}
         {error && (
@@ -740,6 +795,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onDemoAcces
             </button>
           </div>
         )}
+        </div>
       </div>
     </div>
   );
