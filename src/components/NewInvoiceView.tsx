@@ -16,6 +16,7 @@ interface NewInvoiceViewProps {
   companySettings: CompanySettings;
   nextInvoiceNo: string;
   onCreateInvoice: (invoice: Omit<Invoice, 'id'>) => boolean;
+  onPreviewInvoice?: (draft: Invoice) => void;
   onCancel: () => void;
 }
 
@@ -25,6 +26,7 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
   companySettings,
   nextInvoiceNo,
   onCreateInvoice,
+  onPreviewInvoice,
   onCancel,
 }) => {
   const [invoiceNo, setInvoiceNo] = useState(nextInvoiceNo);
@@ -123,11 +125,34 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => {
+              const dueFormatted = formatDisplayDate(dueDate);
+              if (onPreviewInvoice) {
+                onPreviewInvoice({
+                  id: 'draft',
+                  invoiceNo: invoiceNo.trim() || nextInvoiceNo,
+                  clientId: selectedClient?.id ?? 'cl-1',
+                  clientName: selectedClient?.companyName ?? 'Kh Dream Company',
+                  issueDate,
+                  dueDate: dueFormatted,
+                  total: grandTotal,
+                  paid: paidNum,
+                  status: computeInvoiceStatus(grandTotal, paidNum, dueFormatted),
+                  serviceName: items.map((it) => it.description.trim()).filter(Boolean).join(', '),
+                  items,
+                  subtotal,
+                  vatRate,
+                  vatAmount,
+                  notes: notes.trim() || undefined,
+                });
+              } else {
+                window.print();
+              }
+            }}
             className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold"
             style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-warm)' }}
           >
-            <Printer size={14} /> Print Draft
+            <Printer size={14} /> Preview A4 / POS
           </button>
           <button type="submit" className="brand-cta inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs">
             <FileCheck2 size={14} /> Issue Invoice

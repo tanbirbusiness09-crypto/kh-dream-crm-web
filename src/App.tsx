@@ -2,6 +2,7 @@ import { lazy, useEffect, useRef, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { computeInvoiceStatus, daysUntil } from './utils/crmHelpers';
 import { ClientEditorModal } from './components/ClientEditorModal';
+import { InvoicePrintModal } from './components/InvoicePrintModal';
 import { NewInvoiceView } from './components/NewInvoiceView';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
@@ -147,6 +148,7 @@ export function App() {
     open: false,
     client: null,
   });
+  const [printInvoice, setPrintInvoice] = useState<Invoice | null>(null);
   const [adminName, setAdminName] = usePersistedState('kh_crm_admin_name', 'KH Rahul');
   const [adminEmail, setAdminEmail] = usePersistedState('kh_crm_admin_email', 'admin@khdream.sa');
   const [adminPhone, setAdminPhone] = usePersistedState('kh_crm_admin_phone', '+966 50 482 9102');
@@ -742,6 +744,7 @@ export function App() {
                   }
                   return saved;
                 }}
+                onPreviewInvoice={setPrintInvoice}
                 onCancel={() => setActivePage('invoices')}
               />
             )}
@@ -827,6 +830,7 @@ export function App() {
                   }
                 }}
                 onDeleteInvoice={(id) => setInvoices((prev) => prev.filter((i) => i.id !== id))}
+                onPrintInvoice={setPrintInvoice}
                 onDeleteService={(id) => setServices((prev) => prev.filter((s) => s.id !== id))}
                 onUpdateService={(updated) =>
                   setServices((prev) => prev.map((s) => (s.id === updated.id ? updated : s)))
@@ -955,6 +959,14 @@ export function App() {
         saveError={saveError}
         onClose={() => setAddModalType(null)}
         onSave={handleSaveModal}
+      />
+
+      <InvoicePrintModal
+        open={Boolean(printInvoice)}
+        invoice={printInvoice}
+        client={clients.find((c) => c.id === printInvoice?.clientId)}
+        companySettings={companySettings}
+        onClose={() => setPrintInvoice(null)}
       />
 
       <ClientEditorModal

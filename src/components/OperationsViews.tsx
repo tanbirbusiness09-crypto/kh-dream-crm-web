@@ -43,6 +43,7 @@ interface OperationsViewsProps {
   onConvertQuotationToInvoice?: (quotation: Quotation) => void;
   onRecordPayment: (invoiceId: string, amount: number) => void;
   onDeleteInvoice: (id: string) => void;
+  onPrintInvoice?: (inv: Invoice) => void;
   onDeleteService: (id: string) => void;
   onUpdateService?: (service: ServiceCatalogItem) => void;
   onResetServices: () => void;
@@ -68,6 +69,7 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
   onConvertQuotationToInvoice,
   onRecordPayment,
   onDeleteInvoice,
+  onPrintInvoice,
   onDeleteService,
   onUpdateService,
   onResetServices,
@@ -959,7 +961,11 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
                             </button>
                           )}
                           <button
-                            onClick={() =>
+                            onClick={() => {
+                              if (onPrintInvoice) {
+                                onPrintInvoice(inv);
+                                return;
+                              }
                               setPreviewDoc({
                                 type: 'Invoice',
                                 code: inv.invoiceNo,
@@ -974,13 +980,13 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
                                 vatRate: inv.vatRate,
                                 vatAmount: inv.vatAmount,
                                 notes: inv.notes,
-                              })
-                            }
-                            className="rounded-lg border p-1.5"
+                              });
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold hover:border-[#1b2566]"
                             style={{ borderColor: 'var(--border-warm)' }}
-                            title="View / Print PDF"
+                            title="View / Print A4 or POS"
                           >
-                            <Printer size={13} />
+                            <Printer size={13} /> A4 / POS
                           </button>
                           <button
                             onClick={() => {

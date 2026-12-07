@@ -391,3 +391,24 @@ body {
   box-shadow: inset 0 0 0 1.5px #60a5fa;
 }
 
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  #invoice-print-sheet,
+  #invoice-print-sheet * {
+    visibility: visible !important;
+  }
+  .invoice-print-backdrop {
+    position: static !important;
+    background: transparent !important;
+    padding: 0 !important;
+    backdrop-filter: none !important;
+  }
+  #invoice-print-sheet {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0;
+  }
+}
+
