@@ -61,14 +61,13 @@ export function DashboardCalendar({ lang, tasks, documents, embedded = false }: 
           : 'group/cal surface-3d hover-lift min-w-0 rounded-2xl p-4 text-[#0b1738] sm:p-5 dark:text-slate-50'
       }
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-xl font-extrabold tracking-tight">{copy.heading}</h3>
-      </div>
-
-      <div className="my-3.5 flex items-center justify-center gap-3">
-        <button type="button" aria-label={copy.previous} className={monthButton} onClick={() => moveMonth(-1)}><Previous size={18} /></button>
-        <h4 aria-live="polite" className="min-w-36 text-center text-lg font-extrabold sm:text-xl">{format(monthStart, { month: 'long', year: 'numeric' })}</h4>
-        <button type="button" aria-label={copy.next} className={monthButton} onClick={() => moveMonth(1)}><Next size={18} /></button>
+        <div className="flex items-center gap-2">
+          <button type="button" aria-label={copy.previous} className={monthButton} onClick={() => moveMonth(-1)}><Previous size={17} /></button>
+          <h4 aria-live="polite" className="min-w-32 text-center text-base font-extrabold sm:text-lg">{format(monthStart, { month: 'long', year: 'numeric' })}</h4>
+          <button type="button" aria-label={copy.next} className={monthButton} onClick={() => moveMonth(1)}><Next size={17} /></button>
+        </div>
       </div>
 
       <div className="grid grid-cols-7 gap-1.5 rounded-2xl border border-slate-200/75 bg-slate-100/45 p-2 shadow-inner backdrop-blur-[2px] transition-all duration-300 group-hover/cal:border-blue-300/70 group-hover/cal:shadow-[0_0_24px_-6px_rgba(37,99,235,0.22)] dark:border-slate-700/70 dark:bg-slate-900/45 dark:group-hover/cal:border-rose-500/40 dark:group-hover/cal:shadow-[0_0_24px_-6px_rgba(220,30,42,0.28)]">
