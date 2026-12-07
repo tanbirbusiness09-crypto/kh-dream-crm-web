@@ -126,11 +126,11 @@ export const TeamGrowthViews: React.FC<TeamGrowthViewsProps> = ({
               }
             : { label: 'Overdue', value: overdueCount },
         ].map((k) => (
-          <div key={k.label} className="crm-card rounded-2xl p-4">
-            <div className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+          <div key={k.label} className="crm-card hover-lift rounded-2xl p-4 sm:p-5">
+            <div className="text-sm font-bold" style={{ color: 'var(--text-muted)' }}>
               {k.label}
             </div>
-            <div className="mt-1 text-xl font-extrabold">{k.value}</div>
+            <div className="mt-1.5 text-2xl font-extrabold tabular-nums sm:text-3xl">{k.value}</div>
           </div>
         ))}
       </div>

@@ -241,10 +241,10 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
               <span className="rounded-md bg-white/15 px-2.5 py-0.5 font-mono text-xs font-bold">
                 {client.clientCode}
               </span>
-              <span className="rounded-full bg-[#dc1e2a] px-2.5 py-0.5 text-[11px] font-bold">
+              <span className="rounded-full bg-[#dc1e2a] px-2.5 py-0.5 text-xs font-bold">
                 {client.clientType}
               </span>
-              <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
+              <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-xs font-bold text-emerald-300">
                 {client.status}
               </span>
             </div>
@@ -268,8 +268,8 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
               { label: 'Documents', value: client.documents.length },
             ].map((stat) => (
               <div key={stat.label} className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5">
-                <div className="text-[11px] text-slate-300">{stat.label}</div>
-                <div className="mt-0.5 text-sm font-extrabold">{stat.value}</div>
+                <div className="text-xs font-semibold text-slate-200">{stat.label}</div>
+                <div className="mt-0.5 text-base font-extrabold">{stat.value}</div>
               </div>
             ))}
           </div>
@@ -331,11 +331,11 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
               ] as const).map((row) => (
                 <div
                   key={row.key}
-                  className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2"
+                  className="hover-row flex items-center justify-between gap-2 rounded-xl border px-3 py-2"
                   style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="text-[11px] font-semibold uppercase" style={{ color: 'var(--text-muted)' }}>
+                    <div className="text-xs font-bold uppercase" style={{ color: 'var(--text-muted)' }}>
                       {row.label}
                     </div>
                     {editingContact ? (
@@ -386,11 +386,11 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
               ] as const).map((row) => (
                 <div
                   key={row.key}
-                  className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2"
+                  className="hover-row flex items-center justify-between gap-2 rounded-xl border px-3 py-2"
                   style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="text-[11px] font-semibold uppercase" style={{ color: 'var(--text-muted)' }}>
+                    <div className="text-xs font-bold uppercase" style={{ color: 'var(--text-muted)' }}>
                       {row.label}
                     </div>
                     {editingCompany ? (
@@ -535,7 +535,7 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
                     </span>
                     <div className="flex items-center gap-1.5">
                       {p.expiry && (
-                        <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                        <span className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
                           Exp: {p.expiry}
                         </span>
                       )}
@@ -547,14 +547,14 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
                       </button>
                     </div>
                   </div>
-                  <div className="mt-3 text-[11px]" style={{ color: 'var(--text-muted)' }}>Username</div>
+                  <div className="mt-3 text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>Username</div>
                   <div className="flex items-center justify-between font-mono text-xs font-bold">
                     <span>{p.username}</span>
                     <button onClick={() => copyText(p.id, p.username)} className="p-1 hover:opacity-75">
                       {copiedKey === p.id ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
                     </button>
                   </div>
-                  <div className="mt-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>Password</div>
+                  <div className="mt-2 text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>Password</div>
                   <div className="flex items-center justify-between font-mono text-xs font-bold">
                     <span>{showPw ? p.password : '••••••••••'}</span>
                     <div className="flex items-center gap-1">

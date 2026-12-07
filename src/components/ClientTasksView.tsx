@@ -170,11 +170,11 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
           { label: 'Overdue', value: overdueTasksCount },
           { label: `Completed (${completedPct}%)`, value: completedCount },
         ].map((kpi) => (
-          <div key={kpi.label} className="crm-card rounded-2xl p-4">
-            <div className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+          <div key={kpi.label} className="crm-card hover-lift rounded-2xl p-4 sm:p-5">
+            <div className="text-sm font-bold" style={{ color: 'var(--text-muted)' }}>
               {kpi.label}
             </div>
-            <div className="mt-1 text-2xl font-extrabold">{kpi.value}</div>
+            <div className="mt-1.5 text-3xl font-extrabold tabular-nums">{kpi.value}</div>
           </div>
         ))}
       </div>

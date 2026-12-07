@@ -120,9 +120,9 @@ export const ComplianceSecurityViews: React.FC<ComplianceSecurityViewsProps> = (
             { label: 'Near Renewal', value: nearCount },
             { label: 'Overdue', value: overdueCount },
           ].map((k) => (
-            <div key={k.label} className="crm-card rounded-2xl p-4">
-              <div className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>{k.label}</div>
-              <div className="mt-1 text-2xl font-extrabold">{k.value}</div>
+            <div key={k.label} className="crm-card hover-lift rounded-2xl p-4 sm:p-5">
+              <div className="text-sm font-bold" style={{ color: 'var(--text-muted)' }}>{k.label}</div>
+              <div className="mt-1.5 text-3xl font-extrabold tabular-nums">{k.value}</div>
             </div>
           ))}
         </div>
@@ -295,9 +295,9 @@ export const ComplianceSecurityViews: React.FC<ComplianceSecurityViewsProps> = (
             { label: 'Due Soon', value: khedmaSubs.filter((s) => s.status === 'Due Soon').length },
             { label: 'Overdue', value: khedmaSubs.filter((s) => s.status === 'Overdue').length },
           ].map((k) => (
-            <div key={k.label} className="crm-card rounded-2xl p-4">
-              <div className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>{k.label}</div>
-              <div className="mt-1 text-xl font-extrabold">{k.value}</div>
+            <div key={k.label} className="crm-card hover-lift rounded-2xl p-4 sm:p-5">
+              <div className="text-sm font-bold" style={{ color: 'var(--text-muted)' }}>{k.label}</div>
+              <div className="mt-1.5 text-2xl font-extrabold tabular-nums sm:text-3xl">{k.value}</div>
             </div>
           ))}
         </div>
@@ -479,9 +479,9 @@ export const ComplianceSecurityViews: React.FC<ComplianceSecurityViewsProps> = (
           { label: '2FA Protected', value: staffUsers.filter((u) => u.twoFA).length },
           { label: 'Failed Logins Logged', value: 0 },
         ].map((k) => (
-          <div key={k.label} className="crm-card rounded-2xl p-4">
-            <div className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>{k.label}</div>
-            <div className="mt-1 text-2xl font-extrabold">{k.value}</div>
+          <div key={k.label} className="crm-card hover-lift rounded-2xl p-4 sm:p-5">
+            <div className="text-sm font-bold" style={{ color: 'var(--text-muted)' }}>{k.label}</div>
+            <div className="mt-1.5 text-3xl font-extrabold tabular-nums">{k.value}</div>
           </div>
         ))}
       </div>

@@ -191,23 +191,35 @@ body {
 
 .crm-card {
   position: relative;
-  background-color: var(--bg-card);
-  backdrop-filter: blur(2px);
-  border: 1px solid var(--border-warm);
-  box-shadow: var(--shadow-card);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.76) 0%, rgba(246, 248, 253, 0.66) 100%);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(203, 213, 225, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 4px 0 rgba(203, 213, 225, 0.58),
+    0 14px 28px -12px rgba(16, 23, 66, 0.16);
   overflow: hidden;
   transition: transform var(--motion-micro) var(--motion-ease-out), box-shadow var(--motion-micro) var(--motion-ease-out), border-color var(--motion-micro) ease;
 }
 
+.dark .crm-card {
+  background: linear-gradient(180deg, rgba(30, 41, 69, 0.76) 0%, rgba(18, 25, 46, 0.66) 100%);
+  border-color: rgba(148, 163, 184, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 4px 0 rgba(8, 12, 26, 0.85),
+    0 16px 32px -12px rgba(0, 0, 0, 0.65);
+}
+
 /* Theme-matched centered workspace logo watermark */
 .workspace-watermark {
-  opacity: 0.07;
+  opacity: 0.18;
   filter: saturate(1.05);
   transition: opacity var(--motion-micro) ease, filter var(--motion-micro) ease;
 }
 
 .dark .workspace-watermark {
-  opacity: 0.08;
+  opacity: 0.22;
   filter: brightness(1.35) saturate(1.1);
 }
 
@@ -251,36 +263,6 @@ body {
     inset 0 1px 0 rgba(255, 255, 255, 0.09),
     0 4px 0 rgba(8, 12, 26, 0.85),
     0 16px 32px -12px rgba(0, 0, 0, 0.65);
-}
-
-.crm-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, #1b2566 20%, #dc1e2a 55%, #1b2566 85%, transparent);
-  opacity: 0.75;
-  pointer-events: none;
-}
-
-.crm-card-red::before {
-  background: #dc1e2a;
-  height: 3px;
-  opacity: 1;
-}
-
-.crm-card-amber::before {
-  background: #f59e0b;
-  height: 3px;
-  opacity: 1;
-}
-
-.crm-card-navy::before {
-  background: #1b2566;
-  height: 3px;
-  opacity: 1;
 }
 
 .brand-cta {

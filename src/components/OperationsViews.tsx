@@ -248,9 +248,9 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
             { label: 'Khedma Clients', value: khedmaCount },
             { label: 'With Balance Due', value: withBalanceCount },
           ].map((k) => (
-            <div key={k.label} className="crm-card rounded-2xl p-4">
-              <div className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>{k.label}</div>
-              <div className="mt-1 text-2xl font-extrabold">{k.value}</div>
+            <div key={k.label} className="crm-card hover-lift rounded-2xl p-4 sm:p-5">
+              <div className="text-sm font-bold" style={{ color: 'var(--text-muted)' }}>{k.label}</div>
+              <div className="mt-1.5 text-3xl font-extrabold tabular-nums">{k.value}</div>
             </div>
           ))}
         </div>
@@ -633,9 +633,9 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
             { label: 'Outstanding Due', value: formatSAR(outstanding) },
             { label: 'Overdue Invoices', value: overdueCount },
           ].map((k) => (
-            <div key={k.label} className="crm-card rounded-2xl p-4">
-              <div className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>{k.label}</div>
-              <div className="mt-1 text-xl font-extrabold">{k.value}</div>
+            <div key={k.label} className="crm-card hover-lift rounded-2xl p-4 sm:p-5">
+              <div className="text-sm font-bold" style={{ color: 'var(--text-muted)' }}>{k.label}</div>
+              <div className="mt-1.5 text-2xl font-extrabold tabular-nums sm:text-3xl">{k.value}</div>
             </div>
           ))}
         </div>

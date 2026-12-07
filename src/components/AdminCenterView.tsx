@@ -286,9 +286,9 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
               { label: '2FA Protected', value: staffUsers.filter((u) => u.twoFA).length },
               { label: 'Failed Logins Logged', value: 0 },
             ].map((k) => (
-              <div key={k.label} className="crm-card rounded-2xl p-4">
-                <div className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>{k.label}</div>
-                <div className="mt-1 text-2xl font-extrabold">{k.value}</div>
+              <div key={k.label} className="crm-card hover-lift rounded-2xl p-4 sm:p-5">
+                <div className="text-sm font-bold" style={{ color: 'var(--text-muted)' }}>{k.label}</div>
+                <div className="mt-1.5 text-3xl font-extrabold tabular-nums">{k.value}</div>
               </div>
             ))}
           </div>
@@ -303,7 +303,7 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-start text-[13px]">
                 <thead>
-                  <tr className="border-b text-[11px] uppercase" style={{ borderColor: 'var(--border-warm)', color: 'var(--text-muted)' }}>
+                  <tr className="border-b text-xs font-bold uppercase" style={{ borderColor: 'var(--border-warm)', color: 'var(--text-muted)' }}>
                     <th className="py-2.5 pe-4 text-start">Full Name</th>
                     <th className="py-2.5 pe-4 text-start">Username / Email</th>
                     <th className="py-2.5 pe-4 text-start">Role & Permissions</th>
@@ -346,7 +346,7 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
                               onLogAudit('Staff Password Reset', 'Admin & Backups', `Sent reset link to ${u.email}`);
                               flashSaved(`Password reset link sent to ${u.email}`);
                             }}
-                            className="rounded-lg border px-2 py-1 text-[11px] font-semibold hover:border-[#1b2566]"
+                            className="rounded-lg border px-2.5 py-1 text-xs font-semibold hover:border-[#1b2566]"
                             style={{ borderColor: 'var(--border-warm)' }}
                           >
                             Reset PW
@@ -356,7 +356,7 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
                               onLogAudit('Force Logout Executed', 'Logins', `Revoked active sessions for ${u.username}`);
                               flashSaved(`Forced logout for ${u.username}`);
                             }}
-                            className="rounded-lg border px-2 py-1 text-[11px] font-semibold text-[#dc1e2a] hover:bg-[#dc1e2a]/10"
+                            className="rounded-lg border px-2.5 py-1 text-xs font-semibold text-[#dc1e2a] hover:bg-[#dc1e2a]/10"
                             style={{ borderColor: 'var(--border-warm)' }}
                           >
                             Force Logout
@@ -435,7 +435,7 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
                   <div className="text-xs" style={{ color: 'var(--text-muted)' }}>Riyadh, Saudi Arabia · Current session</div>
                 </div>
               </div>
-              <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-600">
+              <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold text-emerald-600">
                 Active Now
               </span>
             </div>
@@ -474,7 +474,7 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-start text-[12.5px]">
               <thead>
-                <tr className="border-b text-[11px] uppercase" style={{ borderColor: 'var(--border-warm)', color: 'var(--text-muted)' }}>
+                <tr className="border-b text-xs font-bold uppercase" style={{ borderColor: 'var(--border-warm)', color: 'var(--text-muted)' }}>
                   <th className="py-2 pe-4 text-start">Time (Riyadh)</th>
                   <th className="py-2 pe-4 text-start">Event</th>
                   <th className="py-2 pe-4 text-start">User</th>
