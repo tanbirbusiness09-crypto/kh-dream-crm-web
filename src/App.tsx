@@ -63,7 +63,7 @@ const ClientTasksView = lazy(() => import('./components/ClientTasksView').then((
 const OperationsViews = lazy(() => import('./components/OperationsViews').then((module) => ({ default: module.OperationsViews })));
 const ComplianceSecurityViews = lazy(() => import('./components/ComplianceSecurityViews').then((module) => ({ default: module.ComplianceSecurityViews })));
 const AdminCenterView = lazy(() => import('./components/AdminCenterView').then((module) => ({ default: module.AdminCenterView })));
-const TeamGrowthViews = lazy(() => import('./components/TeamGrowthViews').then((module) => ({ default: module.TeamGrowthViews })));
+const EmployeeTasksView = lazy(() => import('./components/EmployeeTasksView').then((module) => ({ default: module.EmployeeTasksView })));
 
 const query = new URLSearchParams(window.location.search);
 const isDemoWorkspace = query.get('demo') === '1';
@@ -1002,16 +1002,45 @@ export function App() {
               />
             )}
             {activePage === 'employee-tasks' && (
-              <TeamGrowthViews
-                module="employee-tasks"
+              <EmployeeTasksView
                 items={workItems}
                 clients={clients}
                 staff={staffUsers}
                 onAdd={(item) => setWorkItems((prev) => [{ ...item, id: `wk-${Date.now()}` }, ...prev])}
+                onUpdate={(updated) =>
+                  setWorkItems((prev) => prev.map((w) => (w.id === updated.id ? updated : w)))
+                }
                 onMove={(id, status) =>
-                  setWorkItems((prev) => prev.map((w) => (w.id === id ? { ...w, status } : w)))
+                  setWorkItems((prev) =>
+                    prev.map((w) =>
+                      w.id === id
+                        ? { ...w, status, completedAt: status === 'Done' ? todayISO() : undefined }
+                        : w
+                    )
+                  )
                 }
                 onDelete={(id) => setWorkItems((prev) => prev.filter((w) => w.id !== id))}
+                onAddStaff={(newEmp) => {
+                  const created: StaffUser = {
+                    id: `st-${Date.now()}`,
+                    fullName: newEmp.fullName,
+                    username: newEmp.username,
+                    email: newEmp.email,
+                    role: newEmp.role,
+                    department: newEmp.department,
+                    jobTitle: newEmp.jobTitle,
+                    phone: newEmp.phone,
+                    permissions:
+                      newEmp.role === 'ADMIN'
+                        ? ['Clients', 'Invoices', 'Tasks', 'Documents', 'Admin']
+                        : ['Tasks', 'Documents'],
+                    twoFA: true,
+                    status: 'Active',
+                    lastLogin: 'Invited just now',
+                  };
+                  saveStaffUsers([...staffUsers, created]);
+                  logAudit('Employee Added', 'Admin & Backups', `${newEmp.fullName} (${newEmp.department})`);
+                }}
               />
             )}
 

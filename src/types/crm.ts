@@ -43,6 +43,12 @@ export interface PlanPricing {
 
 export type WorkStatus = 'To Do' | 'In Progress' | 'Review' | 'Done';
 
+export interface WorkChecklistItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
 export interface WorkItem {
   id: string;
   module: WorkModule;
@@ -54,6 +60,10 @@ export interface WorkItem {
   priority: TaskPriority;
   status: WorkStatus;
   value: number;
+  description?: string;
+  checklist?: WorkChecklistItem[];
+  createdAt?: string;
+  completedAt?: string;
 }
 
 export type Language = 'en' | 'ar';
@@ -245,6 +255,9 @@ export interface StaffUser {
   username: string;
   email: string;
   role: 'ADMIN' | 'MANAGER' | 'STAFF';
+  department?: 'PRO' | 'Accounts' | 'Sales' | 'Support' | 'Admin';
+  jobTitle?: string;
+  phone?: string;
   permissions: string[];
   twoFA: boolean;
   status: 'Active' | 'Suspended';
