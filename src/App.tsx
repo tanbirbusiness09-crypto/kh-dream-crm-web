@@ -1,7 +1,10 @@
 import { lazy, useEffect, useRef, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { computeInvoiceStatus, daysUntil } from './utils/crmHelpers';
+import { AuthSessionUser, AuthView } from './components/AuthView';
 import { ClientEditorModal } from './components/ClientEditorModal';
+import { loadCollectionFromPostgres, syncCollectionToPostgres } from './lib/crmDb';
+import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { InvoicePrintModal } from './components/InvoicePrintModal';
 import { NewInvoiceView } from './components/NewInvoiceView';
 import { SettingsView } from './components/SettingsView';
@@ -149,6 +152,12 @@ function parseRouteFromHash(): { page: PageId; clientId?: string } {
 export function App() {
   const [activePage, setActivePage] = useState<PageId>(() => parseRouteFromHash().page);
   const [adminTab, setAdminTab] = useState<AdminTab>('profile');
+  const [authSession, setAuthSession] = usePersistedState<AuthSessionUser | null>(
+    'kh_crm_auth_session',
+    isDemoWorkspace
+      ? { id: 'demo-user', email: 'admin@khdream.sa', fullName: 'KH Rahul', provider: 'local' }
+      : null
+  );
   const [clientEditor, setClientEditor] = useState<{ open: boolean; client: Client | null }>({
     open: false,
     client: null,
@@ -197,6 +206,56 @@ export function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
   }, [darkMode]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session?.user) {
+        const u = data.session.user;
+        setAuthSession({
+          id: u.id,
+          email: u.email ?? 'admin@khdream.sa',
+          fullName: String(u.user_metadata?.full_name || 'KH Admin'),
+          mobile: String(u.user_metadata?.mobile || ''),
+          provider: 'supabase',
+        });
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!authSession || authSession.provider !== 'supabase') return;
+    const uid = authSession.id;
+    Promise.all([
+      loadCollectionFromPostgres<Client[]>(uid, 'clients'),
+      loadCollectionFromPostgres<Invoice[]>(uid, 'invoices'),
+      loadCollectionFromPostgres<Agreement[]>(uid, 'agreements'),
+      loadCollectionFromPostgres<Quotation[]>(uid, 'quotations'),
+      loadCollectionFromPostgres<ClientTask[]>(uid, 'tasks'),
+      loadCollectionFromPostgres<CompanySettings>(uid, 'company'),
+    ]).then(([c, i, a, q, t, cfg]) => {
+      if (c) setClients(c);
+      if (i) setInvoices(i);
+      if (a) setAgreements(a);
+      if (q) setQuotations(q);
+      if (t) setTasks(t);
+      if (cfg) setCompanySettings(cfg);
+    });
+  }, [authSession?.id, authSession?.provider]);
+
+  useEffect(() => {
+    if (!authSession || authSession.provider !== 'supabase') return;
+    const uid = authSession.id;
+    const timer = window.setTimeout(() => {
+      void syncCollectionToPostgres(uid, 'clients', clients);
+      void syncCollectionToPostgres(uid, 'invoices', invoices);
+      void syncCollectionToPostgres(uid, 'agreements', agreements);
+      void syncCollectionToPostgres(uid, 'quotations', quotations);
+      void syncCollectionToPostgres(uid, 'tasks', tasks);
+      void syncCollectionToPostgres(uid, 'company', companySettings);
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [authSession, clients, invoices, agreements, quotations, tasks, companySettings]);
 
   useEffect(() => {
     const nextHash =
@@ -518,6 +577,29 @@ export function App() {
     }
   };
 
+  if (!authSession) {
+    return (
+      <AuthView
+        onAuthenticated={(user) => {
+          setAuthSession(user);
+          setAdminName(user.fullName);
+          setAdminEmail(user.email);
+          if (user.mobile) setAdminPhone(user.mobile);
+          logAudit('Signed In', 'Logins', `Authenticated ${user.email} (${user.provider})`);
+        }}
+        onDemoAccess={() => {
+          setAuthSession({
+            id: 'local-guest',
+            email: adminEmail,
+            fullName: adminName,
+            mobile: adminPhone,
+            provider: 'local',
+          });
+        }}
+      />
+    );
+  }
+
   if (locked) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4" style={{ backgroundColor: 'var(--bg-page)' }}>
@@ -643,8 +725,9 @@ export function App() {
           setMobileOpen(false);
         }}
         onLogout={() => {
-          logAudit('Workspace Locked', 'Logins', `Session locked by ${adminName}`);
-          setLocked(true);
+          logAudit('Signed Out', 'Logins', `Session ended by ${adminName}`);
+          if (isSupabaseConfigured && supabase) void supabase.auth.signOut();
+          setAuthSession(null);
         }}
         adminName={adminName}
         adminEmail={adminEmail}

@@ -1,0 +1,746 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Lock,
+  Mail,
+  Phone,
+  RefreshCw,
+  ShieldCheck,
+  User,
+  UserPlus,
+} from 'lucide-react';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { TransparentLogo } from './TransparentLogo';
+
+export interface AuthSessionUser {
+  id: string;
+  email: string;
+  fullName: string;
+  mobile?: string;
+  provider: 'supabase' | 'local';
+}
+
+interface LocalAccount {
+  id: string;
+  fullName: string;
+  email: string;
+  mobile: string;
+  password: string;
+  verified: boolean;
+}
+
+type AuthScreen = 'login' | 'signup' | 'signup-otp' | 'forgot' | 'forgot-otp' | 'reset-password';
+
+interface AuthViewProps {
+  onAuthenticated: (user: AuthSessionUser) => void;
+  onDemoAccess?: () => void;
+}
+
+const LOCAL_ACCOUNTS_KEY = 'kh_crm_local_accounts';
+
+function loadLocalAccounts(): LocalAccount[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_ACCOUNTS_KEY);
+    if (!raw) {
+      return [
+        {
+          id: 'local-admin-1',
+          fullName: 'KH Rahul',
+          email: 'admin@khdream.sa',
+          mobile: '+966 50 482 9102',
+          password: 'password123',
+          verified: true,
+        },
+      ];
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalAccounts(accounts: LocalAccount[]) {
+  try {
+    localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function generate6DigitOtp(): string {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
+
+export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onDemoAccess }) => {
+  const [screen, setScreen] = useState<AuthScreen>('login');
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [mobile, setMobile] = useState('+966 50 ');
+  const [password, setPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [showPw, setShowPw] = useState(false);
+
+  const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
+  const [expectedLocalOtp, setExpectedLocalOtp] = useState<string | null>(null);
+  const [resendTimer, setResendTimer] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
+
+  useEffect(() => {
+    if (resendTimer <= 0) return;
+    const t = window.setTimeout(() => setResendTimer((s) => s - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [resendTimer]);
+
+  const resetMessages = () => {
+    setError(null);
+    setInfo(null);
+  };
+
+  const resetOtp = () => {
+    setOtpDigits(['', '', '', '', '', '']);
+  };
+
+  const handleOtpChange = (index: number, val: string) => {
+    const clean = val.replace(/\D/g, '').slice(-1);
+    const next = [...otpDigits];
+    next[index] = clean;
+    setOtpDigits(next);
+    if (clean && index < 5) {
+      otpRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !otpDigits[index] && index > 0) {
+      otpRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    if (pasted.length > 0) {
+      e.preventDefault();
+      const next = Array.from({ length: 6 }, (_, i) => pasted[i] ?? '');
+      setOtpDigits(next);
+      otpRefs.current[Math.min(5, pasted.length - 1)]?.focus();
+    }
+  };
+
+  const otpCode = otpDigits.join('');
+
+  // 1. LOGIN
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    resetMessages();
+    setLoading(true);
+    try {
+      if (isSupabaseConfigured && supabase) {
+        const { data, error: authErr } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (authErr) throw authErr;
+        if (data.user) {
+          onAuthenticated({
+            id: data.user.id,
+            email: data.user.email ?? email.trim(),
+            fullName: String(data.user.user_metadata?.full_name || 'KH Admin'),
+            mobile: String(data.user.user_metadata?.mobile || ''),
+            provider: 'supabase',
+          });
+        }
+      } else {
+        const accounts = loadLocalAccounts();
+        const found = accounts.find(
+          (a) => a.email.toLowerCase() === email.trim().toLowerCase() && a.password === password
+        );
+        if (!found) {
+          throw new Error('Invalid email or password. Try admin@khdream.sa / password123 or create an account.');
+        }
+        if (!found.verified) {
+          throw new Error('Account not verified. Please complete OTP verification.');
+        }
+        onAuthenticated({
+          id: found.id,
+          email: found.email,
+          fullName: found.fullName,
+          mobile: found.mobile,
+          provider: 'local',
+        });
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Sign in failed.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 2. SIGN UP (SEND OTP)
+  const handleSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    resetMessages();
+    if (!fullName.trim() || !email.trim() || password.length < 6) {
+      setError('Please enter full name, valid email, and password (min 6 characters).');
+      return;
+    }
+    setLoading(true);
+    try {
+      if (isSupabaseConfigured && supabase) {
+        const { error: signErr } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            data: { full_name: fullName.trim(), mobile: mobile.trim() },
+          },
+        });
+        if (signErr) throw signErr;
+        setInfo(`A 6-digit verification OTP has been sent to ${email.trim()}.`);
+      } else {
+        const accounts = loadLocalAccounts();
+        if (accounts.some((a) => a.email.toLowerCase() === email.trim().toLowerCase())) {
+          throw new Error('An account with this email already exists.');
+        }
+        const code = generate6DigitOtp();
+        saveLocalAccounts([
+          ...accounts,
+          {
+            id: `local-${Date.now()}`,
+            fullName: fullName.trim(),
+            email: email.trim(),
+            mobile: mobile.trim(),
+            password,
+            verified: false,
+          },
+        ]);
+        setExpectedLocalOtp(code);
+        setInfo(`Demo Mode (connect Supabase for live email): Your 6-digit OTP is ${code}`);
+      }
+      resetOtp();
+      setResendTimer(60);
+      setScreen('signup-otp');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not create account.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 3. VERIFY SIGN UP OTP
+  const handleVerifySignupOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    resetMessages();
+    if (otpCode.length !== 6) {
+      setError('Please enter the full 6-digit OTP code.');
+      return;
+    }
+    setLoading(true);
+    try {
+      if (isSupabaseConfigured && supabase) {
+        const { data, error: otpErr } = await supabase.auth.verifyOtp({
+          email: email.trim(),
+          token: otpCode,
+          type: 'signup',
+        });
+        if (otpErr) throw otpErr;
+        if (data.user) {
+          onAuthenticated({
+            id: data.user.id,
+            email: data.user.email ?? email.trim(),
+            fullName: String(data.user.user_metadata?.full_name || fullName.trim()),
+            mobile: String(data.user.user_metadata?.mobile || mobile.trim()),
+            provider: 'supabase',
+          });
+        }
+      } else {
+        if (otpCode !== expectedLocalOtp) {
+          throw new Error('Incorrect OTP code. Please check and try again.');
+        }
+        const accounts = loadLocalAccounts();
+        const updated = accounts.map((a) =>
+          a.email.toLowerCase() === email.trim().toLowerCase() ? { ...a, verified: true } : a
+        );
+        saveLocalAccounts(updated);
+        const user = updated.find((a) => a.email.toLowerCase() === email.trim().toLowerCase());
+        if (user) {
+          onAuthenticated({
+            id: user.id,
+            email: user.email,
+            fullName: user.fullName,
+            mobile: user.mobile,
+            provider: 'local',
+          });
+        }
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'OTP verification failed.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 4. FORGOT PASSWORD (SEND OTP)
+  const handleForgotSendOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    resetMessages();
+    if (!email.trim()) {
+      setError('Please enter your registered email address.');
+      return;
+    }
+    setLoading(true);
+    try {
+      if (isSupabaseConfigured && supabase) {
+        const { error: resetErr } = await supabase.auth.resetPasswordForEmail(email.trim());
+        if (resetErr) throw resetErr;
+        setInfo(`A 6-digit password reset OTP has been sent to ${email.trim()}.`);
+      } else {
+        const accounts = loadLocalAccounts();
+        const exists = accounts.some((a) => a.email.toLowerCase() === email.trim().toLowerCase());
+        if (!exists) {
+          throw new Error('No account found with that email address.');
+        }
+        const code = generate6DigitOtp();
+        setExpectedLocalOtp(code);
+        setInfo(`Demo Mode (connect Supabase for live email): Your reset OTP is ${code}`);
+      }
+      resetOtp();
+      setResendTimer(60);
+      setScreen('forgot-otp');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send reset OTP.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 5. VERIFY FORGOT OTP
+  const handleVerifyForgotOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    resetMessages();
+    if (otpCode.length !== 6) {
+      setError('Please enter the 6-digit recovery OTP.');
+      return;
+    }
+    setLoading(true);
+    try {
+      if (isSupabaseConfigured && supabase) {
+        const { error: otpErr } = await supabase.auth.verifyOtp({
+          email: email.trim(),
+          token: otpCode,
+          type: 'recovery',
+        });
+        if (otpErr) throw otpErr;
+      } else {
+        if (otpCode !== expectedLocalOtp) {
+          throw new Error('Incorrect recovery OTP code.');
+        }
+      }
+      setScreen('reset-password');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Invalid recovery OTP.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 6. SAVE NEW PASSWORD
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    resetMessages();
+    if (newPassword.length < 6) {
+      setError('New password must be at least 6 characters.');
+      return;
+    }
+    setLoading(true);
+    try {
+      if (isSupabaseConfigured && supabase) {
+        const { error: updErr } = await supabase.auth.updateUser({ password: newPassword });
+        if (updErr) throw updErr;
+      } else {
+        const accounts = loadLocalAccounts();
+        saveLocalAccounts(
+          accounts.map((a) =>
+            a.email.toLowerCase() === email.trim().toLowerCase()
+              ? { ...a, password: newPassword, verified: true }
+              : a
+          )
+        );
+      }
+      setPassword('');
+      setNewPassword('');
+      setScreen('login');
+      setInfo('Password updated successfully! Please sign in with your new password.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update password.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (resendTimer > 0) return;
+    resetMessages();
+    if (isSupabaseConfigured && supabase) {
+      if (screen === 'signup-otp') {
+        await supabase.auth.resend({ type: 'signup', email: email.trim() });
+      } else {
+        await supabase.auth.resetPasswordForEmail(email.trim());
+      }
+      setInfo(`New OTP sent to ${email.trim()}.`);
+    } else {
+      const code = generate6DigitOtp();
+      setExpectedLocalOtp(code);
+      setInfo(`Demo Mode: New 6-digit OTP is ${code}`);
+    }
+    resetOtp();
+    setResendTimer(60);
+  };
+
+  const inputCls =
+    'w-full rounded-xl border border-slate-200 bg-white/90 py-2.5 ps-10 pe-3.5 text-sm font-semibold text-[#0b1738] outline-none transition-all focus:border-[#1b2566] focus:ring-2 focus:ring-[#1b2566]/15 dark:border-slate-700 dark:bg-slate-800/90 dark:text-white';
+
+  return (
+    <div
+      className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10"
+      style={{
+        backgroundImage:
+          'radial-gradient(520px 360px at 85% 12%, rgba(220, 30, 42, 0.34), transparent 70%), radial-gradient(480px 360px at 12% 88%, rgba(37, 99, 235, 0.25), transparent 70%), linear-gradient(145deg, #0b1029 0%, #162056 52%, #241030 100%)',
+      }}
+    >
+      {/* Subtle watermark */}
+      <div className="pointer-events-none fixed inset-0 flex items-center justify-center opacity-[0.07]">
+        <TransparentLogo src="./kh-logo.jpg" alt="" className="w-[min(560px,80vw)]" />
+      </div>
+
+      <div className="relative z-10 w-full max-w-md rounded-3xl border border-white/25 bg-white/95 p-6 shadow-[0_28px_70px_-15px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-md sm:p-8 dark:border-slate-700/80 dark:bg-[#111834]/95">
+        {/* Top Brand Logo & DB Badge */}
+        <div className="flex flex-col items-center text-center">
+          <div className="grid size-16 place-items-center rounded-2xl bg-white p-2 shadow-[0_8px_20px_-6px_rgba(16,23,66,0.35)] ring-1 ring-slate-200">
+            <TransparentLogo src="./kh-logo.jpg" alt="KH Dream Services Ltd" className="h-11 w-auto" />
+          </div>
+          <h1 className="mt-3 text-xl font-black tracking-tight text-[#0b1738] dark:text-white">
+            KH Dream Services Ltd
+          </h1>
+          <div className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            <ShieldCheck size={12} className={isSupabaseConfigured ? 'text-emerald-500' : 'text-amber-500'} />
+            {isSupabaseConfigured ? 'PostgreSQL Cloud Connected' : 'Local Auth Mode (Ready for Supabase)'}
+          </div>
+        </div>
+
+        {/* Mode Switch Tabs for Login / Create Account */}
+        {(screen === 'login' || screen === 'signup') && (
+          <div className="mt-5 grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800/80">
+            <button
+              type="button"
+              onClick={() => {
+                resetMessages();
+                setScreen('login');
+              }}
+              className={`rounded-xl py-2 text-xs font-extrabold transition-all ${
+                screen === 'login'
+                  ? 'bg-[#1b2566] text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                resetMessages();
+                setScreen('signup');
+              }}
+              className={`rounded-xl py-2 text-xs font-extrabold transition-all ${
+                screen === 'signup'
+                  ? 'bg-[#dc1e2a] text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+              }`}
+            >
+              Create Account
+            </button>
+          </div>
+        )}
+
+        {/* Alerts */}
+        {error && (
+          <div className="mt-4 rounded-xl border border-[#dc1e2a]/35 bg-[#dc1e2a]/10 px-3.5 py-2.5 text-xs font-bold text-[#dc1e2a]">
+            {error}
+          </div>
+        )}
+        {info && (
+          <div className="mt-4 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+            {info}
+          </div>
+        )}
+
+        {/* 1. LOGIN FORM */}
+        {screen === 'login' && (
+          <form onSubmit={handleLogin} className="mt-5 space-y-3.5">
+            <div className="relative">
+              <Mail size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email address (e.g. admin@khdream.sa)"
+                className={inputCls}
+              />
+            </div>
+
+            <div className="relative">
+              <Lock size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type={showPw ? 'text' : 'password'}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password"
+                className={`${inputCls} pe-10`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPw((v) => !v)}
+                className="absolute end-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                aria-label="Toggle password visibility"
+              >
+                {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-slate-500 dark:text-slate-400">Default: admin@khdream.sa / password123</span>
+              <button
+                type="button"
+                onClick={() => {
+                  resetMessages();
+                  setScreen('forgot');
+                }}
+                className="font-bold text-[#dc1e2a] hover:underline"
+              >
+                Forgot Password?
+              </button>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="brand-cta flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm disabled:opacity-60"
+            >
+              <Lock size={15} /> {loading ? 'Signing in...' : 'Sign In to Workspace'}
+            </button>
+          </form>
+        )}
+
+        {/* 2. SIGN UP FORM */}
+        {screen === 'signup' && (
+          <form onSubmit={handleSignup} className="mt-5 space-y-3">
+            <div className="relative">
+              <User size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Full Name"
+                className={inputCls}
+              />
+            </div>
+            <div className="relative">
+              <Mail size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Work Email Address"
+                className={inputCls}
+              />
+            </div>
+            <div className="relative">
+              <Phone size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                value={mobile}
+                onChange={(e) => setMobile(e.target.value)}
+                placeholder="Mobile Number"
+                className={inputCls}
+              />
+            </div>
+            <div className="relative">
+              <Lock size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type={showPw ? 'text' : 'password'}
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password (min 6 chars)"
+                className={`${inputCls} pe-10`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPw((v) => !v)}
+                className="absolute end-3 top-1/2 -translate-y-1/2 text-slate-400"
+              >
+                {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="brand-cta flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm disabled:opacity-60"
+            >
+              <UserPlus size={15} /> {loading ? 'Sending OTP...' : 'Send 6-Digit Verification OTP'}
+            </button>
+          </form>
+        )}
+
+        {/* 3. FORGOT PASSWORD EMAIL STEP */}
+        {screen === 'forgot' && (
+          <form onSubmit={handleForgotSendOtp} className="mt-5 space-y-4">
+            <div className="text-center">
+              <h2 className="text-base font-extrabold text-[#0b1738] dark:text-white">Reset Password via OTP</h2>
+              <p className="mt-1 text-xs text-slate-500">Enter your account email to receive a 6-digit recovery OTP.</p>
+            </div>
+            <div className="relative">
+              <Mail size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Registered Email Address"
+                className={inputCls}
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="brand-cta flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm"
+            >
+              <KeyRound size={15} /> {loading ? 'Sending OTP...' : 'Send Recovery OTP'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                resetMessages();
+                setScreen('login');
+              }}
+              className="flex w-full items-center justify-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 dark:text-slate-300"
+            >
+              <ArrowLeft size={13} /> Back to Sign In
+            </button>
+          </form>
+        )}
+
+        {/* 4. 6-DIGIT OTP VERIFICATION (SIGN UP OR FORGOT PASSWORD) */}
+        {(screen === 'signup-otp' || screen === 'forgot-otp') && (
+          <form
+            onSubmit={screen === 'signup-otp' ? handleVerifySignupOtp : handleVerifyForgotOtp}
+            className="mt-5 space-y-4"
+          >
+            <div className="text-center">
+              <h2 className="text-base font-extrabold text-[#0b1738] dark:text-white">
+                Enter 6-Digit OTP
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Sent to <strong className="text-slate-800 dark:text-slate-200">{email}</strong>
+              </p>
+            </div>
+
+            <div className="flex justify-center gap-2" dir="ltr">
+              {otpDigits.map((digit, idx) => (
+                <input
+                  key={idx}
+                  ref={(el) => {
+                    otpRefs.current[idx] = el;
+                  }}
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={1}
+                  value={digit}
+                  onChange={(e) => handleOtpChange(idx, e.target.value)}
+                  onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                  onPaste={handleOtpPaste}
+                  className="size-11 rounded-xl border border-slate-300 bg-white text-center font-mono text-lg font-black text-[#1b2566] shadow-xs outline-none focus:border-[#dc1e2a] focus:ring-2 focus:ring-[#dc1e2a]/20 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+                />
+              ))}
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="brand-cta flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm"
+            >
+              <CheckCircle2 size={15} /> {loading ? 'Verifying...' : 'Verify OTP & Continue'}
+            </button>
+
+            <div className="flex items-center justify-between text-xs">
+              <button
+                type="button"
+                onClick={handleResendOtp}
+                disabled={resendTimer > 0}
+                className="inline-flex items-center gap-1 font-bold text-[#1b2566] disabled:opacity-50 dark:text-blue-300"
+              >
+                <RefreshCw size={12} /> {resendTimer > 0 ? `Resend in ${resendTimer}s` : 'Resend OTP'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  resetMessages();
+                  setScreen('login');
+                }}
+                className="font-bold text-slate-500 hover:text-slate-800"
+              >
+                Back to Sign In
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* 5. RESET PASSWORD */}
+        {screen === 'reset-password' && (
+          <form onSubmit={handleResetPassword} className="mt-5 space-y-4">
+            <div className="text-center">
+              <h2 className="text-base font-extrabold text-[#0b1738] dark:text-white">Set New Password</h2>
+              <p className="mt-1 text-xs text-slate-500">Choose a strong new password for {email}</p>
+            </div>
+            <div className="relative">
+              <Lock size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type={showPw ? 'text' : 'password'}
+                required
+                minLength={6}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="New Password (min 6 chars)"
+                className={inputCls}
+              />
+            </div>
+            <button type="submit" disabled={loading} className="brand-cta w-full rounded-xl py-3 text-sm">
+              {loading ? 'Updating...' : 'Update Password & Sign In'}
+            </button>
+          </form>
+        )}
+
+        {onDemoAccess && (
+          <div className="mt-5 border-t border-slate-200 pt-4 text-center dark:border-slate-700">
+            <button
+              type="button"
+              onClick={onDemoAccess}
+              className="text-xs font-bold text-slate-500 hover:text-[#1b2566] dark:text-slate-400 dark:hover:text-white"
+            >
+              Continue directly to CRM Workspace →
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
