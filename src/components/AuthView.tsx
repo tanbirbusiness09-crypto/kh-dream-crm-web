@@ -443,34 +443,62 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onDemoAcces
               </div>
             </div>
 
-            <h2
-              className="mt-10 text-2xl sm:text-[27px] leading-[1.2] font-black tracking-tight text-white"
-              style={{ fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif" }}
-            >
-              Executive Corporate CRM &amp; Client Operations
-            </h2>
+            <div className="mt-9">
+              <div className="mb-3 h-1 w-12 rounded-full bg-gradient-to-r from-[#D31D28] via-rose-400 to-sky-400 shadow-[0_0_12px_rgba(211,29,40,0.65)]" />
+              <h2
+                className="text-[25px] sm:text-[28px] leading-[1.18] font-bold tracking-[-0.03em] text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.35)]"
+                style={{ fontFamily: "'Space Grotesk', 'Plus Jakarta Sans', sans-serif" }}
+              >
+                Executive Corporate CRM
+                <span className="mt-0.5 block bg-gradient-to-r from-sky-200 via-white to-blue-200 bg-clip-text font-semibold text-transparent">
+                  &amp; Client Operations
+                </span>
+              </h2>
+            </div>
           </div>
 
-          {/* 3D Feature Pills */}
-          <div className="mt-8 space-y-3">
+          {/* 3D Feature Modules */}
+          <div className="mt-8 space-y-3.5">
             {[
-              { icon: <ShieldCheck size={17} className="text-emerald-300" />, title: '6-Digit Email OTP Security' },
-              { icon: <Database size={17} className="text-sky-300" />, title: 'PostgreSQL Cloud Ready' },
-              { icon: <FileText size={17} className="text-rose-300" />, title: 'A4 & POS 80mm Billing' },
+              {
+                icon: <ShieldCheck size={18} className="text-emerald-300" />,
+                title: '6-Digit Email OTP Security',
+                accentBar: 'from-emerald-400 to-teal-300',
+                iconBg: 'from-emerald-400/25 via-emerald-500/15 to-transparent ring-emerald-300/35 shadow-[0_4px_14px_-2px_rgba(16,185,129,0.4)]',
+                dot: 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]',
+              },
+              {
+                icon: <Database size={18} className="text-sky-300" />,
+                title: 'PostgreSQL Cloud Ready',
+                accentBar: 'from-sky-400 to-indigo-400',
+                iconBg: 'from-sky-400/25 via-blue-500/15 to-transparent ring-sky-300/35 shadow-[0_4px_14px_-2px_rgba(56,189,248,0.4)]',
+                dot: 'bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.9)]',
+              },
+              {
+                icon: <FileText size={18} className="text-rose-300" />,
+                title: 'A4 & POS 80mm Billing',
+                accentBar: 'from-rose-500 to-amber-400',
+                iconBg: 'from-rose-500/25 via-rose-500/15 to-transparent ring-rose-300/35 shadow-[0_4px_14px_-2px_rgba(244,63,94,0.4)]',
+                dot: 'bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.9)]',
+              },
             ].map((feat) => (
               <div
                 key={feat.title}
-                className="flex items-center gap-3.5 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_18px_-10px_rgba(0,0,0,0.5)] backdrop-blur-xs"
+                className="group relative flex items-center justify-between gap-3 overflow-hidden rounded-2xl border border-white/15 border-t-white/30 bg-gradient-to-br from-white/[0.14] via-white/[0.07] to-white/[0.02] px-4 py-3.5 shadow-[0_12px_24px_-12px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-white/30 hover:from-white/[0.18]"
               >
-                <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/15 shadow-inner">
-                  {feat.icon}
+                <span className={`absolute inset-y-2.5 left-0 w-1 rounded-r-full bg-gradient-to-b ${feat.accentBar}`} />
+                <div className="flex items-center gap-3.5 pl-1">
+                  <div className={`grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br ring-1 ${feat.iconBg}`}>
+                    {feat.icon}
+                  </div>
+                  <span
+                    className="text-[14px] font-semibold tracking-[-0.01em] text-white/95"
+                    style={{ fontFamily: "'Space Grotesk', 'Plus Jakarta Sans', sans-serif" }}
+                  >
+                    {feat.title}
+                  </span>
                 </div>
-                <div
-                  className="text-sm font-extrabold tracking-wide text-white"
-                  style={{ fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif" }}
-                >
-                  {feat.title}
-                </div>
+                <span className={`size-2 shrink-0 rounded-full ${feat.dot}`} />
               </div>
             ))}
           </div>
