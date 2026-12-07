@@ -413,7 +413,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onDemoAcces
       className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-8"
       style={{
         backgroundImage:
-          'radial-gradient(560px 380px at 88% 8%, rgba(220, 30, 42, 0.08), transparent 70%), radial-gradient(520px 380px at 10% 92%, rgba(27, 37, 102, 0.09), transparent 70%), linear-gradient(145deg, #f4f1ea 0%, #eef2f9 55%, #f6eff0 100%)',
+          'radial-gradient(640px 420px at 88% 10%, rgba(220, 30, 42, 0.38), transparent 70%), radial-gradient(560px 400px at 10% 90%, rgba(37, 99, 235, 0.28), transparent 70%), linear-gradient(145deg, #090e26 0%, #141d4d 50%, #2b0c1f 100%)',
       }}
     >
       {/* Subtle watermark */}
