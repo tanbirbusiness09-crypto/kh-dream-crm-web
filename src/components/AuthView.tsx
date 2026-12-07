@@ -413,23 +413,23 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onDemoAcces
       className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-8"
       style={{
         backgroundImage:
-          'radial-gradient(640px 420px at 88% 10%, rgba(220, 30, 42, 0.38), transparent 70%), radial-gradient(560px 400px at 10% 90%, rgba(37, 99, 235, 0.28), transparent 70%), linear-gradient(145deg, #090e26 0%, #141d4d 50%, #2b0c1f 100%)',
+          'radial-gradient(560px 380px at 88% 8%, rgba(220, 30, 42, 0.08), transparent 70%), radial-gradient(520px 380px at 10% 92%, rgba(27, 37, 102, 0.09), transparent 70%), linear-gradient(145deg, #f4f1ea 0%, #eef2f9 55%, #f6eff0 100%)',
       }}
     >
       {/* Subtle watermark */}
-      <div className="pointer-events-none fixed inset-0 flex items-center justify-center opacity-[0.06]">
+      <div className="pointer-events-none fixed inset-0 flex items-center justify-center opacity-[0.07]">
         <TransparentLogo src="./kh-logo.jpg" alt="" className="w-[min(640px,85vw)]" />
       </div>
 
       {/* 3D Split Executive Card */}
-      <div className="relative z-10 grid w-full max-w-4xl overflow-hidden rounded-[28px] border border-white/25 bg-white/95 shadow-[0_36px_80px_-16px_rgba(0,0,0,0.75),0_8px_0_rgba(15,22,66,0.55),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-xl md:grid-cols-[1.02fr_1.1fr] dark:border-slate-700/80 dark:bg-[#111834]/95">
-        {/* Left 3D Royal Navy + Crimson Showcase Panel */}
+      <div className="relative z-10 grid w-full max-w-4xl overflow-hidden rounded-[28px] border border-slate-200/90 bg-white shadow-[0_28px_64px_-16px_rgba(16,23,66,0.24),0_6px_0_rgba(203,213,225,0.75)] md:grid-cols-[1.02fr_1.1fr] dark:border-slate-700/80 dark:bg-[#111834]">
+        {/* Left 3D Royal Navy Brand Panel */}
         <div
-          className="brand-pattern relative hidden flex-col justify-between p-8 text-white md:flex"
+          className="relative hidden flex-col justify-between p-8 text-white md:flex"
           style={{
             backgroundImage:
-              'radial-gradient(320px 260px at 90% 10%, rgba(255, 62, 76, 0.36), transparent 70%), radial-gradient(280px 260px at 10% 95%, rgba(56, 189, 248, 0.22), transparent 72%), linear-gradient(160deg, #25348a 0%, #151e54 48%, #0b102e 100%)',
-            boxShadow: 'inset -8px 0 24px -12px rgba(0, 0, 0, 0.55)',
+              'radial-gradient(280px 240px at 95% 4%, rgba(220, 30, 42, 0.28) 0%, transparent 70%), linear-gradient(160deg, #1f2b75 0%, #151e54 55%, #0c1238 100%)',
+            boxShadow: 'inset -6px 0 20px -10px rgba(0, 0, 0, 0.45)',
           }}
         >
           <div>
