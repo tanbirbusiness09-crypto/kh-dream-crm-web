@@ -228,7 +228,7 @@ export const InvoicePrintModal: React.FC<InvoicePrintModalProps> = ({
                   <span className="font-semibold text-slate-500">Subtotal</span>
                   <span className="font-bold tabular-nums">{formatMoney(computedSubtotal)}</span>
                 </div>
-                {vatAmount > 0 && (
+                {(companySettings.showVatOnInvoice ?? true) && vatAmount > 0 && (
                   <div className="flex justify-between">
                     <span className="font-semibold text-slate-500">VAT ({vatRate}%)</span>
                     <span className="font-bold tabular-nums">{formatMoney(vatAmount)}</span>
@@ -325,7 +325,7 @@ export const InvoicePrintModal: React.FC<InvoicePrintModalProps> = ({
                 <span>Subtotal:</span>
                 <span>{formatMoney(computedSubtotal)}</span>
               </div>
-              {vatAmount > 0 && (
+              {(companySettings.showVatOnInvoice ?? true) && vatAmount > 0 && (
                 <div className="flex justify-between">
                   <span>VAT ({vatRate}%):</span>
                   <span>{formatMoney(vatAmount)}</span>

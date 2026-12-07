@@ -33,7 +33,7 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
   const [clientId, setClientId] = useState(clients[0]?.id ?? '');
   const [issueDate, setIssueDate] = useState(() => todayISO());
   const [dueDate, setDueDate] = useState(() => addDaysISO(todayISO(), 10));
-  const [vatEnabled, setVatEnabled] = useState(true);
+  const [vatEnabled, setVatEnabled] = useState(companySettings.vatEnabled ?? true);
   const [initialPaid, setInitialPaid] = useState('0');
   const [notes, setNotes] = useState('Bank transfer to KH Dream Services Ltd corporate account.');
   const [items, setItems] = useState<InvoiceLineItem[]>(() => [
@@ -47,7 +47,8 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
 
   const selectedClient = clients.find((c) => c.id === clientId) ?? clients[0];
   const subtotal = items.reduce((sum, item) => sum + Math.max(0, item.qty) * Math.max(0, item.unitPrice), 0);
-  const vatRate = vatEnabled ? 15 : 0;
+  const configuredRate = companySettings.vatRate ?? 15;
+  const vatRate = vatEnabled ? configuredRate : 0;
   const vatAmount = Number(((subtotal * vatRate) / 100).toFixed(2));
   const grandTotal = Number((subtotal + vatAmount).toFixed(2));
   const paidNum = Math.min(grandTotal, Math.max(0, Number(initialPaid) || 0));
@@ -111,7 +112,7 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
         <div>
           <h1 className="text-[24px] font-bold">New Invoice Builder</h1>
           <p className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
-            Create itemized ZATCA-ready invoices with service catalog pricing &amp; automatic 15% VAT
+            Create itemized corporate invoices with service catalog pricing &amp; configurable VAT
           </p>
         </div>
         <div className="flex items-center gap-2 print:hidden">
@@ -276,7 +277,7 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
                   onChange={(e) => setVatEnabled(e.target.checked)}
                   className="size-4 accent-[#dc1e2a]"
                 />
-                Apply 15% Saudi VAT (ZATCA)
+                Apply {configuredRate}% VAT
               </label>
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase" style={{ color: 'var(--text-muted)' }}>Initial Payment Received (SAR)</label>
@@ -351,10 +352,12 @@ export const NewInvoiceView: React.FC<NewInvoiceViewProps> = ({
               <span style={{ color: 'var(--text-muted)' }}>Subtotal</span>
               <span className="font-bold tabular-nums">{formatSAR(subtotal)}</span>
             </div>
-            <div className="flex justify-between">
-              <span style={{ color: 'var(--text-muted)' }}>VAT ({vatRate}%)</span>
-              <span className="font-bold tabular-nums">{formatSAR(vatAmount)}</span>
-            </div>
+            {(companySettings.showVatOnInvoice ?? true) && vatAmount > 0 && (
+              <div className="flex justify-between">
+                <span style={{ color: 'var(--text-muted)' }}>VAT ({vatRate}%)</span>
+                <span className="font-bold tabular-nums">{formatSAR(vatAmount)}</span>
+              </div>
+            )}
             <div className="flex justify-between border-t pt-2 text-base font-extrabold" style={{ borderColor: 'var(--border-warm)' }}>
               <span>Grand Total</span>
               <span className="text-[#1b2566] dark:text-blue-300 tabular-nums">{formatSAR(grandTotal)}</span>

@@ -11,7 +11,8 @@ export type PageId =
   | 'saudization'
   | 'khedma'
   | 'staff-security'
-  | 'employee-tasks';
+  | 'employee-tasks'
+  | 'settings';
 
 export type WorkModule = 'employee-tasks';
 
@@ -24,6 +25,9 @@ export interface CompanySettings {
   currency: string;
   invoicePrefix: string;
   timezone: string;
+  vatEnabled?: boolean;
+  showVatOnInvoice?: boolean;
+  vatRate?: number;
 }
 
 export interface SecuritySettings {

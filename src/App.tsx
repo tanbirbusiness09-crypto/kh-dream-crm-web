@@ -4,6 +4,7 @@ import { computeInvoiceStatus, daysUntil } from './utils/crmHelpers';
 import { ClientEditorModal } from './components/ClientEditorModal';
 import { InvoicePrintModal } from './components/InvoicePrintModal';
 import { NewInvoiceView } from './components/NewInvoiceView';
+import { SettingsView } from './components/SettingsView';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { DashboardView } from './components/DashboardView';
@@ -107,6 +108,9 @@ const defaultCompanySettings: CompanySettings = {
   currency: 'SAR',
   invoicePrefix: 'TMC',
   timezone: 'Asia/Riyadh (UTC+3)',
+  vatEnabled: true,
+  showVatOnInvoice: true,
+  vatRate: 15,
 };
 
 const defaultSecuritySettings: SecuritySettings = {
@@ -131,6 +135,7 @@ const VALID_PAGES: readonly PageId[] = [
   'khedma',
   'staff-security',
   'employee-tasks',
+  'settings',
 ];
 
 function parseRouteFromHash(): { page: PageId; clientId?: string } {
@@ -924,6 +929,20 @@ export function App() {
                   setWorkItems((prev) => prev.map((w) => (w.id === id ? { ...w, status } : w)))
                 }
                 onDelete={(id) => setWorkItems((prev) => prev.filter((w) => w.id !== id))}
+              />
+            )}
+
+            {activePage === 'settings' && (
+              <SettingsView
+                companySettings={companySettings}
+                onUpdateCompanySettings={(next) => {
+                  setCompanySettings(next);
+                  logAudit(
+                    'Settings Updated',
+                    'Admin & Backups',
+                    `VAT ${next.vatEnabled ? 'Enabled' : 'Disabled'} (${next.vatRate ?? 15}% · Show: ${next.showVatOnInvoice ? 'Yes' : 'No'})`
+                  );
+                }}
               />
             )}
           </WorkspacePage>
