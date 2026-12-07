@@ -176,6 +176,7 @@ export interface HeaderNotificationItem {
   badge?: string;
   tone: 'red' | 'amber' | 'navy';
   target: PageId;
+  clientId?: string;
 }
 
 interface HeaderProps {
@@ -186,6 +187,7 @@ interface HeaderProps {
   onOpenSearch: () => void;
   notifications?: HeaderNotificationItem[];
   onNavigate?: (page: PageId) => void;
+  onOpenClient?: (clientId: string) => void;
   onOpenAdminTab: (tab: AdminTab) => void;
   onOpenMobile: () => void;
   onOpenDashboard: () => void;
@@ -202,6 +204,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenSearch,
   notifications = [],
   onNavigate,
+  onOpenClient,
   onOpenAdminTab,
   onOpenMobile,
   onOpenDashboard,
@@ -414,7 +417,8 @@ export const Header: React.FC<HeaderProps> = ({
                     key={item.id}
                     role="menuitem"
                     onClick={() => {
-                      onNavigate?.(item.target);
+                      if (item.clientId && onOpenClient) onOpenClient(item.clientId);
+                      else onNavigate?.(item.target);
                       setNotifOpen(false);
                     }}
                     className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-start transition-colors hover:bg-[#1b2566]/8 dark:hover:bg-slate-800"

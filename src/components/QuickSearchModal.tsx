@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CheckSquare, FileSignature, FileText, Receipt, Search, Users, X } from 'lucide-react';
-import { Agreement, Client, ClientTask, Invoice, PageId } from '../types/crm';
+import { Agreement, Client, ClientTask, Invoice, KhedmaSubscription, PageId, Quotation, SaudiEmployee } from '../types/crm';
 
 interface QuickSearchModalProps {
   open: boolean;
@@ -9,6 +9,9 @@ interface QuickSearchModalProps {
   invoices: Invoice[];
   agreements: Agreement[];
   tasks: ClientTask[];
+  quotations?: Quotation[];
+  saudiEmployees?: SaudiEmployee[];
+  khedmaSubs?: KhedmaSubscription[];
   onNavigate: (page: PageId) => void;
   onOpenDossier: (clientId: string) => void;
 }
@@ -20,6 +23,9 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
   invoices,
   agreements,
   tasks,
+  quotations = [],
+  saudiEmployees = [],
+  khedmaSubs = [],
   onNavigate,
   onOpenDossier,
 }) => {
@@ -56,6 +62,30 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
       tk.clientName.toLowerCase().includes(q) ||
       tk.platform.toLowerCase().includes(q)
   );
+  const matchedQuotations = q
+    ? quotations.filter(
+        (qt) =>
+          qt.code.toLowerCase().includes(q) ||
+          qt.title.toLowerCase().includes(q) ||
+          qt.clientName.toLowerCase().includes(q)
+      )
+    : [];
+  const matchedSaudi = q
+    ? saudiEmployees.filter(
+        (emp) =>
+          emp.name.toLowerCase().includes(q) ||
+          emp.nationalId.includes(q) ||
+          emp.clientName.toLowerCase().includes(q)
+      )
+    : [];
+  const matchedKhedma = q
+    ? khedmaSubs.filter(
+        (sub) =>
+          sub.clientName.toLowerCase().includes(q) ||
+          sub.clientCode.toLowerCase().includes(q) ||
+          sub.plan.toLowerCase().includes(q)
+      )
+    : [];
 
   return (
     <div
@@ -203,6 +233,81 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
                     </div>
                   </div>
                   <span className="text-xs font-bold text-[#dc1e2a]">{tk.status}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Quotations */}
+          {matchedQuotations.length > 0 && (
+            <div>
+              <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase" style={{ color: 'var(--text-muted)' }}>
+                <FileText size={13} className="text-[#1b2566] dark:text-blue-300" /> Quotations
+              </div>
+              {matchedQuotations.map((qt) => (
+                <button
+                  key={qt.id}
+                  onClick={() => {
+                    onNavigate('quotations');
+                    onClose();
+                  }}
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-start text-[13px] transition-colors hover:bg-[#1b2566]/8 dark:hover:bg-white/8"
+                >
+                  <div>
+                    <div className="font-semibold">{qt.code} · {qt.title}</div>
+                    <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{qt.clientName}</div>
+                  </div>
+                  <span className="text-xs font-bold text-[#1b2566] dark:text-blue-300">{qt.status}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Saudi Employees */}
+          {matchedSaudi.length > 0 && (
+            <div>
+              <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase" style={{ color: 'var(--text-muted)' }}>
+                <Users size={13} className="text-[#1b2566] dark:text-blue-300" /> Saudization
+              </div>
+              {matchedSaudi.map((emp) => (
+                <button
+                  key={emp.id}
+                  onClick={() => {
+                    onNavigate('saudization');
+                    onClose();
+                  }}
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-start text-[13px] transition-colors hover:bg-[#1b2566]/8 dark:hover:bg-white/8"
+                >
+                  <div>
+                    <div className="font-semibold">{emp.name}</div>
+                    <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{emp.clientName} · {emp.nationalId}</div>
+                  </div>
+                  <span className="text-xs font-bold text-emerald-600">{emp.status}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Khedma */}
+          {matchedKhedma.length > 0 && (
+            <div>
+              <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase" style={{ color: 'var(--text-muted)' }}>
+                <FileSignature size={13} className="text-[#1b2566] dark:text-blue-300" /> Khedma
+              </div>
+              {matchedKhedma.map((sub) => (
+                <button
+                  key={sub.id}
+                  onClick={() => {
+                    onNavigate('khedma');
+                    onClose();
+                  }}
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-start text-[13px] transition-colors hover:bg-[#1b2566]/8 dark:hover:bg-white/8"
+                >
+                  <div>
+                    <div className="font-semibold">{sub.clientName}</div>
+                    <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{sub.clientCode} · {sub.plan}</div>
+                  </div>
+                  <span className="text-xs font-bold text-[#1b2566] dark:text-blue-300">{sub.status}</span>
                 </button>
               ))}
             </div>

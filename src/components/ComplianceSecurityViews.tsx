@@ -218,8 +218,11 @@ export const ComplianceSecurityViews: React.FC<ComplianceSecurityViewsProps> = (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (!newVendor.trim()) return;
-                  onUpdateVendors([...vendors, newVendor.trim()]);
+                  const trimmed = newVendor.trim();
+                  if (!trimmed) return;
+                  if (!vendors.includes(trimmed)) {
+                    onUpdateVendors([...vendors, trimmed]);
+                  }
                   setNewVendor('');
                 }}
                 className="flex gap-2"
@@ -377,8 +380,18 @@ export const ComplianceSecurityViews: React.FC<ComplianceSecurityViewsProps> = (
                       <div style={{ color: 'var(--text-muted)' }}>Next: {sub.nextRenewal}</div>
                     </td>
                     <td className="py-3 pe-4">
-                      <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold text-emerald-600">
-                        {sub.status} · {sub.daysLeft}d left
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                          sub.status === 'Cancelled'
+                            ? 'bg-slate-500/15 text-slate-600 dark:text-slate-300'
+                            : sub.status === 'Overdue'
+                            ? 'bg-red-500/15 text-[#dc1e2a]'
+                            : sub.status === 'Due Soon'
+                            ? 'bg-amber-500/15 text-amber-600'
+                            : 'bg-emerald-500/15 text-emerald-600'
+                        }`}
+                      >
+                        {sub.status} · {sub.daysLeft < 0 ? `${Math.abs(sub.daysLeft)}d overdue` : `${sub.daysLeft}d left`}
                       </span>
                     </td>
                     <td className="py-3 text-end">

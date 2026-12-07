@@ -15,6 +15,7 @@ interface ClientTasksViewProps {
   tasks: ClientTask[];
   clients: Client[];
   lang: Language;
+  adminName?: string;
   saveError: string;
   completedTaskId?: string;
   onAddTask: (task: Omit<ClientTask, 'id'>) => boolean;
@@ -39,6 +40,7 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
   tasks,
   clients,
   lang,
+  adminName = 'Admin',
   saveError,
   completedTaskId,
   onAddTask,
@@ -63,6 +65,12 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
   const [quickFeedback, setQuickFeedback] = useState<{ saved: boolean; id: number } | null>(null);
 
   useEffect(() => {
+    if (!clients.some((c) => c.id === quickClient)) {
+      setQuickClient(clients[0]?.id ?? '');
+    }
+  }, [clients, quickClient]);
+
+  useEffect(() => {
     if (!quickFeedback?.saved) return;
     const timeout = window.setTimeout(() => setQuickFeedback(null), 2300);
     return () => window.clearTimeout(timeout);
@@ -77,7 +85,7 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
       clientId: foundClient?.id ?? 'cl-1',
       clientName: foundClient?.companyName ?? 'Kh Dream Company',
       platform: quickPlatform,
-      assignee: 'KH Rahul',
+      assignee: adminName,
       dueDate: quickDue,
       priority: quickPriority,
       status: 'New',
@@ -443,16 +451,27 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
                       {tk.clientName} · {tk.platform} · Due {tk.dueDate}
                     </div>
                   </div>
-                  <select
-                    value={tk.status}
-                    onChange={(e) => onUpdateStatus(tk.id, e.target.value as TaskStatus)}
-                    className="rounded-lg border px-2.5 py-1 text-xs font-semibold outline-none"
-                    style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card)' }}
-                  >
-                    {(['New', 'In Progress', 'Waiting', 'On Hold', 'Completed'] as const).map((s) => (
-                      <option key={s} value={s}>{s}</option>
-                    ))}
-                  </select>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={tk.status}
+                      onChange={(e) => onUpdateStatus(tk.id, e.target.value as TaskStatus)}
+                      className="rounded-lg border px-2.5 py-1 text-xs font-semibold outline-none"
+                      style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card)' }}
+                    >
+                      {(['New', 'In Progress', 'Waiting', 'On Hold', 'Completed', 'Cancelled'] as const).map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteTask(tk.id)}
+                      className="rounded-lg border p-1.5 text-red-500 hover:bg-red-500/10"
+                      style={{ borderColor: 'var(--border-warm)' }}
+                      title="Delete task"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -59,6 +59,9 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
   onResetServices,
 }) => {
   const [search, setSearch] = useState('');
+  useEffect(() => {
+    setSearch('');
+  }, [page]);
   const [clientTab, setClientTab] = useState<'All' | 'Main' | 'Khedma'>('All');
   const [agrCat, setAgrCat] = useState<'All' | 'Formation' | 'Khedma'>('All');
   const [invStatus, setInvStatus] = useState<'All' | 'Unpaid' | 'Partial' | 'Paid' | 'Overdue'>('All');
@@ -113,7 +116,7 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
             <input
               type="number"
               step="0.01"
-              min="1"
+              min="0.01"
               max={Math.max(0, paymentModalInv.total - paymentModalInv.paid)}
               required
               value={paymentAmount}
@@ -154,6 +157,9 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
               <div className="text-end">
                 <div className="text-xs font-bold tracking-wider text-[#dc1e2a] uppercase">{previewDoc.type}</div>
                 <div className="font-mono text-sm font-extrabold">{previewDoc.code}</div>
+                <span className="mt-1 inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700">
+                  {previewDoc.status}
+                </span>
               </div>
             </div>
             <div className="mt-4 space-y-2 text-sm">
@@ -474,7 +480,9 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
                           <Eye size={13} /> View / PDF
                         </button>
                         <button
-                          onClick={() => onDeleteAgreement(ag.id)}
+                          onClick={() => {
+                            if (window.confirm(`Delete agreement ${ag.title}?`)) onDeleteAgreement(ag.id);
+                          }}
                           className="rounded-lg border p-1.5 text-red-500 hover:bg-red-500/10"
                           style={{ borderColor: 'var(--border-warm)' }}
                         >
@@ -566,7 +574,9 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
                       View / PDF
                     </button>
                     <button
-                      onClick={() => onDeleteQuotation(q.id)}
+                      onClick={() => {
+                        if (window.confirm(`Delete quotation ${q.code}?`)) onDeleteQuotation(q.id);
+                      }}
                       className="rounded-lg border p-1.5 text-red-500 hover:bg-red-500/10"
                       style={{ borderColor: 'var(--border-warm)' }}
                       title="Remove quotation"
@@ -761,7 +771,9 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
                             <Printer size={13} />
                           </button>
                           <button
-                            onClick={() => onDeleteInvoice(inv.id)}
+                            onClick={() => {
+                              if (window.confirm(`Delete invoice ${inv.invoiceNo}?`)) onDeleteInvoice(inv.id);
+                            }}
                             className="rounded-lg border p-1.5 text-red-500"
                             style={{ borderColor: 'var(--border-warm)' }}
                             title="Remove"
@@ -878,7 +890,9 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
                   <td className="py-3 pe-4 font-bold">{formatSAR(s.defaultPrice)}</td>
                   <td className="py-3 text-end">
                     <button
-                      onClick={() => onDeleteService(s.id)}
+                      onClick={() => {
+                        if (window.confirm(`Delete service ${s.name}?`)) onDeleteService(s.id);
+                      }}
                       className="rounded-lg border p-1.5 text-red-500 hover:bg-red-500/10"
                       style={{ borderColor: 'var(--border-warm)' }}
                     >

@@ -190,15 +190,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             ) : (
               <div className="mt-4 divide-y divide-slate-200 dark:divide-slate-700">
                 {([
-                  { status: 'New', label: isArabic ? 'جديدة' : 'New', color: 'bg-gradient-to-r from-[#2563eb] to-[#38bdf8]' },
-                  { status: 'In Progress', label: isArabic ? 'قيد التنفيذ' : 'In Progress', color: 'bg-gradient-to-r from-[#d97706] to-[#fbbf24]' },
-                  { status: 'Waiting', label: isArabic ? 'بانتظار الرد' : 'Waiting', color: 'bg-gradient-to-r from-[#0d9488] to-[#2dd4bf]' },
-                  { status: 'Completed', label: isArabic ? 'مكتملة' : 'Completed', color: 'bg-gradient-to-r from-[#dc1e2a] to-[#fb7185]' },
-                ] as const).map(({ status, label, color }) => {
-                  const count = tasks.filter((tk) => tk.status === status).length;
-                  const pct = Math.round((count / tasks.length) * 100);
+                  { statuses: ['New'], label: isArabic ? 'جديدة' : 'New', color: 'bg-gradient-to-r from-[#2563eb] to-[#38bdf8]' },
+                  { statuses: ['In Progress'], label: isArabic ? 'قيد التنفيذ' : 'In Progress', color: 'bg-gradient-to-r from-[#d97706] to-[#fbbf24]' },
+                  { statuses: ['Waiting', 'On Hold'], label: isArabic ? 'بانتظار الرد' : 'Waiting / Hold', color: 'bg-gradient-to-r from-[#0d9488] to-[#2dd4bf]' },
+                  { statuses: ['Completed'], label: isArabic ? 'مكتملة' : 'Completed', color: 'bg-gradient-to-r from-[#dc1e2a] to-[#fb7185]' },
+                ] as const).map(({ statuses, label, color }) => {
+                  const activeTasks = tasks.filter((tk) => tk.status !== 'Cancelled');
+                  const count = activeTasks.filter((tk) => (statuses as readonly string[]).includes(tk.status)).length;
+                  const pct = activeTasks.length > 0 ? Math.round((count / activeTasks.length) * 100) : 0;
                   return (
-                    <div key={status} className="space-y-2 py-3.5">
+                    <div key={label} className="space-y-2 py-3.5">
                       <div className="flex justify-between gap-2 text-sm font-bold sm:text-[15px]">
                         <span>{label}</span>
                         <span className="tabular-nums font-extrabold">{count}</span>

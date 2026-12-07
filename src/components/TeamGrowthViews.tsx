@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowRight, Plus, Search, Trash2 } from 'lucide-react';
 import {
   Client,
@@ -68,6 +68,12 @@ export const TeamGrowthViews: React.FC<TeamGrowthViewsProps> = ({
 
   // Reset the tag when switching module so the select always has a valid value.
   const safeTag = cfg.tags.includes(tag) ? tag : cfg.tags[0];
+
+  useEffect(() => {
+    if (!staff.some((s) => s.fullName === owner) && staff[0]?.fullName) {
+      setOwner(staff[0].fullName);
+    }
+  }, [staff, owner]);
 
   const filtered = moduleItems.filter((i) => {
     const q = search.toLowerCase();

@@ -164,12 +164,15 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
   const handleAddMember = (e: React.FormEvent) => {
     e.preventDefault();
     if (!memberName.trim()) return;
+    const usedShare = client.members.reduce((sum, x) => sum + x.sharePercent, 0);
+    const remainingShare = Math.max(0, 100 - usedShare);
+    const clampedShare = Math.min(remainingShare, Math.max(0, Number(memberShare) || 0));
     const m: ClientMember = {
       id: `m-${Date.now()}`,
       name: memberName.trim(),
       role: memberRole.trim() || 'Partner',
       idNumber: memberId.trim() || '1090000000',
-      sharePercent: Math.min(100, Math.max(0, Number(memberShare) || 0)),
+      sharePercent: clampedShare,
     };
     patchClient({ members: [...client.members, m] });
     setMemberName('');
@@ -711,7 +714,11 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
             </div>
           ) : (
             <div className="space-y-2">
-              {client.documents.map((d) => (
+              {client.documents.map((d) => {
+                const liveDaysLeft = daysUntil(d.expiryDate);
+                const liveStatus: ClientDocument['status'] =
+                  liveDaysLeft < 0 ? 'Expired' : liveDaysLeft <= 60 ? 'Expiring Soon' : 'Valid';
+                return (
                 <div
                   key={d.id}
                   className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-sm"
@@ -720,20 +727,20 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
                   <div>
                     <div className="font-bold">{d.title}</div>
                     <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                      {d.category} · Expires {d.expiryDate} ({d.daysLeft < 0 ? `${Math.abs(d.daysLeft)}d overdue` : `${d.daysLeft}d left`})
+                      {d.category} · Expires {d.expiryDate} ({liveDaysLeft < 0 ? `${Math.abs(liveDaysLeft)}d overdue` : `${liveDaysLeft}d left`})
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                        d.status === 'Expired'
+                        liveStatus === 'Expired'
                           ? 'bg-red-500/15 text-[#dc1e2a]'
-                          : d.status === 'Expiring Soon'
+                          : liveStatus === 'Expiring Soon'
                           ? 'bg-amber-500/15 text-amber-600'
                           : 'bg-emerald-500/15 text-emerald-600'
                       }`}
                     >
-                      {d.status}
+                      {liveStatus}
                     </span>
                     <button
                       onClick={() => patchClient({ documents: client.documents.filter((x) => x.id !== d.id) })}
@@ -744,7 +751,8 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

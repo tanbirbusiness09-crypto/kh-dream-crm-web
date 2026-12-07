@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BackupImportControl } from './BackupImportControl';
 import {
   Activity,
@@ -67,6 +67,21 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
   const [currency, setCurrency] = useState(companySettings.currency);
   const [invoicePrefix, setInvoicePrefix] = useState(companySettings.invoicePrefix);
   const [timezone, setTimezone] = useState(companySettings.timezone);
+
+  useEffect(() => {
+    setNameInput(adminName);
+    setEmailInput(adminEmail);
+    setPhoneInput(adminPhone);
+  }, [adminName, adminEmail, adminPhone]);
+
+  useEffect(() => {
+    setCompanyName(companySettings.companyName);
+    setCrNumber(companySettings.crNumber);
+    setVatNumber(companySettings.vatNumber);
+    setCurrency(companySettings.currency);
+    setInvoicePrefix(companySettings.invoicePrefix);
+    setTimezone(companySettings.timezone);
+  }, [companySettings]);
 
   // Audit log filters
   const [logCategory, setLogCategory] = useState<string>('All');

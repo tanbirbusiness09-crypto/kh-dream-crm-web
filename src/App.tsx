@@ -1,6 +1,6 @@
 import { lazy, useEffect, useRef, useState } from 'react';
 import { Lock } from 'lucide-react';
-import { daysUntil } from './utils/crmHelpers';
+import { computeInvoiceStatus, daysUntil } from './utils/crmHelpers';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { DashboardView } from './components/DashboardView';
@@ -198,7 +198,7 @@ export function App() {
         time: nowRiyadhStamp(),
         event,
         category,
-        user: 'kh.admin',
+        user: adminName || 'kh.admin',
         ipCountry: 'Riyadh, SA',
         details,
       },
@@ -206,7 +206,12 @@ export function App() {
     ]);
   };
 
-  const overdueCount = invoices.filter((i) => i.status === 'Overdue').length;
+  const effectiveInvoices = invoices.map((inv) => ({
+    ...inv,
+    status: computeInvoiceStatus(inv.total, inv.paid, inv.dueDate),
+  }));
+
+  const overdueCount = effectiveInvoices.filter((i) => i.status === 'Overdue').length;
 
   const openDossier = (clientId: string) => {
     setSelectedClientId(clientId);
@@ -296,6 +301,7 @@ export function App() {
       const srv = services.find((s) => s.id === p.f3);
       const dueISO = p.f5 || addDaysISO(today, 10);
       const invNo = p.f1.trim() || nextInvoiceNo;
+      const totalAmt = p.f4.trim() !== '' && Number.isFinite(Number(p.f4)) ? Number(p.f4) : (srv?.defaultPrice ?? 1000);
       saved = saveInvoices([
         {
           id: `inv-${nowId}`,
@@ -304,9 +310,9 @@ export function App() {
           clientName: targetClient?.companyName ?? 'Kh Dream Company',
           issueDate: today,
           dueDate: formatDisplayDate(dueISO),
-          total: Number(p.f4) || srv?.defaultPrice || 1000,
+          total: totalAmt,
           paid: 0,
-          status: 'Unpaid',
+          status: computeInvoiceStatus(totalAmt, 0, dueISO),
           serviceName: srv?.name,
         },
         ...invoices,
@@ -493,8 +499,28 @@ export function App() {
     );
   }
 
+  const effectiveSaudi = saudiEmployees.map((emp) => {
+    const left = daysUntil(emp.renewalDate);
+    const status: SaudiEmployee['status'] =
+      left < 0 ? 'Overdue' : left <= 30 ? 'Near Renewal' : 'Valid';
+    return { ...emp, status };
+  });
+
+  const effectiveKhedma = khedmaSubs.map((sub) => {
+    const left = daysUntil(sub.nextRenewal);
+    const status: KhedmaSubscription['status'] =
+      sub.status === 'Cancelled'
+        ? 'Cancelled'
+        : left < 0
+        ? 'Overdue'
+        : left <= 7
+        ? 'Due Soon'
+        : 'Valid';
+    return { ...sub, daysLeft: left, status };
+  });
+
   const headerNotifications = [
-    ...invoices
+    ...effectiveInvoices
       .filter((inv) => inv.status === 'Overdue')
       .slice(0, 4)
       .map((inv) => ({
@@ -508,7 +534,7 @@ export function App() {
     ...clients
       .flatMap((c) =>
         c.documents
-          .map((d) => ({ ...d, clientName: c.companyName, daysLeft: daysUntil(d.expiryDate) }))
+          .map((d) => ({ ...d, clientId: c.id, clientName: c.companyName, daysLeft: daysUntil(d.expiryDate) }))
           .filter((d) => d.daysLeft <= 60)
       )
       .sort((a, b) => a.daysLeft - b.daysLeft)
@@ -520,6 +546,7 @@ export function App() {
         badge: doc.daysLeft < 0 ? `${Math.abs(doc.daysLeft)}d overdue` : `${doc.daysLeft}d left`,
         tone: 'amber' as const,
         target: 'client-dossier' as const,
+        clientId: doc.clientId,
       })),
     ...tasks
       .filter((tk) => tk.priority === 'High' && tk.status !== 'Completed')
@@ -544,6 +571,7 @@ export function App() {
         onOpenSearch={() => setSearchOpen(true)}
         notifications={headerNotifications}
         onNavigate={setActivePage}
+        onOpenClient={openDossier}
         onOpenAdminTab={(tab) => {
           setAdminTab(tab);
           setActivePage('staff-security');
@@ -604,7 +632,7 @@ export function App() {
                 clients={clients}
                 agreements={agreements}
                 quotations={quotations}
-                invoices={invoices}
+                invoices={effectiveInvoices}
                 tasks={tasks}
                 onNavigate={setActivePage}
                 onOpenAddModal={setAddModalType}
@@ -616,7 +644,7 @@ export function App() {
                 clients={clients}
                 selectedClientId={selectedClientId}
                 onSelectClient={setSelectedClientId}
-                invoices={invoices}
+                invoices={effectiveInvoices}
                 tasks={tasks}
                 saudiEmployees={saudiEmployees}
                 onUpdateClient={(updated) =>
@@ -630,6 +658,7 @@ export function App() {
                 tasks={tasks}
                 clients={clients}
                 lang={lang}
+                adminName={adminName}
                 saveError={saveError}
                 completedTaskId={feedback?.completedTaskId}
                 onAddTask={(task) => saveTasks([{ ...task, id: `tk-${Date.now()}` }, ...tasks])}
@@ -648,7 +677,7 @@ export function App() {
                 clients={clients}
                 agreements={agreements}
                 quotations={quotations}
-                invoices={invoices}
+                invoices={effectiveInvoices}
                 services={services}
                 onNavigate={setActivePage}
                 onOpenDossier={openDossier}
@@ -678,7 +707,7 @@ export function App() {
                       return {
                         ...inv,
                         paid,
-                        status: paid >= inv.total ? 'Paid' : 'Partial',
+                        status: computeInvoiceStatus(inv.total, paid, inv.dueDate),
                       };
                     })
                   );
@@ -700,8 +729,8 @@ export function App() {
               <ComplianceSecurityViews
                 page={activePage}
                 clients={clients}
-                saudiEmployees={saudiEmployees}
-                khedmaSubs={khedmaSubs}
+                saudiEmployees={effectiveSaudi}
+                khedmaSubs={effectiveKhedma}
                 staffUsers={staffUsers}
                 auditLogs={auditLogs}
                 vendors={vendors}
@@ -712,16 +741,17 @@ export function App() {
                 onDeleteSaudi={(id) => setSaudiEmployees((prev) => prev.filter((e) => e.id !== id))}
                 onRenewKhedma={(id) =>
                   setKhedmaSubs((prev) =>
-                    prev.map((s) =>
-                      s.id === id
-                        ? {
-                            ...s,
-                            daysLeft: s.daysLeft + 30,
-                            nextRenewal: addDaysISO(s.nextRenewal, 30),
-                            status: 'Valid',
-                          }
-                        : s
-                    )
+                    prev.map((s) => {
+                      if (s.id !== id) return s;
+                      const base = daysUntil(s.nextRenewal) < 0 ? todayISO() : s.nextRenewal;
+                      const nextRenewal = addDaysISO(base, 30);
+                      return {
+                        ...s,
+                        nextRenewal,
+                        daysLeft: daysUntil(nextRenewal),
+                        status: 'Valid',
+                      };
+                    })
                   )
                 }
                 onCancelKhedma={(id) =>
@@ -790,9 +820,12 @@ export function App() {
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
         clients={clients}
-        invoices={invoices}
+        invoices={effectiveInvoices}
         agreements={agreements}
         tasks={tasks}
+        quotations={quotations}
+        saudiEmployees={effectiveSaudi}
+        khedmaSubs={effectiveKhedma}
         onNavigate={setActivePage}
         onOpenDossier={openDossier}
       />

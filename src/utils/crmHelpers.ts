@@ -33,13 +33,10 @@ export function calendarDateKey(value: unknown): string | undefined {
 }
 
 export function addDaysISO(baseISO: string, days: number): string {
-  const parsed = new Date(baseISO);
-  const dt = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
-  dt.setDate(dt.getDate() + days);
-  const y = dt.getFullYear();
-  const m = String(dt.getMonth() + 1).padStart(2, '0');
-  const d = String(dt.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  const key = calendarDateKey(baseISO) ?? todayRiyadhISO();
+  const dt = new Date(`${key}T00:00:00Z`);
+  dt.setUTCDate(dt.getUTCDate() + days);
+  return dt.toISOString().slice(0, 10);
 }
 
 export function formatDisplayDate(iso: string): string {
@@ -53,10 +50,22 @@ export function formatDisplayDate(iso: string): string {
 }
 
 export function daysUntil(dateStr: string): number {
-  const target = new Date(dateStr);
+  const key = calendarDateKey(dateStr);
+  const target = key ? new Date(`${key}T00:00:00Z`) : new Date(dateStr);
   if (Number.isNaN(target.getTime())) return 0;
-  const today = new Date(todayISO());
+  const today = new Date(`${todayRiyadhISO()}T00:00:00Z`);
   return Math.ceil((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+export function computeInvoiceStatus(
+  total: number,
+  paid: number,
+  dueDate: string
+): 'Paid' | 'Partial' | 'Overdue' | 'Unpaid' {
+  if (paid >= total) return 'Paid';
+  if (daysUntil(dueDate) < 0) return 'Overdue';
+  if (paid > 0) return 'Partial';
+  return 'Unpaid';
 }
 
 export function isOverdueDate(dateStr: string): boolean {
