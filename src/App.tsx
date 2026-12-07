@@ -7,6 +7,7 @@ import { loadCollectionFromPostgres, syncCollectionToPostgres } from './lib/crmD
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { InvoicePrintModal } from './components/InvoicePrintModal';
 import { NewInvoiceView } from './components/NewInvoiceView';
+import { NewStaffPayload } from './components/AddEmployeeModal';
 import { SettingsView } from './components/SettingsView';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
@@ -577,6 +578,28 @@ export function App() {
     }
   };
 
+  const handleAddStaffMember = (newEmp: NewStaffPayload) => {
+    const created: StaffUser = {
+      id: `st-${Date.now()}`,
+      fullName: newEmp.fullName,
+      username: newEmp.username,
+      email: newEmp.email,
+      role: newEmp.role,
+      department: newEmp.department,
+      jobTitle: newEmp.jobTitle,
+      phone: newEmp.phone,
+      avatarDataUrl: newEmp.avatarDataUrl,
+      employeeCode: newEmp.employeeCode,
+      joinedDate: newEmp.joinedDate,
+      permissions: newEmp.permissions,
+      twoFA: true,
+      status: 'Active',
+      lastLogin: 'Invited just now',
+    };
+    saveStaffUsers([...staffUsers, created]);
+    logAudit('Employee Added', 'Admin & Backups', `${newEmp.fullName} (${newEmp.department})`);
+  };
+
   if (!authSession) {
     return (
       <AuthView
@@ -992,6 +1015,14 @@ export function App() {
                 auditLogs={auditLogs}
                 onLogAudit={logAudit}
                 onOpenAddStaff={() => setAddModalType('staff')}
+                onAddStaff={handleAddStaffMember}
+                onToggleStaffStatus={(id) =>
+                  setStaffUsers((prev) =>
+                    prev.map((u) =>
+                      u.id === id ? { ...u, status: u.status === 'Active' ? 'Suspended' : 'Active' } : u
+                    )
+                  )
+                }
                 onToggle2FA={(id) =>
                   setStaffUsers((prev) =>
                     prev.map((u) => (u.id === id ? { ...u, twoFA: !u.twoFA } : u))
@@ -999,6 +1030,13 @@ export function App() {
                 }
                 onDownloadBackup={handleDownloadBackup}
                 onImportBackup={handleImportBackup}
+                workspaceCounts={{
+                  clients: clients.length,
+                  invoices: invoices.length,
+                  agreements: agreements.length,
+                  tasks: tasks.length + workItems.length,
+                  staff: staffUsers.length,
+                }}
               />
             )}
             {activePage === 'employee-tasks' && (
@@ -1020,27 +1058,7 @@ export function App() {
                   )
                 }
                 onDelete={(id) => setWorkItems((prev) => prev.filter((w) => w.id !== id))}
-                onAddStaff={(newEmp) => {
-                  const created: StaffUser = {
-                    id: `st-${Date.now()}`,
-                    fullName: newEmp.fullName,
-                    username: newEmp.username,
-                    email: newEmp.email,
-                    role: newEmp.role,
-                    department: newEmp.department,
-                    jobTitle: newEmp.jobTitle,
-                    phone: newEmp.phone,
-                    permissions:
-                      newEmp.role === 'ADMIN'
-                        ? ['Clients', 'Invoices', 'Tasks', 'Documents', 'Admin']
-                        : ['Tasks', 'Documents'],
-                    twoFA: true,
-                    status: 'Active',
-                    lastLogin: 'Invited just now',
-                  };
-                  saveStaffUsers([...staffUsers, created]);
-                  logAudit('Employee Added', 'Admin & Backups', `${newEmp.fullName} (${newEmp.department})`);
-                }}
+                onAddStaff={handleAddStaffMember}
               />
             )}
 

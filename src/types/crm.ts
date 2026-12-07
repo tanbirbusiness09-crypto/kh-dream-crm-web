@@ -258,6 +258,9 @@ export interface StaffUser {
   department?: 'PRO' | 'Accounts' | 'Sales' | 'Support' | 'Admin';
   jobTitle?: string;
   phone?: string;
+  avatarDataUrl?: string;
+  employeeCode?: string;
+  joinedDate?: string;
   permissions: string[];
   twoFA: boolean;
   status: 'Active' | 'Suspended';

@@ -10,13 +10,10 @@ import {
   FolderKanban,
   LayoutGrid,
   List,
-  Mail,
-  Phone,
   Plus,
   Search,
   Square,
   Trash2,
-  UserCheck,
   UserPlus,
   Users,
   X,
@@ -30,11 +27,16 @@ import {
   WorkStatus,
 } from '../types/crm';
 import { addDaysISO, isOverdueDate, todayISO } from '../utils/crmHelpers';
+import {
+  AddEmployeeModal,
+  DEPARTMENTS,
+  Department,
+  EmployeeAvatar,
+  NewStaffPayload,
+} from './AddEmployeeModal';
 
 type ViewMode = 'board' | 'table' | 'employee';
-type Department = 'PRO' | 'Accounts' | 'Sales' | 'Support' | 'Admin';
 
-const DEPARTMENTS: Department[] = ['PRO', 'Accounts', 'Sales', 'Support', 'Admin'];
 const COLUMNS: WorkStatus[] = ['To Do', 'In Progress', 'Review', 'Done'];
 const PRIORITIES: TaskPriority[] = ['Urgent', 'High', 'Normal', 'Low'];
 
@@ -68,30 +70,6 @@ const PRIORITY_STYLE: Record<TaskPriority, string> = {
   Low: 'bg-slate-100 text-slate-600 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700',
 };
 
-const AVATAR_GRADIENTS = [
-  'from-[#101742] to-[#27388a]',
-  'from-[#b91c28] to-[#D31D28]',
-  'from-emerald-600 to-teal-700',
-  'from-indigo-600 to-violet-700',
-  'from-sky-600 to-blue-700',
-  'from-amber-600 to-orange-700',
-];
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'ST';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
-function getAvatarGradient(name: string): string {
-  let hash = 0;
-  for (let i = 0; i < name.length; i += 1) {
-    hash = (hash * 31 + name.charCodeAt(i)) | 0;
-  }
-  return AVATAR_GRADIENTS[Math.abs(hash) % AVATAR_GRADIENTS.length];
-}
-
 function getDueBadge(dueDate: string, status: WorkStatus): { label: string; cls: string } {
   if (!dueDate) return { label: 'No date', cls: 'text-slate-400' };
   if (status === 'Done') return { label: dueDate, cls: 'text-emerald-600 dark:text-emerald-400' };
@@ -109,16 +87,6 @@ function getDueBadge(dueDate: string, status: WorkStatus): { label: string; cls:
     };
   }
   return { label: dueDate, cls: 'text-slate-500 dark:text-slate-400' };
-}
-
-export interface NewStaffPayload {
-  fullName: string;
-  username: string;
-  email: string;
-  role: 'ADMIN' | 'MANAGER' | 'STAFF';
-  department: Department;
-  jobTitle: string;
-  phone: string;
 }
 
 interface EmployeeTasksViewProps {
@@ -161,14 +129,11 @@ export const EmployeeTasksView: React.FC<EmployeeTasksViewProps> = ({
   const [showNewTask, setShowNewTask] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
 
-  // Add Employee form state
-  const [empName, setEmpName] = useState('');
-  const [empJobTitle, setEmpJobTitle] = useState('');
-  const [empDept, setEmpDept] = useState<Department>('PRO');
-  const [empRole, setEmpRole] = useState<'ADMIN' | 'MANAGER' | 'STAFF'>('STAFF');
-  const [empEmail, setEmpEmail] = useState('');
-  const [empPhone, setEmpPhone] = useState('');
-  const [empError, setEmpError] = useState('');
+  const avatarByName = useMemo(() => {
+    const map = new Map<string, string | undefined>();
+    staff.forEach((s) => map.set(s.fullName, s.avatarDataUrl));
+    return map;
+  }, [staff]);
 
   // New Task form state
   const [taskTitle, setTaskTitle] = useState('');
@@ -242,50 +207,6 @@ export const EmployeeTasksView: React.FC<EmployeeTasksViewProps> = ({
     setShowNewTask(true);
   };
 
-  const handleCreateEmployee = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanName = empName.trim();
-    const cleanEmail = empEmail.trim().toLowerCase();
-    if (!cleanName) {
-      setEmpError('Employee full name is required.');
-      return;
-    }
-    if (!cleanEmail || !cleanEmail.includes('@')) {
-      setEmpError('Please enter a valid work email address.');
-      return;
-    }
-    if (staff.some((s) => s.email.toLowerCase() === cleanEmail)) {
-      setEmpError('An employee with this email already exists.');
-      return;
-    }
-    const baseUsername = cleanName
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '.')
-      .replace(/^\.+|\.+$/g, '') || 'staff';
-    const uniqueUsername = staff.some((s) => s.username.toLowerCase() === baseUsername)
-      ? `${baseUsername}.${Math.floor(10 + Math.random() * 89)}`
-      : baseUsername;
-
-    onAddStaff({
-      fullName: cleanName,
-      username: uniqueUsername,
-      email: cleanEmail,
-      role: empRole,
-      department: empDept,
-      jobTitle: empJobTitle.trim() || `${empDept} Specialist`,
-      phone: empPhone.trim(),
-    });
-
-    setOwnerFilter(cleanName);
-    setTaskOwner(cleanName);
-    setEmpName('');
-    setEmpJobTitle('');
-    setEmpEmail('');
-    setEmpPhone('');
-    setEmpError('');
-    setShowAddEmployee(false);
-  };
-
   const handleCreateTask = (e: React.FormEvent) => {
     e.preventDefault();
     if (!taskTitle.trim()) return;
@@ -346,10 +267,7 @@ export const EmployeeTasksView: React.FC<EmployeeTasksViewProps> = ({
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
-            onClick={() => {
-              setEmpError('');
-              setShowAddEmployee(true);
-            }}
+            onClick={() => setShowAddEmployee(true)}
             className="inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-bold shadow-xs transition hover:-translate-y-0.5 hover:bg-slate-50 dark:hover:bg-slate-800/80"
             style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
           >
@@ -512,13 +430,7 @@ export const EmployeeTasksView: React.FC<EmployeeTasksViewProps> = ({
                 }`}
                 style={isSelected ? { borderColor: '#1b2566' } : inputStyle}
               >
-                <div
-                  className={`grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-xs font-black text-white shadow-xs ${getAvatarGradient(
-                    emp.name
-                  )}`}
-                >
-                  {getInitials(emp.name)}
-                </div>
+                <EmployeeAvatar name={emp.name} avatarDataUrl={emp.profile?.avatarDataUrl} sizeClass="size-9" textClass="text-xs" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="truncate text-xs font-extrabold">{emp.name}</span>
@@ -546,10 +458,7 @@ export const EmployeeTasksView: React.FC<EmployeeTasksViewProps> = ({
 
           <button
             type="button"
-            onClick={() => {
-              setEmpError('');
-              setShowAddEmployee(true);
-            }}
+            onClick={() => setShowAddEmployee(true)}
             className="flex shrink-0 items-center gap-2 rounded-xl border border-dashed px-3.5 py-2 text-xs font-bold text-[#1b2566] transition hover:bg-slate-50 dark:text-blue-300 dark:hover:bg-slate-800/60"
             style={{ borderColor: 'var(--border-warm)' }}
           >
@@ -719,13 +628,7 @@ export const EmployeeTasksView: React.FC<EmployeeTasksViewProps> = ({
 
                           <div className="mt-2.5 flex items-center justify-between gap-2 border-t pt-2" style={{ borderColor: 'var(--border-warm)' }}>
                             <div className="flex min-w-0 items-center gap-1.5">
-                              <span
-                                className={`grid size-6 shrink-0 place-items-center rounded-lg bg-gradient-to-br text-[9px] font-black text-white ${getAvatarGradient(
-                                  item.owner
-                                )}`}
-                              >
-                                {getInitials(item.owner)}
-                              </span>
+                              <EmployeeAvatar name={item.owner} avatarDataUrl={avatarByName.get(item.owner)} sizeClass="size-6" textClass="text-[9px]" roundedClass="rounded-lg" />
                               <span className="truncate text-[11px] font-bold">{item.owner}</span>
                             </div>
 
@@ -811,13 +714,7 @@ export const EmployeeTasksView: React.FC<EmployeeTasksViewProps> = ({
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
-                            <span
-                              className={`grid size-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br text-[10px] font-black text-white ${getAvatarGradient(
-                                item.owner
-                              )}`}
-                            >
-                              {getInitials(item.owner)}
-                            </span>
+                            <EmployeeAvatar name={item.owner} avatarDataUrl={avatarByName.get(item.owner)} sizeClass="size-7" textClass="text-[10px]" roundedClass="rounded-lg" />
                             <span className="font-bold">{item.owner}</span>
                           </div>
                         </td>
@@ -876,13 +773,7 @@ export const EmployeeTasksView: React.FC<EmployeeTasksViewProps> = ({
               <div key={emp.name} className="crm-card flex flex-col rounded-2xl p-4 sm:p-5">
                 <div className="flex items-start justify-between gap-3 border-b pb-3.5" style={{ borderColor: 'var(--border-warm)' }}>
                   <div className="flex items-center gap-3">
-                    <div
-                      className={`grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-sm font-black text-white shadow-sm ${getAvatarGradient(
-                        emp.name
-                      )}`}
-                    >
-                      {getInitials(emp.name)}
-                    </div>
+                    <EmployeeAvatar name={emp.name} avatarDataUrl={emp.profile?.avatarDataUrl} sizeClass="size-11" textClass="text-sm" />
                     <div>
                       <div className="flex items-center gap-2">
                         <h3 className="text-sm font-extrabold">{emp.name}</h3>
@@ -953,143 +844,16 @@ export const EmployeeTasksView: React.FC<EmployeeTasksViewProps> = ({
 
       {/* MODAL 1: ADD EMPLOYEE */}
       {showAddEmployee && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/60 p-4 backdrop-blur-xs">
-          <div className="crm-card w-full max-w-lg overflow-hidden rounded-2xl shadow-2xl">
-            <div className="flex items-center justify-between border-b bg-gradient-to-r from-[#101742] to-[#1b2566] px-5 py-4 text-white" style={{ borderColor: 'var(--border-warm)' }}>
-              <div className="flex items-center gap-2.5">
-                <span className="grid size-9 place-items-center rounded-xl bg-white/15">
-                  <UserPlus size={18} />
-                </span>
-                <div>
-                  <h3 className="text-sm font-extrabold">Add New Employee</h3>
-                  <p className="text-[11px] text-blue-100/80">Registers staff across tasks, dossiers &amp; Admin Center</p>
-                </div>
-              </div>
-              <button type="button" onClick={() => setShowAddEmployee(false)} className="rounded-lg p-1 text-white/80 hover:bg-white/15">
-                <X size={16} />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateEmployee} className="space-y-3.5 p-5">
-              {empError && (
-                <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
-                  {empError}
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-[11px] font-bold uppercase" style={{ color: 'var(--text-muted)' }}>
-                    Full Name *
-                  </label>
-                  <input
-                    required
-                    value={empName}
-                    onChange={(e) => setEmpName(e.target.value)}
-                    placeholder="e.g., Tariq Al-Harbi"
-                    className={inputCls}
-                    style={inputStyle}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-[11px] font-bold uppercase" style={{ color: 'var(--text-muted)' }}>
-                    Job Title
-                  </label>
-                  <input
-                    value={empJobTitle}
-                    onChange={(e) => setEmpJobTitle(e.target.value)}
-                    placeholder="e.g., Senior PRO Officer"
-                    className={inputCls}
-                    style={inputStyle}
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-[11px] font-bold uppercase" style={{ color: 'var(--text-muted)' }}>
-                    Department
-                  </label>
-                  <select value={empDept} onChange={(e) => setEmpDept(e.target.value as Department)} className={inputCls} style={inputStyle}>
-                    {DEPARTMENTS.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-[11px] font-bold uppercase" style={{ color: 'var(--text-muted)' }}>
-                    CRM Access Role
-                  </label>
-                  <select
-                    value={empRole}
-                    onChange={(e) => setEmpRole(e.target.value as 'ADMIN' | 'MANAGER' | 'STAFF')}
-                    className={inputCls}
-                    style={inputStyle}
-                  >
-                    <option value="STAFF">STAFF (Operations)</option>
-                    <option value="MANAGER">MANAGER (Department Lead)</option>
-                    <option value="ADMIN">ADMIN (Full Access)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-[11px] font-bold uppercase" style={{ color: 'var(--text-muted)' }}>
-                    Work Email *
-                  </label>
-                  <div className="relative">
-                    <Mail size={13} className="absolute top-1/2 left-3 -translate-y-1/2 text-slate-400" />
-                    <input
-                      type="email"
-                      required
-                      value={empEmail}
-                      onChange={(e) => setEmpEmail(e.target.value)}
-                      placeholder="tariq@khdream.sa"
-                      className={`${inputCls} pl-8`}
-                      style={inputStyle}
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="mb-1 block text-[11px] font-bold uppercase" style={{ color: 'var(--text-muted)' }}>
-                    Phone / WhatsApp
-                  </label>
-                  <div className="relative">
-                    <Phone size={13} className="absolute top-1/2 left-3 -translate-y-1/2 text-slate-400" />
-                    <input
-                      value={empPhone}
-                      onChange={(e) => setEmpPhone(e.target.value)}
-                      placeholder="+966 5X XXX XXXX"
-                      className={`${inputCls} pl-8`}
-                      style={inputStyle}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2 border-t pt-3" style={{ borderColor: 'var(--border-warm)' }}>
-                <button
-                  type="button"
-                  onClick={() => setShowAddEmployee(false)}
-                  className="rounded-xl border px-4 py-2 text-xs font-bold"
-                  style={{ borderColor: 'var(--border-warm)' }}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#D31D28] px-4 py-2 text-xs font-bold text-white shadow-sm hover:brightness-110"
-                >
-                  <UserCheck size={14} />
-                  Save Employee
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <AddEmployeeModal
+          existingStaff={staff}
+          onClose={() => setShowAddEmployee(false)}
+          onSave={(payload) => {
+            onAddStaff(payload);
+            setOwnerFilter(payload.fullName);
+            setTaskOwner(payload.fullName);
+            setShowAddEmployee(false);
+          }}
+        />
       )}
 
       {/* MODAL 2: NEW TASK */}
