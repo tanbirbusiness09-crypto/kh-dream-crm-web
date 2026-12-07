@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useId, useState } from 'react';
 import {
   BadgeCheck,
   Calendar,
@@ -8,6 +8,7 @@ import {
   Phone,
   Shield,
   Trash2,
+  UploadCloud,
   UserCheck,
   UserPlus,
   X,
@@ -44,7 +45,7 @@ export function getAvatarGradient(name: string): string {
   return AVATAR_GRADIENTS[Math.abs(hash) % AVATAR_GRADIENTS.length];
 }
 
-export async function compressImageToDataUrl(file: File, maxSize = 220): Promise<string> {
+export async function compressImageToDataUrl(file: File, maxSize = 260): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Failed to read image file.'));
@@ -64,7 +65,7 @@ export async function compressImageToDataUrl(file: File, maxSize = 220): Promise
           return;
         }
         ctx.drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL('image/jpeg', 0.84));
+        resolve(canvas.toDataURL('image/jpeg', 0.86));
       };
       img.src = String(reader.result);
     };
@@ -92,7 +93,7 @@ export const EmployeeAvatar: React.FC<EmployeeAvatarProps> = ({
       <img
         src={avatarDataUrl}
         alt={name}
-        className={`${sizeClass} ${roundedClass} shrink-0 object-cover ring-1 ring-black/10 dark:ring-white/15`}
+        className={`${sizeClass} ${roundedClass} shrink-0 object-cover ring-1 ring-black/10 dark:ring-white/20`}
       />
     );
   }
@@ -123,30 +124,36 @@ export interface NewStaffPayload {
 
 interface AddEmployeeModalProps {
   existingStaff: StaffUser[];
+  initialStaff?: StaffUser | null;
   onClose: () => void;
-  onSave: (payload: NewStaffPayload) => void;
+  onSave: (payload: NewStaffPayload, editingId?: string) => void;
 }
 
 export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
   existingStaff,
+  initialStaff = null,
   onClose,
   onSave,
 }) => {
-  const fileRef = useRef<HTMLInputElement | null>(null);
-
+  const fileInputId = useId();
+  const isEditing = Boolean(initialStaff);
   const nextCode = `EMP-${String(existingStaff.length + 1).padStart(3, '0')}`;
-  const [fullName, setFullName] = useState('');
-  const [jobTitle, setJobTitle] = useState('');
-  const [department, setDepartment] = useState<Department>('PRO');
-  const [role, setRole] = useState<'ADMIN' | 'MANAGER' | 'STAFF'>('STAFF');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [employeeCode, setEmployeeCode] = useState(nextCode);
-  const [joinedDate, setJoinedDate] = useState(() => todayISO());
-  const [avatarDataUrl, setAvatarDataUrl] = useState<string | undefined>(undefined);
-  const [permissions, setPermissions] = useState<string[]>(['Tasks', 'Documents']);
+
+  const [fullName, setFullName] = useState(initialStaff?.fullName ?? '');
+  const [jobTitle, setJobTitle] = useState(initialStaff?.jobTitle ?? '');
+  const [department, setDepartment] = useState<Department>(initialStaff?.department ?? 'PRO');
+  const [role, setRole] = useState<'ADMIN' | 'MANAGER' | 'STAFF'>(initialStaff?.role ?? 'STAFF');
+  const [email, setEmail] = useState(initialStaff?.email ?? '');
+  const [phone, setPhone] = useState(initialStaff?.phone ?? '');
+  const [employeeCode, setEmployeeCode] = useState(initialStaff?.employeeCode ?? nextCode);
+  const [joinedDate, setJoinedDate] = useState(initialStaff?.joinedDate ?? todayISO());
+  const [avatarDataUrl, setAvatarDataUrl] = useState<string | undefined>(initialStaff?.avatarDataUrl);
+  const [permissions, setPermissions] = useState<string[]>(
+    initialStaff?.permissions ?? ['Tasks', 'Documents']
+  );
   const [error, setError] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
 
   const handleRoleChange = (nextRole: 'ADMIN' | 'MANAGER' | 'STAFF') => {
     setRole(nextRole);
@@ -174,7 +181,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
     setUploading(true);
     setError('');
     try {
-      const compressed = await compressImageToDataUrl(file, 240);
+      const compressed = await compressImageToDataUrl(file, 260);
       setAvatarDataUrl(compressed);
     } catch {
       setError('Could not process image. Please try another photo.');
@@ -195,33 +202,44 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
       setError('Please enter a valid work email address.');
       return;
     }
-    if (existingStaff.some((s) => s.email.toLowerCase() === cleanEmail)) {
+    if (
+      existingStaff.some(
+        (s) => s.email.toLowerCase() === cleanEmail && s.id !== initialStaff?.id
+      )
+    ) {
       setError('An employee with this email already exists.');
       return;
     }
 
     const baseUsername =
+      initialStaff?.username ||
       cleanName
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '.')
-        .replace(/^\.+|\.+$/g, '') || 'staff';
-    const uniqueUsername = existingStaff.some((s) => s.username.toLowerCase() === baseUsername)
-      ? `${baseUsername}.${Math.floor(10 + Math.random() * 89)}`
-      : baseUsername;
+        .replace(/^\.+|\.+$/g, '') ||
+      'staff';
 
-    onSave({
-      fullName: cleanName,
-      username: uniqueUsername,
-      email: cleanEmail,
-      role,
-      department,
-      jobTitle: jobTitle.trim() || `${department} Specialist`,
-      phone: phone.trim(),
-      avatarDataUrl,
-      employeeCode: employeeCode.trim() || nextCode,
-      joinedDate,
-      permissions: permissions.length > 0 ? permissions : ['Tasks'],
-    });
+    const uniqueUsername =
+      !isEditing && existingStaff.some((s) => s.username.toLowerCase() === baseUsername)
+        ? `${baseUsername}.${Math.floor(10 + Math.random() * 89)}`
+        : baseUsername;
+
+    onSave(
+      {
+        fullName: cleanName,
+        username: uniqueUsername,
+        email: cleanEmail,
+        role,
+        department,
+        jobTitle: jobTitle.trim() || `${department} Specialist`,
+        phone: phone.trim(),
+        avatarDataUrl,
+        employeeCode: employeeCode.trim() || nextCode,
+        joinedDate,
+        permissions: permissions.length > 0 ? permissions : ['Tasks'],
+      },
+      initialStaff?.id
+    );
   };
 
   const inputCls =
@@ -229,28 +247,39 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
   const inputStyle = { borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' };
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/65 p-4 backdrop-blur-xs">
-      <div className="crm-card my-auto w-full max-w-2xl overflow-hidden rounded-2xl shadow-2xl">
+    <div
+      className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/70 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="crm-card my-auto w-full max-w-2xl overflow-hidden rounded-3xl border border-white/15 shadow-[0_28px_70px_-15px_rgba(16,23,66,0.65)]"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Top Modal Header */}
-        <div className="flex items-center justify-between bg-gradient-to-r from-[#101742] via-[#1b2566] to-[#232f7d] px-6 py-4 text-white">
-          <div className="flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-xl bg-white/15 ring-1 ring-white/20">
-              <UserPlus size={19} />
-            </span>
-            <div>
-              <h3 className="text-base font-extrabold tracking-tight">Add New Employee</h3>
-              <p className="text-[11px] text-blue-100/80">
-                Upload profile photo, assign role &amp; sync across Tasks &amp; Admin Center
-              </p>
+        <div className="relative overflow-hidden bg-gradient-to-r from-[#0d143b] via-[#1b2566] to-[#28358a] px-6 py-4 text-white">
+          <div className="pointer-events-none absolute -top-10 -right-10 size-32 rounded-full bg-[#D31D28]/25 blur-2xl" />
+          <div className="relative flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 place-items-center rounded-xl bg-white/15 ring-1 ring-white/25 shadow-inner">
+                <UserPlus size={19} />
+              </span>
+              <div>
+                <h3 className="text-base font-extrabold tracking-tight">
+                  {isEditing ? 'Edit Employee Profile' : 'Add New Employee'}
+                </h3>
+                <p className="text-[11px] text-blue-100/80">
+                  Upload profile photo, configure department role &amp; sync workspace access
+                </p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-xl p-1.5 text-white/80 transition hover:bg-white/15 hover:text-white"
+            >
+              <X size={17} />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-white/80 transition hover:bg-white/15 hover:text-white"
-          >
-            <X size={17} />
-          </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 p-5 sm:p-6">
@@ -260,32 +289,61 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
             </div>
           )}
 
-          {/* Live Employee ID Badge + Photo Uploader */}
-          <div
-            className="flex flex-col items-center gap-4 rounded-2xl border p-4 sm:flex-row sm:justify-between"
-            style={{
-              borderColor: 'var(--border-warm)',
-              background: 'linear-gradient(135deg, rgba(27,37,102,0.06), rgba(211,29,40,0.04))',
+          {/* Hidden native file input linked cleanly via htmlFor */}
+          <input
+            id={fileInputId}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(e) => {
+              void handlePhotoSelect(e.target.files?.[0]);
+              e.target.value = '';
             }}
+          />
+
+          {/* Interactive Photo Dropzone + Live Employee ID Badge Preview */}
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragActive(true);
+            }}
+            onDragLeave={() => setDragActive(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragActive(false);
+              void handlePhotoSelect(e.dataTransfer.files?.[0]);
+            }}
+            className={`flex flex-col items-center gap-4 rounded-2xl border-2 p-4 transition sm:flex-row sm:justify-between ${
+              dragActive
+                ? 'border-[#1b2566] bg-[#1b2566]/10 dark:border-blue-400'
+                : 'border-dashed'
+            }`}
+            style={
+              dragActive
+                ? undefined
+                : {
+                    borderColor: 'var(--border-warm)',
+                    background:
+                      'linear-gradient(135deg, rgba(16,23,66,0.06), rgba(211,29,40,0.04))',
+                  }
+            }
           >
             <div className="flex items-center gap-4">
-              <div className="relative">
+              <label htmlFor={fileInputId} className="group relative cursor-pointer">
                 <EmployeeAvatar
                   name={fullName || 'New Staff'}
                   avatarDataUrl={avatarDataUrl}
-                  sizeClass="size-16"
+                  sizeClass="size-18"
                   textClass="text-lg"
                   roundedClass="rounded-2xl"
                 />
-                <button
-                  type="button"
-                  onClick={() => fileRef.current?.click()}
-                  title="Upload Photo"
-                  className="absolute -right-1.5 -bottom-1.5 grid size-7 place-items-center rounded-full bg-[#D31D28] text-white shadow-md ring-2 ring-white transition hover:scale-105 dark:ring-slate-900"
-                >
+                <span className="absolute inset-0 grid place-items-center rounded-2xl bg-slate-950/50 text-white opacity-0 transition group-hover:opacity-100">
+                  <Camera size={18} />
+                </span>
+                <span className="absolute -right-1.5 -bottom-1.5 grid size-7 place-items-center rounded-full bg-[#D31D28] text-white shadow-md ring-2 ring-white transition group-hover:scale-110 dark:ring-slate-900">
                   <Camera size={13} />
-                </button>
-              </div>
+                </span>
+              </label>
 
               <div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -301,37 +359,30 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
                 </div>
                 <div className="mt-1 flex items-center gap-1.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
                   <BadgeCheck size={13} />
-                  <span>Active Directory Profile Preview</span>
+                  <span>
+                    {avatarDataUrl
+                      ? 'Profile Photo Ready'
+                      : 'Click photo or drag & drop image here'}
+                  </span>
                 </div>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  void handlePhotoSelect(e.target.files?.[0]);
-                  e.target.value = '';
-                }}
-              />
-              <button
-                type="button"
-                disabled={uploading}
-                onClick={() => fileRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition hover:border-[#1b2566]"
-                style={inputStyle}
+              <label
+                htmlFor={fileInputId}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border bg-[#101742] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:brightness-110"
+                style={{ borderColor: 'transparent' }}
               >
-                <Camera size={14} className="text-[#1b2566] dark:text-blue-400" />
+                <UploadCloud size={14} />
                 {uploading ? 'Optimizing...' : avatarDataUrl ? 'Change Photo' : 'Upload Photo'}
-              </button>
+              </label>
               {avatarDataUrl && (
                 <button
                   type="button"
                   onClick={() => setAvatarDataUrl(undefined)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-rose-200 px-2.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:hover:bg-rose-950/50"
+                  title="Remove Photo"
+                  className="inline-flex items-center gap-1 rounded-xl border border-rose-200 px-2.5 py-2 text-xs font-bold text-rose-600 transition hover:bg-rose-50 dark:border-rose-900 dark:hover:bg-rose-950/50"
                 >
                   <Trash2 size={13} />
                 </button>
@@ -505,7 +556,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
               className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#b91c28] to-[#D31D28] px-5 py-2 text-xs font-bold text-white shadow-sm hover:brightness-110"
             >
               <UserCheck size={14} />
-              Save Employee Profile
+              {isEditing ? 'Update Employee' : 'Save Employee Profile'}
             </button>
           </div>
         </form>

@@ -4,6 +4,7 @@ import {
   Activity,
   BadgeCheck,
   Building2,
+  Camera,
   Check,
   Database,
   Download,
@@ -13,6 +14,7 @@ import {
   KeyRound,
   Laptop,
   Lock,
+  Pencil,
   Plus,
   Search,
   Shield,
@@ -22,7 +24,12 @@ import {
   Users,
 } from 'lucide-react';
 import { AdminTab, AuditLogEntry, CompanySettings, SecuritySettings, StaffUser } from '../types/crm';
-import { AddEmployeeModal, EmployeeAvatar, NewStaffPayload } from './AddEmployeeModal';
+import {
+  AddEmployeeModal,
+  EmployeeAvatar,
+  NewStaffPayload,
+  compressImageToDataUrl,
+} from './AddEmployeeModal';
 
 interface WorkspaceCounts {
   clients: number;
@@ -38,7 +45,9 @@ interface AdminCenterViewProps {
   adminName: string;
   adminEmail: string;
   adminPhone: string;
+  adminAvatar?: string;
   onUpdateAdminProfile: (name: string, email: string, phone: string) => void;
+  onUpdateAdminAvatar?: (avatarDataUrl?: string) => void;
   companySettings: CompanySettings;
   onUpdateCompanySettings: (next: CompanySettings) => void;
   securitySettings: SecuritySettings;
@@ -48,6 +57,7 @@ interface AdminCenterViewProps {
   onLogAudit: (event: string, category: AuditLogEntry['category'], details: string) => void;
   onOpenAddStaff: () => void;
   onAddStaff?: (payload: NewStaffPayload) => void;
+  onUpdateStaff?: (id: string, payload: NewStaffPayload) => void;
   onToggleStaffStatus?: (id: string) => void;
   onToggle2FA: (id: string) => void;
   onDownloadBackup: () => void;
@@ -67,7 +77,9 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
   adminName,
   adminEmail,
   adminPhone,
+  adminAvatar,
   onUpdateAdminProfile,
+  onUpdateAdminAvatar,
   companySettings,
   onUpdateCompanySettings,
   securitySettings,
@@ -77,6 +89,7 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
   onLogAudit,
   onOpenAddStaff,
   onAddStaff,
+  onUpdateStaff,
   onToggleStaffStatus,
   onToggle2FA,
   onDownloadBackup,
@@ -108,6 +121,7 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
   const [staffSearch, setStaffSearch] = useState('');
   const [staffRoleFilter, setStaffRoleFilter] = useState<string>('All');
   const [showAddEmployeeModal, setShowAddEmployeeModal] = useState(false);
+  const [editingStaff, setEditingStaff] = useState<StaffUser | null>(null);
 
   // Active Sessions list
   const [otherDevicesActive, setOtherDevicesActive] = useState(true);
@@ -315,20 +329,56 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
             }}
             className="crm-card space-y-4 rounded-2xl p-5 sm:p-6"
           >
-            <div className="flex items-center gap-3.5 border-b pb-4" style={{ borderColor: 'var(--border-warm)' }}>
-              <EmployeeAvatar name={nameInput || adminName} sizeClass="size-14" textClass="text-base" roundedClass="rounded-2xl" />
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-base font-extrabold">{nameInput || adminName}</h3>
-                  <span className="rounded-full bg-[#101742] px-2.5 py-0.5 text-[10px] font-bold text-white">
-                    ADMIN
+            <div className="flex items-center justify-between gap-3 border-b pb-4" style={{ borderColor: 'var(--border-warm)' }}>
+              <div className="flex items-center gap-3.5">
+                <label htmlFor="admin-avatar-file" className="group relative cursor-pointer">
+                  <EmployeeAvatar
+                    name={nameInput || adminName}
+                    avatarDataUrl={adminAvatar}
+                    sizeClass="size-16"
+                    textClass="text-base"
+                    roundedClass="rounded-2xl"
+                  />
+                  <span className="absolute -right-1.5 -bottom-1.5 grid size-6 place-items-center rounded-full bg-[#D31D28] text-white shadow ring-2 ring-white transition group-hover:scale-110 dark:ring-slate-900">
+                    <Camera size={12} />
                   </span>
-                </div>
-                <div className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                  <BadgeCheck size={13} />
-                  <span>Verified Workspace Administrator</span>
+                </label>
+                <input
+                  id="admin-avatar-file"
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file || !onUpdateAdminAvatar) return;
+                    const dataUrl = await compressImageToDataUrl(file, 260);
+                    onUpdateAdminAvatar(dataUrl);
+                    flashSaved('Admin profile photo updated');
+                  }}
+                />
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-base font-extrabold">{nameInput || adminName}</h3>
+                    <span className="rounded-full bg-[#101742] px-2.5 py-0.5 text-[10px] font-bold text-white">
+                      ADMIN
+                    </span>
+                  </div>
+                  <div className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                    <BadgeCheck size={13} />
+                    <span>Verified Workspace Administrator</span>
+                  </div>
                 </div>
               </div>
+              {onUpdateAdminAvatar && (
+                <label
+                  htmlFor="admin-avatar-file"
+                  className="cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-bold transition hover:border-[#1b2566]"
+                  style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                >
+                  {adminAvatar ? 'Change Photo' : 'Upload Photo'}
+                </label>
+              )}
             </div>
 
             <div className="space-y-3">
@@ -679,6 +729,20 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
                       </td>
                       <td className="py-3 text-end">
                         <div className="inline-flex items-center gap-1.5">
+                          {onUpdateStaff && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingStaff(u);
+                                setShowAddEmployeeModal(true);
+                              }}
+                              title="Edit Employee & Photo"
+                              className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold hover:border-[#1b2566]"
+                              style={{ borderColor: 'var(--border-warm)' }}
+                            >
+                              <Pencil size={12} /> Edit
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => {
@@ -950,15 +1014,25 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
         </div>
       )}
 
-      {/* Shared Add Employee Modal (with Photo Upload) */}
+      {/* Shared Add / Edit Employee Modal (with Photo Upload) */}
       {showAddEmployeeModal && onAddStaff && (
         <AddEmployeeModal
           existingStaff={staffUsers}
-          onClose={() => setShowAddEmployeeModal(false)}
-          onSave={(payload) => {
-            onAddStaff(payload);
+          initialStaff={editingStaff}
+          onClose={() => {
             setShowAddEmployeeModal(false);
-            flashSaved(`Added ${payload.fullName} to team`);
+            setEditingStaff(null);
+          }}
+          onSave={(payload, editingId) => {
+            if (editingId && onUpdateStaff) {
+              onUpdateStaff(editingId, payload);
+              flashSaved(`Updated ${payload.fullName}'s profile`);
+            } else {
+              onAddStaff(payload);
+              flashSaved(`Added ${payload.fullName} to team`);
+            }
+            setShowAddEmployeeModal(false);
+            setEditingStaff(null);
           }}
         />
       )}

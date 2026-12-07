@@ -7,7 +7,7 @@ import { loadCollectionFromPostgres, syncCollectionToPostgres } from './lib/crmD
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { InvoicePrintModal } from './components/InvoicePrintModal';
 import { NewInvoiceView } from './components/NewInvoiceView';
-import { NewStaffPayload } from './components/AddEmployeeModal';
+import { AddEmployeeModal, NewStaffPayload } from './components/AddEmployeeModal';
 import { SettingsView } from './components/SettingsView';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
@@ -167,6 +167,7 @@ export function App() {
   const [adminName, setAdminName] = usePersistedState('kh_crm_admin_name', 'KH Rahul');
   const [adminEmail, setAdminEmail] = usePersistedState('kh_crm_admin_email', 'admin@khdream.sa');
   const [adminPhone, setAdminPhone] = usePersistedState('kh_crm_admin_phone', '+966 50 482 9102');
+  const [adminAvatar, setAdminAvatar] = usePersistedState<string | undefined>('kh_crm_admin_avatar', undefined);
   const [lang, setLang] = usePersistedState<Language>('kh_crm_lang', 'en');
   const [darkMode, setDarkMode] = usePersistedState('kh_crm_dark', false);
   const [companySettings, setCompanySettings] = usePersistedState<CompanySettings>(
@@ -600,6 +601,29 @@ export function App() {
     logAudit('Employee Added', 'Admin & Backups', `${newEmp.fullName} (${newEmp.department})`);
   };
 
+  const handleUpdateStaffMember = (id: string, nextEmp: NewStaffPayload) => {
+    saveStaffUsers(
+      staffUsers.map((u) =>
+        u.id === id
+          ? {
+              ...u,
+              fullName: nextEmp.fullName,
+              email: nextEmp.email,
+              role: nextEmp.role,
+              department: nextEmp.department,
+              jobTitle: nextEmp.jobTitle,
+              phone: nextEmp.phone,
+              avatarDataUrl: nextEmp.avatarDataUrl,
+              employeeCode: nextEmp.employeeCode,
+              joinedDate: nextEmp.joinedDate,
+              permissions: nextEmp.permissions,
+            }
+          : u
+      )
+    );
+    logAudit('Employee Updated', 'Admin & Backups', `Updated profile for ${nextEmp.fullName}`);
+  };
+
   if (!authSession) {
     return (
       <AuthView
@@ -1002,11 +1026,13 @@ export function App() {
                 adminName={adminName}
                 adminEmail={adminEmail}
                 adminPhone={adminPhone}
+                adminAvatar={adminAvatar}
                 onUpdateAdminProfile={(name, email, phone) => {
                   setAdminName(name);
                   setAdminEmail(email);
                   setAdminPhone(phone);
                 }}
+                onUpdateAdminAvatar={setAdminAvatar}
                 companySettings={companySettings}
                 onUpdateCompanySettings={setCompanySettings}
                 securitySettings={securitySettings}
@@ -1016,6 +1042,7 @@ export function App() {
                 onLogAudit={logAudit}
                 onOpenAddStaff={() => setAddModalType('staff')}
                 onAddStaff={handleAddStaffMember}
+                onUpdateStaff={handleUpdateStaffMember}
                 onToggleStaffStatus={(id) =>
                   setStaffUsers((prev) =>
                     prev.map((u) =>
@@ -1100,7 +1127,7 @@ export function App() {
       )}
 
       <AddRecordModal
-        type={addModalType}
+        type={addModalType === 'staff' ? null : addModalType}
         clients={clients}
         services={services}
         planPrices={planPrices}
@@ -1109,6 +1136,17 @@ export function App() {
         onClose={() => setAddModalType(null)}
         onSave={handleSaveModal}
       />
+
+      {addModalType === 'staff' && (
+        <AddEmployeeModal
+          existingStaff={staffUsers}
+          onClose={() => setAddModalType(null)}
+          onSave={(payload) => {
+            handleAddStaffMember(payload);
+            setAddModalType(null);
+          }}
+        />
+      )}
 
       <InvoicePrintModal
         open={Boolean(printInvoice)}
