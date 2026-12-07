@@ -116,8 +116,32 @@ const defaultSecuritySettings: SecuritySettings = {
 const defaultVendors = ['Direct Placement', 'Al-Riyadh HR Solutions', 'Nitaqat Partner Co.'];
 const defaultPlanPrices: PlanPricing = { Basic: 500, Standard: 950, Premium: 1500 };
 
+const VALID_PAGES: readonly PageId[] = [
+  'dashboard',
+  'client-dossier',
+  'client-list',
+  'client-tasks',
+  'agreements',
+  'quotations',
+  'new-invoice',
+  'invoices',
+  'manage-services',
+  'saudization',
+  'khedma',
+  'staff-security',
+  'employee-tasks',
+];
+
+function parseRouteFromHash(): { page: PageId; clientId?: string } {
+  const raw = window.location.hash.replace(/^#\/?/, '').trim();
+  if (!raw) return { page: 'dashboard' };
+  const [segment, param] = raw.split('/');
+  const page = VALID_PAGES.includes(segment as PageId) ? (segment as PageId) : 'dashboard';
+  return { page, clientId: param || undefined };
+}
+
 export function App() {
-  const [activePage, setActivePage] = useState<PageId>('dashboard');
+  const [activePage, setActivePage] = useState<PageId>(() => parseRouteFromHash().page);
   const [adminTab, setAdminTab] = useState<AdminTab>('profile');
   const [clientEditor, setClientEditor] = useState<{ open: boolean; client: Client | null }>({
     open: false,
@@ -147,7 +171,11 @@ export function App() {
   const [unlockPass, setUnlockPass] = useState('');
 
   const [clients, setClients, saveClients] = usePersistedState<Client[]>('kh_crm_clients', isDemoWorkspace ? dashboardDemoData.clients : initialClients);
-  const [selectedClientId, setSelectedClientId] = useState<string>(() => clients[0]?.id ?? initialClients[0].id);
+  const [selectedClientId, setSelectedClientId] = useState<string>(() => {
+    const fromHash = parseRouteFromHash().clientId;
+    if (fromHash && clients.some((c) => c.id === fromHash)) return fromHash;
+    return clients[0]?.id ?? initialClients[0].id;
+  });
   const [agreements, setAgreements, saveAgreements] = usePersistedState<Agreement[]>('kh_crm_agreements', isDemoWorkspace ? dashboardDemoData.agreements : initialAgreements);
   const [quotations, setQuotations, saveQuotations] = usePersistedState<Quotation[]>('kh_crm_quotations', isDemoWorkspace ? dashboardDemoData.quotations : initialQuotations);
   const [invoices, setInvoices, saveInvoices] = usePersistedState<Invoice[]>('kh_crm_invoices', isDemoWorkspace ? dashboardDemoData.invoices : initialInvoices);
@@ -162,6 +190,26 @@ export function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
   }, [darkMode]);
+
+  useEffect(() => {
+    const nextHash =
+      activePage === 'client-dossier' && selectedClientId
+        ? `#/client-dossier/${selectedClientId}`
+        : `#/${activePage}`;
+    if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash;
+    }
+  }, [activePage, selectedClientId]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const parsed = parseRouteFromHash();
+      setActivePage(parsed.page);
+      if (parsed.clientId) setSelectedClientId(parsed.clientId);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   useEffect(() => {
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
