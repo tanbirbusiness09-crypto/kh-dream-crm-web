@@ -670,15 +670,19 @@ export function App() {
           if (user.mobile) setAdminPhone(user.mobile);
           logAudit('Signed In', 'Logins', `Authenticated ${user.email} (${user.provider})`);
         }}
-        onDemoAccess={() => {
-          setAuthSession({
-            id: 'local-guest',
-            email: adminEmail,
-            fullName: adminName,
-            mobile: adminPhone,
-            provider: 'local',
-          });
-        }}
+        onDemoAccess={
+          isDemoWorkspace
+            ? () => {
+                setAuthSession({
+                  id: 'local-guest',
+                  email: adminEmail,
+                  fullName: adminName,
+                  mobile: adminPhone,
+                  provider: 'local',
+                });
+              }
+            : undefined
+        }
       />
     );
   }

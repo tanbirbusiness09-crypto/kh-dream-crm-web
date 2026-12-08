@@ -601,7 +601,9 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onDemoAcces
             </div>
 
             <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500 dark:text-slate-400">Default: admin@khdream.sa / password123</span>
+              <span className="text-slate-500 dark:text-slate-400">
+                {isSupabaseConfigured ? 'Secured with Supabase Auth & RLS' : 'Default: admin@khdream.sa / password123'}
+              </span>
               <button
                 type="button"
                 onClick={() => {
