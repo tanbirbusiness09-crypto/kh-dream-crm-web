@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Outfit:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="icon" type="image/jpeg" href="./kh-logo.jpg" />
+    <link rel="preload" as="image" href="./kh-logo-loading.webp" />
+    <title>KH Dream CRM | Business Operations Workspace</title>
+    <script>
+      try {
+        const query = new URLSearchParams(location.search);
+        const prefix = query.get('demo') !== '1' ? '' : query.get('sample') === 'trends' ? 'demo_trends_' : 'demo_';
+        document.documentElement.classList.toggle('dark', localStorage.getItem(prefix + 'kh_crm_dark') === 'true');
+        if (localStorage.getItem(prefix + 'kh_crm_lang') === '"ar"') {
+          document.documentElement.lang = 'ar';
+          document.documentElement.dir = 'rtl';
+        }
+      } catch {}
+    </script>
+    <style>
+      #crm-bootstrap {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        background: #f4f6fb;
+      }
+      .dark #crm-bootstrap { background: #0b1020; }
+      #crm-bootstrap img { width: 110px; height: auto; }
+      #crm-bootstrap [lang="ar"], html[lang="ar"] #crm-bootstrap [lang="en"] { display: none; }
+      html[lang="ar"] #crm-bootstrap [lang="ar"] { display: inline; }
+      .crm-loading-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      .crm-logo-pulse { animation: crm-logo-pulse 1.5s ease-in-out infinite; }
+      .dark .crm-logo-pulse { filter: brightness(1.26) drop-shadow(0 2px 8px rgb(122 147 239 / 22%)); }
+      @keyframes crm-logo-pulse {
+        0%, 100% { transform: scale(.96); opacity: .8; }
+        50% { transform: scale(1.045); opacity: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .crm-logo-pulse { animation: none; }
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/index-CyeViH1U.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DJOclhd4.css">
+  </head>
+  <body>
+    <div id="root">
+      <div id="crm-bootstrap" role="status">
+        <img class="crm-logo-pulse" src="./kh-logo-loading.webp" alt="" width="110" height="80" />
+        <span class="crm-loading-label" lang="en">Loading CRM…</span>
+        <span class="crm-loading-label" lang="ar">جاري تحميل النظام…</span>
+      </div>
+    </div>
+  </body>
+</html>
