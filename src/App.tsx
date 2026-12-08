@@ -235,13 +235,27 @@ export function App() {
       loadCollectionFromPostgres<Quotation[]>(uid, 'quotations'),
       loadCollectionFromPostgres<ClientTask[]>(uid, 'tasks'),
       loadCollectionFromPostgres<CompanySettings>(uid, 'company'),
-    ]).then(([c, i, a, q, t, cfg]) => {
+      loadCollectionFromPostgres<StaffUser[]>(uid, 'staff'),
+      loadCollectionFromPostgres<WorkItem[]>(uid, 'work'),
+      loadCollectionFromPostgres<ServiceCatalogItem[]>(uid, 'services'),
+      loadCollectionFromPostgres<SaudiEmployee[]>(uid, 'saudi'),
+      loadCollectionFromPostgres<KhedmaSubscription[]>(uid, 'khedma'),
+      loadCollectionFromPostgres<SecuritySettings>(uid, 'security'),
+      loadCollectionFromPostgres<AuditLogEntry[]>(uid, 'audit'),
+    ]).then(([c, i, a, q, t, cfg, st, wk, sv, sd, kh, sec, aud]) => {
       if (c) setClients(c);
       if (i) setInvoices(i);
       if (a) setAgreements(a);
       if (q) setQuotations(q);
       if (t) setTasks(t);
       if (cfg) setCompanySettings(cfg);
+      if (st) setStaffUsers(st);
+      if (wk) setWorkItems(wk);
+      if (sv) setServices(sv);
+      if (sd) setSaudiEmployees(sd);
+      if (kh) setKhedmaSubs(kh);
+      if (sec) setSecuritySettings(sec);
+      if (aud) setAuditLogs(aud);
     });
   }, [authSession?.id, authSession?.provider]);
 
@@ -255,9 +269,31 @@ export function App() {
       void syncCollectionToPostgres(uid, 'quotations', quotations);
       void syncCollectionToPostgres(uid, 'tasks', tasks);
       void syncCollectionToPostgres(uid, 'company', companySettings);
+      void syncCollectionToPostgres(uid, 'staff', staffUsers);
+      void syncCollectionToPostgres(uid, 'work', workItems);
+      void syncCollectionToPostgres(uid, 'services', services);
+      void syncCollectionToPostgres(uid, 'saudi', saudiEmployees);
+      void syncCollectionToPostgres(uid, 'khedma', khedmaSubs);
+      void syncCollectionToPostgres(uid, 'security', securitySettings);
+      void syncCollectionToPostgres(uid, 'audit', auditLogs);
     }, 600);
     return () => window.clearTimeout(timer);
-  }, [authSession, clients, invoices, agreements, quotations, tasks, companySettings]);
+  }, [
+    authSession,
+    clients,
+    invoices,
+    agreements,
+    quotations,
+    tasks,
+    companySettings,
+    staffUsers,
+    workItems,
+    services,
+    saudiEmployees,
+    khedmaSubs,
+    securitySettings,
+    auditLogs,
+  ]);
 
   useEffect(() => {
     const nextHash =
