@@ -406,7 +406,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onDemoAcces
   };
 
   const inputCls =
-    'w-full rounded-xl border border-slate-300/90 bg-slate-50/90 py-2.5 ps-10 pe-3.5 text-sm font-semibold text-[#0b1738] shadow-[inset_0_2px_4px_rgba(16,23,66,0.06)] outline-none transition-all focus:border-[#1b2566] focus:bg-white focus:ring-2 focus:ring-[#1b2566]/15 dark:border-slate-700 dark:bg-slate-800/90 dark:text-white';
+    'w-full rounded-xl border border-slate-200/90 bg-white py-3 ps-10 pe-3.5 text-[13.5px] font-medium text-[#0b1738] placeholder:text-slate-400 outline-none transition-all focus:border-[#101742] focus:ring-4 focus:ring-[#101742]/[0.06] dark:border-slate-700 dark:bg-slate-800/80 dark:text-white dark:focus:border-blue-400';
 
   return (
     <div
@@ -504,34 +504,48 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onDemoAcces
           </div>
         </div>
 
-        {/* Right 3D Auth Form Panel */}
-        <div className="p-6 sm:p-8">
+        {/* Right Minimalist Auth Form Panel */}
+        <div className="flex flex-col justify-center p-7 sm:p-10">
           <div className="flex flex-col items-center text-center md:items-start md:text-start">
             <div className="grid size-14 place-items-center rounded-2xl bg-white p-1.5 shadow-[0_8px_20px_-6px_rgba(16,23,66,0.35)] ring-1 ring-slate-200 md:hidden">
               <TransparentLogo src="./kh-logo.jpg" alt="KH Dream Services Ltd" className="h-10 w-auto" />
             </div>
-            <h1 className="mt-3 text-xl font-black tracking-tight text-[#0b1738] md:mt-0 md:text-2xl dark:text-white">
-              Welcome Back
-            </h1>
-            <div className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-              <ShieldCheck size={12} className={isSupabaseConfigured ? 'text-emerald-500' : 'text-amber-500'} />
-              {isSupabaseConfigured ? 'PostgreSQL Cloud Connected' : 'Local Auth Mode (Ready for Supabase)'}
+            <div className="mt-3 flex items-center gap-2 md:mt-0">
+              <h1
+                className="text-2xl font-bold tracking-[-0.025em] text-[#0b1738] dark:text-white"
+                style={{ fontFamily: "'Space Grotesk', 'Plus Jakarta Sans', sans-serif" }}
+              >
+                {screen === 'signup' ? 'Create Account' : 'Welcome Back'}
+              </h1>
+              <span
+                title={isSupabaseConfigured ? 'PostgreSQL Cloud Connected' : 'Local Auth Mode'}
+                className={`size-2 rounded-full ${
+                  isSupabaseConfigured
+                    ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]'
+                    : 'bg-amber-500'
+                }`}
+              />
             </div>
+            <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+              {screen === 'signup'
+                ? 'Register with 6-digit email OTP verification'
+                : 'Sign in to access your corporate workspace'}
+            </p>
           </div>
 
-          {/* 3D Mode Switch Tabs */}
+          {/* Minimalist Segmented Switcher */}
           {(screen === 'login' || screen === 'signup') && (
-            <div className="mt-5 grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-200 bg-slate-100/90 p-1 shadow-inner dark:border-slate-700 dark:bg-slate-800/80">
+            <div className="mt-6 grid grid-cols-2 gap-1 rounded-xl bg-slate-100/90 p-1 dark:bg-slate-800/80">
               <button
                 type="button"
                 onClick={() => {
                   resetMessages();
                   setScreen('login');
                 }}
-                className={`rounded-xl py-2.5 text-xs font-extrabold transition-all ${
+                className={`rounded-lg py-2 text-xs font-semibold transition-all ${
                   screen === 'login'
-                    ? 'bg-gradient-to-b from-[#25348a] to-[#141d54] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_3px_0_#0b1033]'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                    ? 'bg-white text-[#0b1738] shadow-xs dark:bg-slate-900 dark:text-white'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                 }`}
               >
                 Sign In
@@ -542,10 +556,10 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onDemoAcces
                   resetMessages();
                   setScreen('signup');
                 }}
-                className={`rounded-xl py-2.5 text-xs font-extrabold transition-all ${
+                className={`rounded-lg py-2 text-xs font-semibold transition-all ${
                   screen === 'signup'
-                    ? 'bg-gradient-to-b from-[#ff3a47] to-[#b8111c] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_3px_0_#7d0911]'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                    ? 'bg-white text-[#0b1738] shadow-xs dark:bg-slate-900 dark:text-white'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                 }`}
               >
                 Create Account
@@ -567,7 +581,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onDemoAcces
 
         {/* 1. LOGIN FORM */}
         {screen === 'login' && (
-          <form onSubmit={handleLogin} className="mt-5 space-y-3.5">
+          <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div className="relative">
               <Mail size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
@@ -575,7 +589,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onDemoAcces
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email address (e.g. admin@khdream.sa)"
+                placeholder="Work email address"
                 className={inputCls}
               />
             </div>
@@ -600,28 +614,25 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onDemoAcces
               </button>
             </div>
 
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500 dark:text-slate-400">
-                {isSupabaseConfigured ? 'Secured with Supabase Auth & RLS' : 'Default: admin@khdream.sa / password123'}
-              </span>
+            <div className="flex items-center justify-end text-xs">
               <button
                 type="button"
                 onClick={() => {
                   resetMessages();
                   setScreen('forgot');
                 }}
-                className="font-bold text-[#dc1e2a] hover:underline"
+                className="font-semibold text-[#b91c28] transition hover:text-[#D31D28] hover:underline"
               >
-                Forgot Password?
+                Forgot password?
               </button>
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="brand-cta flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#101742] py-3 text-[13.5px] font-semibold text-white shadow-[0_8px_20px_-6px_rgba(16,23,66,0.45)] transition hover:bg-[#192466] disabled:opacity-60"
             >
-              <Lock size={15} /> {loading ? 'Signing in...' : 'Sign In to Workspace'}
+              <Lock size={14} /> {loading ? 'Signing in...' : 'Sign In'}
             </button>
           </form>
         )}
