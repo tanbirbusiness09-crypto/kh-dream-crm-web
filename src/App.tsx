@@ -1,9 +1,16 @@
-import { lazy, useEffect, useRef, useState } from 'react';
-import { Lock } from 'lucide-react';
+import { Component, ErrorInfo, lazy, ReactNode, useEffect, useRef, useState } from 'react';
+import { Lock, RefreshCw, ShieldAlert } from 'lucide-react';
 import { computeInvoiceStatus, daysUntil } from './utils/crmHelpers';
 import { AuthSessionUser, AuthView } from './components/AuthView';
 import { ClientEditorModal } from './components/ClientEditorModal';
-import { loadCollectionFromPostgres, syncCollectionToPostgres } from './lib/crmDb';
+import {
+  loadCollectionFromPostgres,
+  resolveWorkspaceContext,
+  syncCollectionToPostgres,
+  syncWorkspaceMember,
+  WorkspaceContext,
+} from './lib/crmDb';
+import { canAccessPage } from './lib/permissions';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { InvoicePrintModal } from './components/InvoicePrintModal';
 import { NewInvoiceView } from './components/NewInvoiceView';
@@ -65,6 +72,55 @@ const OperationsViews = lazy(() => import('./components/OperationsViews').then((
 const ComplianceSecurityViews = lazy(() => import('./components/ComplianceSecurityViews').then((module) => ({ default: module.ComplianceSecurityViews })));
 const AdminCenterView = lazy(() => import('./components/AdminCenterView').then((module) => ({ default: module.AdminCenterView })));
 const EmployeeTasksView = lazy(() => import('./components/EmployeeTasksView').then((module) => ({ default: module.EmployeeTasksView })));
+
+interface ChunkErrorBoundaryState {
+  hasError: boolean;
+}
+
+class ChunkErrorBoundary extends Component<
+  { resetKey: string; children: ReactNode },
+  ChunkErrorBoundaryState
+> {
+  state: ChunkErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): ChunkErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidUpdate(prevProps: { resetKey: string }) {
+    if (prevProps.resetKey !== this.props.resetKey && this.state.hasError) {
+      this.setState({ hasError: false });
+    }
+  }
+
+  componentDidCatch(_err: Error, _info: ErrorInfo) {
+    // Handled cleanly via fallback UI
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="crm-card mx-auto my-12 max-w-md rounded-2xl p-6 text-center">
+          <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-300">
+            <RefreshCw size={20} />
+          </div>
+          <h3 className="mt-3 text-base font-extrabold">Page Reload Needed</h3>
+          <p className="mt-1 text-xs" style={{ color: 'var(--text-muted)' }}>
+            A new CRM update was deployed or this module failed to load.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="brand-cta mt-4 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
+          >
+            <RefreshCw size={13} /> Reload Workspace
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 const query = new URLSearchParams(window.location.search);
 const isDemoWorkspace = query.get('demo') === '1';
@@ -204,6 +260,13 @@ export function App() {
   const [staffUsers, setStaffUsers, saveStaffUsers] = usePersistedState<StaffUser[]>('kh_crm_staff', initialStaffUsers);
   const [auditLogs, setAuditLogs] = usePersistedState<AuditLogEntry[]>('kh_crm_audit', isDemoWorkspace ? [] : initialAuditLogs);
   const [workItems, setWorkItems] = usePersistedState<WorkItem[]>('kh_crm_work', []);
+  const [workspaceCtx, setWorkspaceCtx] = useState<WorkspaceContext>({
+    workspaceOwnerId: '',
+    role: 'ADMIN',
+    permissions: ['Clients', 'Invoices', 'Tasks', 'Documents', 'Admin'],
+    status: 'Active',
+    isOwner: true,
+  });
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
@@ -226,42 +289,61 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!authSession || authSession.provider !== 'supabase') return;
-    const uid = authSession.id;
-    Promise.all([
-      loadCollectionFromPostgres<Client[]>(uid, 'clients'),
-      loadCollectionFromPostgres<Invoice[]>(uid, 'invoices'),
-      loadCollectionFromPostgres<Agreement[]>(uid, 'agreements'),
-      loadCollectionFromPostgres<Quotation[]>(uid, 'quotations'),
-      loadCollectionFromPostgres<ClientTask[]>(uid, 'tasks'),
-      loadCollectionFromPostgres<CompanySettings>(uid, 'company'),
-      loadCollectionFromPostgres<StaffUser[]>(uid, 'staff'),
-      loadCollectionFromPostgres<WorkItem[]>(uid, 'work'),
-      loadCollectionFromPostgres<ServiceCatalogItem[]>(uid, 'services'),
-      loadCollectionFromPostgres<SaudiEmployee[]>(uid, 'saudi'),
-      loadCollectionFromPostgres<KhedmaSubscription[]>(uid, 'khedma'),
-      loadCollectionFromPostgres<SecuritySettings>(uid, 'security'),
-      loadCollectionFromPostgres<AuditLogEntry[]>(uid, 'audit'),
-    ]).then(([c, i, a, q, t, cfg, st, wk, sv, sd, kh, sec, aud]) => {
-      if (c) setClients(c);
-      if (i) setInvoices(i);
-      if (a) setAgreements(a);
-      if (q) setQuotations(q);
-      if (t) setTasks(t);
-      if (cfg) setCompanySettings(cfg);
-      if (st) setStaffUsers(st);
-      if (wk) setWorkItems(wk);
-      if (sv) setServices(sv);
-      if (sd) setSaudiEmployees(sd);
-      if (kh) setKhedmaSubs(kh);
-      if (sec) setSecuritySettings(sec);
-      if (aud) setAuditLogs(aud);
+    if (!authSession || authSession.provider !== 'supabase') {
+      setWorkspaceCtx({
+        workspaceOwnerId: authSession?.id ?? '',
+        role: 'ADMIN',
+        permissions: ['Clients', 'Invoices', 'Tasks', 'Documents', 'Admin'],
+        status: 'Active',
+        isOwner: true,
+      });
+      return;
+    }
+    let cancelled = false;
+    resolveWorkspaceContext(authSession.id, authSession.email).then((ctx) => {
+      if (cancelled) return;
+      setWorkspaceCtx(ctx);
+      if (ctx.status === 'Suspended') return;
+      const uid = ctx.workspaceOwnerId || authSession.id;
+      Promise.all([
+        loadCollectionFromPostgres<Client[]>(uid, 'clients'),
+        loadCollectionFromPostgres<Invoice[]>(uid, 'invoices'),
+        loadCollectionFromPostgres<Agreement[]>(uid, 'agreements'),
+        loadCollectionFromPostgres<Quotation[]>(uid, 'quotations'),
+        loadCollectionFromPostgres<ClientTask[]>(uid, 'tasks'),
+        loadCollectionFromPostgres<CompanySettings>(uid, 'company'),
+        loadCollectionFromPostgres<StaffUser[]>(uid, 'staff'),
+        loadCollectionFromPostgres<WorkItem[]>(uid, 'work'),
+        loadCollectionFromPostgres<ServiceCatalogItem[]>(uid, 'services'),
+        loadCollectionFromPostgres<SaudiEmployee[]>(uid, 'saudi'),
+        loadCollectionFromPostgres<KhedmaSubscription[]>(uid, 'khedma'),
+        loadCollectionFromPostgres<SecuritySettings>(uid, 'security'),
+        loadCollectionFromPostgres<AuditLogEntry[]>(uid, 'audit'),
+      ]).then(([c, i, a, q, t, cfg, st, wk, sv, sd, kh, sec, aud]) => {
+        if (cancelled) return;
+        if (c) setClients(c);
+        if (i) setInvoices(i);
+        if (a) setAgreements(a);
+        if (q) setQuotations(q);
+        if (t) setTasks(t);
+        if (cfg) setCompanySettings(cfg);
+        if (st) setStaffUsers(st);
+        if (wk) setWorkItems(wk);
+        if (sv) setServices(sv);
+        if (sd) setSaudiEmployees(sd);
+        if (kh) setKhedmaSubs(kh);
+        if (sec) setSecuritySettings(sec);
+        if (aud) setAuditLogs(aud);
+      });
     });
-  }, [authSession?.id, authSession?.provider]);
+    return () => {
+      cancelled = true;
+    };
+  }, [authSession?.id, authSession?.email, authSession?.provider]);
 
   useEffect(() => {
-    if (!authSession || authSession.provider !== 'supabase') return;
-    const uid = authSession.id;
+    if (!authSession || authSession.provider !== 'supabase' || workspaceCtx.status === 'Suspended') return;
+    const uid = workspaceCtx.workspaceOwnerId || authSession.id;
     const timer = window.setTimeout(() => {
       void syncCollectionToPostgres(uid, 'clients', clients);
       void syncCollectionToPostgres(uid, 'invoices', invoices);
@@ -280,6 +362,8 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [
     authSession,
+    workspaceCtx.workspaceOwnerId,
+    workspaceCtx.status,
     clients,
     invoices,
     agreements,
@@ -294,6 +378,12 @@ export function App() {
     securitySettings,
     auditLogs,
   ]);
+
+  useEffect(() => {
+    if (!canAccessPage(activePage, workspaceCtx.permissions, workspaceCtx.role)) {
+      setActivePage('dashboard');
+    }
+  }, [activePage, workspaceCtx.permissions, workspaceCtx.role]);
 
   useEffect(() => {
     const nextHash =
@@ -634,10 +724,20 @@ export function App() {
       lastLogin: 'Invited just now',
     };
     saveStaffUsers([...staffUsers, created]);
+    if (authSession?.provider === 'supabase') {
+      void syncWorkspaceMember(
+        workspaceCtx.workspaceOwnerId || authSession.id,
+        newEmp.email,
+        newEmp.role,
+        newEmp.permissions,
+        'Active'
+      );
+    }
     logAudit('Employee Added', 'Admin & Backups', `${newEmp.fullName} (${newEmp.department})`);
   };
 
   const handleUpdateStaffMember = (id: string, nextEmp: NewStaffPayload) => {
+    const target = staffUsers.find((u) => u.id === id);
     saveStaffUsers(
       staffUsers.map((u) =>
         u.id === id
@@ -657,6 +757,15 @@ export function App() {
           : u
       )
     );
+    if (authSession?.provider === 'supabase') {
+      void syncWorkspaceMember(
+        workspaceCtx.workspaceOwnerId || authSession.id,
+        nextEmp.email,
+        nextEmp.role,
+        nextEmp.permissions,
+        target?.status ?? 'Active'
+      );
+    }
     logAudit('Employee Updated', 'Admin & Backups', `Updated profile for ${nextEmp.fullName}`);
   };
 
@@ -684,6 +793,32 @@ export function App() {
             : undefined
         }
       />
+    );
+  }
+
+  if (workspaceCtx.status === 'Suspended') {
+    return (
+      <div className="flex min-h-screen items-center justify-center px-4" style={{ backgroundColor: 'var(--bg-page)' }}>
+        <div className="crm-card w-full max-w-md space-y-4 rounded-2xl p-6 text-center shadow-xl">
+          <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-rose-500/15 text-[#dc1e2a]">
+            <ShieldAlert size={24} />
+          </div>
+          <h2 className="text-xl font-bold">Account Suspended</h2>
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+            Your workspace access ({authSession.email}) has been suspended by the Administrator.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              if (isSupabaseConfigured && supabase) void supabase.auth.signOut();
+              setAuthSession(null);
+            }}
+            className="brand-cta w-full rounded-xl py-2.5 text-sm"
+          >
+            Sign Out
+          </button>
+        </div>
+      </div>
     );
   }
 
@@ -832,6 +967,8 @@ export function App() {
         lang={lang}
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
+        permissions={workspaceCtx.permissions}
+        userRole={workspaceCtx.role}
       />
 
       <div className={`flex min-w-0 flex-1 flex-col lg:col-start-2 lg:row-start-2${activePage === 'dashboard' ? ' bg-[#f5efe0] dark:bg-transparent' : ''}`}>
@@ -856,6 +993,7 @@ export function App() {
               </a>
             </div>
           )}
+          <ChunkErrorBoundary resetKey={activePage}>
           <WorkspacePage page={activePage} loadingLabel={lang === 'ar' ? 'جاري تحميل الصفحة…' : 'Loading page…'}>
             {activePage === 'dashboard' && (
               <DashboardView
@@ -1083,13 +1221,25 @@ export function App() {
                 onOpenAddStaff={() => setAddModalType('staff')}
                 onAddStaff={handleAddStaffMember}
                 onUpdateStaff={handleUpdateStaffMember}
-                onToggleStaffStatus={(id) =>
-                  setStaffUsers((prev) =>
-                    prev.map((u) =>
-                      u.id === id ? { ...u, status: u.status === 'Active' ? 'Suspended' : 'Active' } : u
-                    )
-                  )
-                }
+                onToggleStaffStatus={(id) => {
+                  const target = staffUsers.find((u) => u.id === id);
+                  const nextStatus = target?.status === 'Active' ? 'Suspended' : 'Active';
+                  saveStaffUsers(
+                    staffUsers.map((u) => (u.id === id ? { ...u, status: nextStatus } : u))
+                  );
+                  if (target && authSession?.provider === 'supabase') {
+                    void syncWorkspaceMember(
+                      workspaceCtx.workspaceOwnerId || authSession.id,
+                      target.email,
+                      target.role,
+                      target.permissions,
+                      nextStatus
+                    );
+                  }
+                  if (target) {
+                    logAudit('Staff Status Changed', 'Admin & Backups', `${target.fullName} set to ${nextStatus}`);
+                  }
+                }}
                 onToggle2FA={(id) =>
                   setStaffUsers((prev) =>
                     prev.map((u) => (u.id === id ? { ...u, twoFA: !u.twoFA } : u))
@@ -1143,6 +1293,7 @@ export function App() {
               />
             )}
           </WorkspacePage>
+          </ChunkErrorBoundary>
         </main>
       </div>
 

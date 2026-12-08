@@ -24,6 +24,7 @@ import {
   Users,
 } from 'lucide-react';
 import { AdminTab, AuditLogEntry, CompanySettings, SecuritySettings, StaffUser } from '../types/crm';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   AddEmployeeModal,
   EmployeeAvatar,
@@ -108,6 +109,7 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
   const [confirmPw, setConfirmPw] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [pwError, setPwError] = useState('');
+  const [updatingPw, setUpdatingPw] = useState(false);
 
   // Company settings state
   const [companyName, setCompanyName] = useState(companySettings.companyName);
@@ -222,14 +224,14 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
     flashSaved('Audit logs exported as CSV');
   };
 
-  const handlePasswordSubmit = (e: React.FormEvent) => {
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currPw) {
       setPwError('Enter your current password.');
       return;
     }
-    if (newPw.length < 8) {
-      setPwError('New password must be at least 8 characters.');
+    if (newPw.length < 6) {
+      setPwError('New password must be at least 6 characters.');
       return;
     }
     if (newPw !== confirmPw) {
@@ -237,11 +239,41 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
       return;
     }
     setPwError('');
-    setCurrPw('');
-    setNewPw('');
-    setConfirmPw('');
-    onLogAudit('Admin Password Changed', 'Logins', `Updated password for ${emailInput}`);
-    flashSaved('Password updated securely');
+    setUpdatingPw(true);
+    try {
+      if (isSupabaseConfigured && supabase) {
+        const { error: updErr } = await supabase.auth.updateUser({ password: newPw });
+        if (updErr) throw updErr;
+      } else {
+        try {
+          const raw = localStorage.getItem('kh_crm_local_accounts');
+          if (raw) {
+            const list = JSON.parse(raw) as Array<{ email: string; password: string }>;
+            localStorage.setItem(
+              'kh_crm_local_accounts',
+              JSON.stringify(
+                list.map((acc) =>
+                  acc.email.toLowerCase() === emailInput.trim().toLowerCase()
+                    ? { ...acc, password: newPw }
+                    : acc
+                )
+              )
+            );
+          }
+        } catch {
+          // ignore local fallback error
+        }
+      }
+      setCurrPw('');
+      setNewPw('');
+      setConfirmPw('');
+      onLogAudit('Admin Password Changed', 'Logins', `Updated password for ${emailInput}`);
+      flashSaved('Password updated securely');
+    } catch (err) {
+      setPwError(err instanceof Error ? err.message : 'Failed to update password.');
+    } finally {
+      setUpdatingPw(false);
+    }
   };
 
   const vatActive = companySettings.vatEnabled ?? true;
@@ -472,8 +504,12 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
                 />
               </div>
             </div>
-            <button type="submit" className="rounded-xl bg-[#1b2566] px-5 py-2.5 text-xs font-bold text-white hover:opacity-90">
-              Update Password
+            <button
+              type="submit"
+              disabled={updatingPw}
+              className="rounded-xl bg-[#1b2566] px-5 py-2.5 text-xs font-bold text-white hover:opacity-90 disabled:opacity-60"
+            >
+              {updatingPw ? 'Updating...' : 'Update Password'}
             </button>
           </form>
         </div>

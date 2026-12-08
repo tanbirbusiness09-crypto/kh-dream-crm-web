@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Language, PageId } from '../types/crm';
 import { translations } from '../data/translations';
+import { canAccessPage } from '../lib/permissions';
 
 interface SidebarProps {
   activePage: PageId;
@@ -26,6 +27,8 @@ interface SidebarProps {
   lang: Language;
   mobileOpen: boolean;
   onCloseMobile: () => void;
+  permissions?: string[];
+  userRole?: string;
 }
 
 type Tone = [light: string, base: string, dark: string];
@@ -68,6 +71,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   lang,
   mobileOpen,
   onCloseMobile,
+  permissions = ['Clients', 'Invoices', 'Tasks', 'Documents', 'Admin'],
+  userRole = 'ADMIN',
 }) => {
   const t = translations[lang];
   const iconSize = 20;
@@ -268,11 +273,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="flex min-h-0 flex-1 flex-col items-stretch overflow-y-auto overflow-x-hidden px-3 pt-5 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:pt-6">
           <nav className="flex w-full flex-col items-stretch" aria-label="Main navigation">
             <div className="flex min-w-0 flex-col gap-1.5">
-              {groups.map((group, index) => (
-                <div key={group.title} className={`flex flex-col gap-1.5 ${index > 0 ? 'mt-2.5' : ''}`}>
-                  {group.items.map(renderButton)}
-                </div>
-              ))}
+              {groups.map((group, index) => {
+                const visibleItems = group.items.filter((item) => {
+                  const targetPage = item.page ?? (item.key === 'new-invoice' ? 'new-invoice' : undefined);
+                  return targetPage ? canAccessPage(targetPage, permissions, userRole) : true;
+                });
+                if (visibleItems.length === 0) return null;
+                return (
+                  <div key={group.title} className={`flex flex-col gap-1.5 ${index > 0 ? 'mt-2.5' : ''}`}>
+                    {visibleItems.map(renderButton)}
+                  </div>
+                );
+              })}
             </div>
           </nav>
         </div>

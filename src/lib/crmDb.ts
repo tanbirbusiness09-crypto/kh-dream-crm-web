@@ -1,5 +1,81 @@
 import { isSupabaseConfigured, supabase } from './supabase';
 
+export interface WorkspaceContext {
+  workspaceOwnerId: string;
+  role: 'ADMIN' | 'MANAGER' | 'STAFF';
+  permissions: string[];
+  status: 'Active' | 'Suspended';
+  isOwner: boolean;
+}
+
+const ALL_DEFAULT_PERMISSIONS = ['Clients', 'Invoices', 'Tasks', 'Documents', 'Admin'];
+
+/**
+ * Resolves whether the signed-in user is a Workspace Owner or an invited Employee member.
+ * If invited via `public.workspace_members`, returns the owner's `workspaceOwnerId`
+ * plus the employee's assigned role, permissions, and Active/Suspended status.
+ */
+export async function resolveWorkspaceContext(
+  userId: string,
+  email: string
+): Promise<WorkspaceContext> {
+  const fallback: WorkspaceContext = {
+    workspaceOwnerId: userId,
+    role: 'ADMIN',
+    permissions: ALL_DEFAULT_PERMISSIONS,
+    status: 'Active',
+    isOwner: true,
+  };
+  if (!isSupabaseConfigured || !supabase || !userId || userId.startsWith('local-')) {
+    return fallback;
+  }
+  try {
+    const cleanEmail = email.trim().toLowerCase();
+    const { data, error } = await supabase
+      .from('workspace_members')
+      .select('owner_id, role, permissions, status')
+      .ilike('member_email', cleanEmail)
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    if (error || !data) return fallback;
+    return {
+      workspaceOwnerId: String(data.owner_id),
+      role: (data.role as WorkspaceContext['role']) || 'STAFF',
+      permissions: Array.isArray(data.permissions) ? (data.permissions as string[]) : ['Tasks'],
+      status: data.status === 'Suspended' ? 'Suspended' : 'Active',
+      isOwner: String(data.owner_id) === userId,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export async function syncWorkspaceMember(
+  ownerId: string,
+  memberEmail: string,
+  role: 'ADMIN' | 'MANAGER' | 'STAFF',
+  permissions: string[],
+  status: 'Active' | 'Suspended'
+): Promise<void> {
+  if (!isSupabaseConfigured || !supabase || !ownerId || ownerId.startsWith('local-')) return;
+  try {
+    await supabase.from('workspace_members').upsert(
+      {
+        owner_id: ownerId,
+        member_email: memberEmail.trim().toLowerCase(),
+        role,
+        permissions,
+        status,
+      },
+      { onConflict: 'owner_id,member_email' }
+    );
+  } catch {
+    // ignore offline errors
+  }
+}
+
 /**
  * Syncs a named CRM collection with PostgreSQL (`public.crm_collections`)
  * when Supabase is configured and a user is authenticated.

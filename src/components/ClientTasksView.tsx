@@ -102,8 +102,9 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
   const filtered = tasks
     .filter((t) => {
       const q = search.toLowerCase();
-      const matchesQ =
-        t.title.toLowerCase().includes(q) || t.clientName.toLowerCase().includes(q);
+      const title = (t.title ?? '').toLowerCase();
+      const clientName = (t.clientName ?? '').toLowerCase();
+      const matchesQ = title.includes(q) || clientName.includes(q);
       const matchesClient = clientFilter === 'all' || t.clientId === clientFilter;
       const matchesPlat = platformFilter === 'all' || t.platform === platformFilter;
       const matchesStatus = statusFilter === 'all' || t.status === statusFilter;
@@ -111,9 +112,9 @@ export const ClientTasksView: React.FC<ClientTasksViewProps> = ({
       return matchesQ && matchesClient && matchesPlat && matchesStatus && matchesPrio;
     })
     .sort((a, b) => {
-      if (sortBy === 'urgency') return priorityWeight[a.priority] - priorityWeight[b.priority];
-      if (sortBy === 'deadline') return a.dueDate.localeCompare(b.dueDate);
-      return b.id.localeCompare(a.id);
+      if (sortBy === 'urgency') return (priorityWeight[a.priority] ?? 2) - (priorityWeight[b.priority] ?? 2);
+      if (sortBy === 'deadline') return (a.dueDate ?? '').localeCompare(b.dueDate ?? '');
+      return String(b.id ?? '').localeCompare(String(a.id ?? ''));
     });
 
   const activeCount = tasks.filter((t) => t.status !== 'Completed' && t.status !== 'Cancelled').length;

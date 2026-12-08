@@ -92,3 +92,40 @@ create policy "Users manage own invoices" on public.invoices
 
 create policy "Users manage own client_tasks" on public.client_tasks
   for all using (auth.uid() = owner_id) with check (auth.uid() = owner_id);
+
+-- 4. Shared Team Workspace Members & Role Permissions
+create table if not exists public.workspace_members (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  member_email text not null,
+  role text not null default 'STAFF',
+  permissions jsonb not null default '["Tasks","Documents"]'::jsonb,
+  status text not null default 'Active',
+  created_at timestamptz not null default now(),
+  unique (owner_id, member_email)
+);
+
+alter table public.workspace_members enable row level security;
+
+create policy "Owners manage workspace members" on public.workspace_members
+  for all using (auth.uid() = owner_id) with check (auth.uid() = owner_id);
+
+create policy "Members read own membership" on public.workspace_members
+  for select using (lower(member_email) = lower(coalesce(auth.jwt() ->> 'email', '')));
+
+create policy "Active workspace members access shared collections" on public.crm_collections
+  for all using (
+    exists (
+      select 1 from public.workspace_members m
+      where m.owner_id = crm_collections.owner_id
+        and lower(m.member_email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+        and m.status = 'Active'
+    )
+  ) with check (
+    exists (
+      select 1 from public.workspace_members m
+      where m.owner_id = crm_collections.owner_id
+        and lower(m.member_email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+        and m.status = 'Active'
+    )
+  );
