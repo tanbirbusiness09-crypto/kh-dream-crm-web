@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import {
   Client,
+  ClientContact,
   ClientDocument,
   ClientFile,
   ClientMember,
@@ -54,6 +55,7 @@ interface ClientEditorModalProps {
   client: Client | null; // null = Add New Client, non-null = Edit existing Client
   nextClientCode: string;
   staffUsers?: StaffUser[];
+  allClients?: Client[];
   currentUserEmail?: string;
   currentUserName?: string;
   onClose: () => void;
@@ -85,6 +87,7 @@ function makeBlankDraft(): Omit<Client, 'id' | 'clientCode' | 'createdAt'> {
     documents: [],
     files: [],
     members: [],
+    contacts: [],
   };
 }
 
@@ -93,6 +96,7 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
   client,
   nextClientCode,
   staffUsers = [],
+  allClients = [],
   currentUserEmail,
   currentUserName,
   onClose,
@@ -117,6 +121,10 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
   const [memberRole, setMemberRole] = useState('Partner');
   const [memberId, setMemberId] = useState('');
   const [memberShare, setMemberShare] = useState('25');
+  const [contactName, setContactName] = useState('');
+  const [contactRole, setContactRole] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
 
   useEffect(() => {
     if (!open) return;
@@ -243,13 +251,83 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
     setMemberId('');
   };
 
+  const handleAddContact = () => {
+    if (!contactName.trim()) return;
+    const next: ClientContact = {
+      id: `ct-${Date.now()}`,
+      name: contactName.trim(),
+      role: contactRole.trim() || 'Contact',
+      phone: contactPhone.trim(),
+      email: contactEmail.trim(),
+    };
+    setDraft((prev) => ({ ...prev, contacts: [...(prev.contacts ?? []), next] }));
+    setContactName('');
+    setContactRole('');
+    setContactPhone('');
+    setContactEmail('');
+  };
+
+  const normalizePhone = (value: string) =>
+    value.replace(/[\s\-()]/g, '').replace(/^\+?966/, '').replace(/^0/, '');
+  const digitsOnly = (value: string) => value.replace(/\D/g, '');
+
+  const validateDraft = (): { tab: EditorTab; message: string } | null => {
+    if (!draft.companyName.trim()) {
+      return { tab: 'company', message: 'Company Name is required.' };
+    }
+    const cr = digitsOnly(draft.crNumber);
+    if (draft.crNumber.trim() && cr.length !== 10) {
+      return { tab: 'company', message: 'CR Number must be exactly 10 digits.' };
+    }
+    const iqama = digitsOnly(draft.idIqama);
+    if (draft.idIqama.trim() && iqama.length !== 10) {
+      return { tab: 'contact', message: 'ID / Iqama must be exactly 10 digits.' };
+    }
+    const phone = normalizePhone(draft.phone);
+    if (draft.phone.trim() && !/^5\d{8}$/.test(phone)) {
+      return { tab: 'contact', message: 'Mobile must be a Saudi number like +966 50 000 0000.' };
+    }
+    if (draft.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())) {
+      return { tab: 'contact', message: 'Email address is not valid.' };
+    }
+    return null;
+  };
+
+  const findDuplicate = (): Client | null => {
+    const selfId = client?.id;
+    const cr = digitsOnly(draft.crNumber);
+    const email = draft.email.trim().toLowerCase();
+    const phone = normalizePhone(draft.phone);
+    return (
+      allClients.find((c) => {
+        if (c.id === selfId) return false;
+        if (cr && digitsOnly(c.crNumber) === cr) return true;
+        if (email && (c.email ?? '').trim().toLowerCase() === email) return true;
+        if (phone && normalizePhone(c.phone ?? '') === phone) return true;
+        return false;
+      }) ?? null
+    );
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!draft.companyName.trim()) {
-      setTab('company');
-      setErrorMsg('Company Name is required.');
+    const invalid = validateDraft();
+    if (invalid) {
+      setTab(invalid.tab);
+      setErrorMsg(invalid.message);
       return;
     }
+    const duplicate = findDuplicate();
+    if (duplicate) {
+      const proceed = window.confirm(
+        `Possible duplicate client:\n${duplicate.companyName} (${duplicate.clientCode})\nCR: ${duplicate.crNumber} · ${duplicate.phone}\n\nSave anyway?`
+      );
+      if (!proceed) {
+        setErrorMsg(`A similar client already exists: ${duplicate.companyName} (${duplicate.clientCode}).`);
+        return;
+      }
+    }
+    setErrorMsg(null);
     const ok = onSave(
       {
         ...draft,
@@ -258,6 +336,7 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
         name: draft.name.trim() || 'Authorized Representative',
         crNumber: draft.crNumber.trim() || '1010990011',
         misaNumber: draft.misaNumber.trim() || '10293847',
+        contacts: draft.contacts ?? [],
       },
       client?.id
     );
@@ -453,7 +532,8 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
           )}
 
           {tab === 'contact' && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase" style={{ color: 'var(--text-muted)' }}>Contact Full Name</label>
                 <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Khalid Al-Mansoor" className={inputCls} style={inputStyle} />
@@ -481,6 +561,40 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs font-bold uppercase" style={{ color: 'var(--text-muted)' }}>Address</label>
                 <input value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} className={inputCls} style={inputStyle} />
+              </div>
+              </div>
+
+              <div className="rounded-xl border p-3.5 space-y-3" style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}>
+                <div className="text-sm font-extrabold">Additional Contacts ({(draft.contacts ?? []).length})</div>
+                <div className="flex flex-wrap gap-2">
+                  <input value={contactName} onChange={(e) => setContactName(e.target.value)} placeholder="Full Name" className="min-w-[140px] flex-1 rounded-lg border px-2.5 py-1.5 text-xs outline-none" style={inputStyle} />
+                  <input value={contactRole} onChange={(e) => setContactRole(e.target.value)} placeholder="Role (e.g. Accountant)" className="w-40 rounded-lg border px-2.5 py-1.5 text-xs outline-none" style={inputStyle} />
+                  <input value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} placeholder="+966 5X XXX XXXX" className="w-40 rounded-lg border px-2.5 py-1.5 text-xs outline-none" style={inputStyle} />
+                  <input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="Email" className="w-44 rounded-lg border px-2.5 py-1.5 text-xs outline-none" style={inputStyle} />
+                  <button type="button" onClick={handleAddContact} className="inline-flex items-center gap-1 rounded-lg bg-[#1b2566] px-3 py-1.5 text-xs font-bold text-white">
+                    <Plus size={13} /> Add
+                  </button>
+                </div>
+                {(draft.contacts ?? []).length > 0 && (
+                  <div className="space-y-1.5">
+                    {(draft.contacts ?? []).map((ct) => (
+                      <div key={ct.id} className="flex items-center justify-between rounded-lg border px-3 py-2 text-xs font-semibold" style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card)' }}>
+                        <span>
+                          <strong>{ct.name}</strong> · {ct.role}
+                          {ct.phone ? ` · ${ct.phone}` : ''}
+                          {ct.email ? ` · ${ct.email}` : ''}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setDraft((prev) => ({ ...prev, contacts: (prev.contacts ?? []).filter((x) => x.id !== ct.id) }))}
+                          className="text-[#dc1e2a] hover:opacity-75"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}

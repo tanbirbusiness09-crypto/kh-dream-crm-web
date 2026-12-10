@@ -889,6 +889,35 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
               </button>
             </form>
           </div>
+
+          {(client.contacts ?? []).length > 0 && (
+            <div className="space-y-2 rounded-xl border p-4" style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}>
+              <div className="text-sm font-extrabold">Additional Contacts</div>
+              {(client.contacts ?? []).map((ct) => (
+                <div key={ct.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs font-semibold" style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card)' }}>
+                  <div>
+                    <div className="font-bold">{ct.name} · {ct.role}</div>
+                    <div style={{ color: 'var(--text-muted)' }}>
+                      {ct.phone}{ct.phone && ct.email ? ' · ' : ''}{ct.email}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {ct.phone && (
+                      <a href={`tel:${ct.phone}`} className="rounded-lg border px-2 py-1 hover:border-[#1b2566]" style={{ borderColor: 'var(--border-warm)' }}>
+                        Call
+                      </a>
+                    )}
+                    {ct.email && (
+                      <a href={`mailto:${ct.email}`} className="rounded-lg border px-2 py-1 hover:border-[#1b2566]" style={{ borderColor: 'var(--border-warm)' }}>
+                        Email
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
           <div className="space-y-2.5">
             {client.members.map((m) => (
               <div

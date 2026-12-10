@@ -25,10 +25,10 @@ Rule: protita phase shesh hole build + deploy + verify.
 - [x] Audit log on reveal/copy
 
 ## Phase 4 — Data quality (P1)
-- [ ] Duplicate check (CR / phone / email) with warning
-- [ ] Validation: CR 10 digit, Iqama 10 digit, phone +966, VAT 15 digit
-- [ ] Required fields + inline errors
-- [ ] Contacts array (multiple people per client)
+- [x] Duplicate check (CR / phone / email) with warning
+- [x] Validation: CR 10 digit, Iqama 10 digit, phone +966, VAT 15 digit
+- [x] Required fields + inline errors
+- [x] Contacts array (multiple people per client)
 
 ## Phase 5 — Activity & renewals (P1)
 - [ ] Per-client activity timeline (add note, call log, status/doc/task events)

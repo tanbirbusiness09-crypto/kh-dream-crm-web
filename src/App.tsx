@@ -1430,6 +1430,7 @@ export function App() {
         client={clientEditor.client}
         nextClientCode={nextSequentialCode('KHD-', clients.map((c) => c.clientCode), 101, 4)}
         staffUsers={staffUsers}
+        allClients={clients}
         currentUserEmail={authSession?.email}
         currentUserName={authSession?.fullName}
         onClose={() => setClientEditor({ open: false, client: null })}

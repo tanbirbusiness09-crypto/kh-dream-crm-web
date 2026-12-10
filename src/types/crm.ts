@@ -115,6 +115,14 @@ export interface ClientMember {
   sharePercent: number;
 }
 
+export interface ClientContact {
+  id: string;
+  name: string;
+  role: string;
+  phone: string;
+  email: string;
+}
+
 export interface ClientFile {
   id: string;
   name: string;
@@ -158,6 +166,7 @@ export interface Client {
   documents: ClientDocument[];
   files?: ClientFile[];
   members: ClientMember[];
+  contacts?: ClientContact[];
 }
 
 export interface ClientTask {
