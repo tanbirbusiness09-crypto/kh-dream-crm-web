@@ -3,6 +3,7 @@ import { Lock, RefreshCw, ShieldAlert } from 'lucide-react';
 import { computeInvoiceStatus, daysUntil } from './utils/crmHelpers';
 import { AuthSessionUser, AuthView } from './components/AuthView';
 import { ClientEditorModal } from './components/ClientEditorModal';
+import { ClientImportModal } from './components/ClientImportModal';
 import {
   loadCollectionFromPostgres,
   resolveWorkspaceContext,
@@ -224,6 +225,7 @@ export function App() {
     open: false,
     client: null,
   });
+  const [importClientsOpen, setImportClientsOpen] = useState(false);
   const [printInvoice, setPrintInvoice] = useState<Invoice | null>(null);
   const [adminName, setAdminName] = usePersistedState('kh_crm_admin_name', 'KH Rahul');
   const [adminEmail, setAdminEmail] = usePersistedState('kh_crm_admin_email', 'admin@khdream.sa');
@@ -1155,6 +1157,7 @@ export function App() {
                 onNavigate={setActivePage}
                 onOpenDossier={openDossier}
                 onOpenNewClient={() => setClientEditor({ open: true, client: null })}
+                onOpenImportClients={() => setImportClientsOpen(true)}
                 onEditClient={(c) => setClientEditor({ open: true, client: c })}
                 onOpenAddModal={setAddModalType}
                 onDeleteClient={(id) => {
@@ -1423,6 +1426,18 @@ export function App() {
         client={clients.find((c) => c.id === printInvoice?.clientId)}
         companySettings={companySettings}
         onClose={() => setPrintInvoice(null)}
+      />
+
+      <ClientImportModal
+        open={importClientsOpen}
+        existingClients={clients}
+        staffUsers={staffUsers}
+        onClose={() => setImportClientsOpen(false)}
+        onImport={(imported) => {
+          setClients((prev) => [...prev, ...imported]);
+          logAudit('Clients Imported', 'Admin & Backups', `${imported.length} client(s) imported from CSV`);
+          showFeedback(`${imported.length} client(s) imported`);
+        }}
       />
 
       <ClientEditorModal

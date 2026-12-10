@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Eye,
+  FileSpreadsheet,
   LayoutGrid,
   List,
   Pencil,
@@ -37,6 +38,7 @@ interface OperationsViewsProps {
   onNavigate: (page: PageId) => void;
   onOpenDossier: (clientId: string) => void;
   onOpenNewClient?: () => void;
+  onOpenImportClients?: () => void;
   onEditClient?: (client: Client) => void;
   onOpenAddModal: (type: 'client' | 'agreement' | 'quotation' | 'invoice' | 'service') => void;
   onDeleteClient: (id: string) => void;
@@ -66,6 +68,7 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
   onNavigate,
   onOpenDossier,
   onOpenNewClient,
+  onOpenImportClients,
   onEditClient,
   onOpenAddModal,
   onDeleteClient,
@@ -324,12 +327,23 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
               Manage client profiles, photos, documents, portals &amp; billing
             </p>
           </div>
-          <button
-            onClick={() => (onOpenNewClient ? onOpenNewClient() : onOpenAddModal('client'))}
-            className="brand-cta inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[13px]"
-          >
-            <Plus size={15} /> Add New Client
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenImportClients && (
+              <button
+                onClick={onOpenImportClients}
+                className="inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-[13px] font-bold hover:border-[#1b2566]"
+                style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card)' }}
+              >
+                <FileSpreadsheet size={15} /> Import
+              </button>
+            )}
+            <button
+              onClick={() => (onOpenNewClient ? onOpenNewClient() : onOpenAddModal('client'))}
+              className="brand-cta inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[13px]"
+            >
+              <Plus size={15} /> Add New Client
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">

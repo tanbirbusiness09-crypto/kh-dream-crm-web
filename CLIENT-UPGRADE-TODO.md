@@ -37,7 +37,7 @@ Rule: protita phase shesh hole build + deploy + verify.
 
 ## Phase 6 — Wizard + import (P2)
 - [ ] 5-step Add Client wizard
-- [ ] CSV / Google Sheet import with column mapping + duplicate skip
+- [x] CSV / Google Sheet import with column mapping + duplicate skip
 - [ ] Saved filters + bulk actions (assign manager, status, export)
 
 ## Deploy checklist (every phase)
