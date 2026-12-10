@@ -33,6 +33,7 @@ import {
   openClientFile,
   uploadClientFile,
 } from '../lib/fileStorage';
+import { setPortalSecret } from '../lib/portalSecrets';
 import { ClientAvatar } from './ClientAvatar';
 
 type EditorTab = 'company' | 'contact' | 'docs' | 'portals';
@@ -219,13 +220,25 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
     setDocTitle('');
   };
 
-  const handleAddPortal = () => {
+  const handleAddPortal = async () => {
     if (!portalUser.trim()) return;
+    const id = `p-${Date.now()}`;
+    const password = portalPass.trim();
+    let hasSecret = false;
+    if (password) {
+      const saved = await setPortalSecret(client?.clientCode ?? nextClientCode, id, password);
+      if (!saved.ok) {
+        setErrorMsg(saved.error ?? 'Could not store the portal password securely.');
+        return;
+      }
+      hasSecret = true;
+    }
     const nextPortal: ClientPortalCred = {
-      id: `p-${Date.now()}`,
+      id,
       platform: portalPlatform,
       username: portalUser.trim(),
-      password: portalPass.trim(),
+      password: '',
+      hasSecret,
       expiry: portalExp.trim() || undefined,
     };
     setDraft((prev) => ({ ...prev, portals: [...prev.portals, nextPortal] }));

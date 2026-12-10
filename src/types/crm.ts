@@ -95,6 +95,8 @@ export interface ClientPortalCred {
   platform: TaskPlatform;
   username: string;
   password: string;
+  /** True when the password lives encrypted in the server vault. */
+  hasSecret?: boolean;
   expiry?: string;
 }
 

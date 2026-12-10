@@ -83,8 +83,10 @@ export async function syncWorkspaceMember(
 }
 
 /**
- * Syncs a named CRM collection with PostgreSQL (`public.crm_collections`)
- * when Supabase is configured and a user is authenticated.
+ * Syncs a named CRM collection with PostgreSQL (`public.crm_collections`).
+ * Members go through `crm_collection_write`, which merges ownership-scoped
+ * records so an employee can never overwrite another employee's clients/tasks.
+ * Falls back to a direct upsert (owner-only) for older deployments.
  */
 export async function syncCollectionToPostgres<T>(
   ownerId: string,
@@ -92,6 +94,16 @@ export async function syncCollectionToPostgres<T>(
   payload: T
 ): Promise<void> {
   if (!isSupabaseConfigured || !supabase || !ownerId || ownerId.startsWith('local-')) return;
+  try {
+    const { error } = await supabase.rpc('crm_collection_write', {
+      p_owner: ownerId,
+      p_key: collectionKey,
+      p_payload: payload,
+    });
+    if (!error) return;
+  } catch {
+    // fall through to legacy direct write
+  }
   try {
     await supabase.from('crm_collections').upsert(
       {
@@ -107,11 +119,24 @@ export async function syncCollectionToPostgres<T>(
   }
 }
 
+/**
+ * Loads a collection through `crm_collection_read`, which filters clients and
+ * tasks by ownership for STAFF members. Direct select is only a fallback.
+ */
 export async function loadCollectionFromPostgres<T>(
   ownerId: string,
   collectionKey: string
 ): Promise<T | null> {
   if (!isSupabaseConfigured || !supabase || !ownerId || ownerId.startsWith('local-')) return null;
+  try {
+    const { data, error } = await supabase.rpc('crm_collection_read', {
+      p_owner: ownerId,
+      p_key: collectionKey,
+    });
+    if (!error && data !== null && data !== undefined) return data as T;
+  } catch {
+    // fall through to legacy direct read
+  }
   try {
     const { data, error } = await supabase
       .from('crm_collections')

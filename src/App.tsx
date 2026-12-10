@@ -13,6 +13,7 @@ import {
 } from './lib/crmDb';
 import { canAccessPage } from './lib/permissions';
 import { setWorkspaceOwnerId } from './lib/fileStorage';
+import { setPortalSecret } from './lib/portalSecrets';
 import { isSupabaseConfigured, openedFromPasswordRecovery, supabase } from './lib/supabase';
 import { InvoicePrintModal } from './components/InvoicePrintModal';
 import { NewInvoiceView } from './components/NewInvoiceView';
@@ -44,6 +45,7 @@ import {
   Agreement,
   AuditLogEntry,
   Client,
+  ClientPortalCred,
   ClientTask,
   CompanySettings,
   Invoice,
@@ -281,11 +283,56 @@ export function App() {
   useEffect(() => {
     workspaceCtxRef.current = workspaceCtx;
   }, [workspaceCtx]);
+  const portalMigrationRef = useRef(false);
 
   // Keep the file-storage helper pointed at the same workspace folder tree.
   useEffect(() => {
     setWorkspaceOwnerId(workspaceCtx.workspaceOwnerId || authSession?.id || '');
   }, [workspaceCtx.workspaceOwnerId, authSession?.id]);
+
+  // One-time migration: move legacy plaintext portal passwords into the vault.
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    if (portalMigrationRef.current) return;
+    const owner = workspaceCtx.workspaceOwnerId || authSession?.id || '';
+    if (!owner || owner.startsWith('local-') || authSession?.provider !== 'supabase') return;
+    const isLegacy = (pwd: string | undefined) => {
+      const value = (pwd ?? '').trim();
+      if (!value) return false;
+      return !/^[\u2022\uFFFD\s]+$/.test(value);
+    };
+    const hasLegacy = clients.some((c) =>
+      (c.portals ?? []).some((p) => !p.hasSecret && isLegacy(p.password))
+    );
+    if (!hasLegacy) return;
+    portalMigrationRef.current = true;
+    (async () => {
+      let changed = false;
+      const next: Client[] = [];
+      for (const c of clients) {
+        let clientChanged = false;
+        const portals: ClientPortalCred[] = [];
+        for (const p of c.portals ?? []) {
+          if (!p.hasSecret && isLegacy(p.password)) {
+            const saved = await setPortalSecret(c.clientCode, p.id, p.password, owner);
+            if (saved.ok) {
+              portals.push({ ...p, password: '', hasSecret: true });
+              clientChanged = true;
+              continue;
+            }
+          }
+          portals.push(p);
+        }
+        if (clientChanged) {
+          changed = true;
+          next.push({ ...c, portals });
+        } else {
+          next.push(c);
+        }
+      }
+      if (changed) setClients(next);
+    })();
+  }, [clients, workspaceCtx.workspaceOwnerId, authSession?.id, authSession?.provider, setClients]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);

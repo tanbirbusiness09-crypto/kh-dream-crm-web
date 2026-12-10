@@ -38,6 +38,7 @@ import {
   openClientFile,
   uploadClientFile,
 } from '../lib/fileStorage';
+import { deletePortalSecret, getPortalSecret, setPortalSecret } from '../lib/portalSecrets';
 import { ClientAvatar } from './ClientAvatar';
 
 interface ClientDossierViewProps {
@@ -87,6 +88,8 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
   const [newPortalPass, setNewPortalPass] = useState('');
   const [newPortalExp, setNewPortalExp] = useState('');
   const [visiblePasswords, setVisiblePasswords] = useState<Record<string, boolean>>({});
+  const [revealedSecrets, setRevealedSecrets] = useState<Record<string, string>>({});
+  const [portalError, setPortalError] = useState<string | null>(null);
 
   // Document & Expiry state
   const [docTitle, setDocTitle] = useState('');
@@ -152,29 +155,62 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
     at: new Date().toISOString(),
   });
 
-  const revealPortalPassword = (p: ClientPortalCred) => {
-    const next = !visiblePasswords[p.id];
-    setVisiblePasswords((prev) => ({ ...prev, [p.id]: next }));
-    if (next) {
-      onAudit?.('Portal Password Revealed', `${p.platform} · ${client.companyName}`);
+  const resolvePortalPassword = async (p: ClientPortalCred): Promise<string | null> => {
+    if (revealedSecrets[p.id] !== undefined) return revealedSecrets[p.id];
+    if (p.hasSecret) {
+      const res = await getPortalSecret(client.clientCode, p.id);
+      if (!res.ok || !res.password) {
+        setPortalError(res.error ?? 'Password not found in vault.');
+        return null;
+      }
+      setRevealedSecrets((prev) => ({ ...prev, [p.id]: res.password as string }));
+      return res.password;
     }
+    return p.password ?? '';
   };
 
-  const copyPortalPassword = (p: ClientPortalCred) => {
-    copyText(`pw-${p.id}`, p.password);
+  const revealPortalPassword = async (p: ClientPortalCred) => {
+    const next = !visiblePasswords[p.id];
+    setVisiblePasswords((prev) => ({ ...prev, [p.id]: next }));
+    if (!next) return;
+    const password = await resolvePortalPassword(p);
+    if (password === null) {
+      setVisiblePasswords((prev) => ({ ...prev, [p.id]: false }));
+      return;
+    }
+    onAudit?.('Portal Password Revealed', `${p.platform} · ${client.companyName}`);
+  };
+
+  const copyPortalPassword = async (p: ClientPortalCred) => {
+    const password = await resolvePortalPassword(p);
+    if (password === null) return;
+    copyText(`pw-${p.id}`, password);
     onAudit?.('Portal Password Copied', `${p.platform} · ${client.companyName}`);
   };
 
-  const handleAddPortal = (e: React.FormEvent) => {
+  const handleAddPortal = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPortalUser.trim()) return;
+    const id = `p-${Date.now()}`;
+    const rawPassword = newPortalPass.trim();
+    let hasSecret = false;
+    if (rawPassword) {
+      const saved = await setPortalSecret(client.clientCode, id, rawPassword);
+      if (!saved.ok) {
+        setPortalError(saved.error ?? 'Could not store the portal password securely.');
+        return;
+      }
+      hasSecret = true;
+    }
     const item: ClientPortalCred = {
-      id: `p-${Date.now()}`,
+      id,
       platform: newPlatform,
       username: newPortalUser.trim(),
-      password: newPortalPass.trim(),
+      password: '',
+      hasSecret,
       expiry: newPortalExp || undefined,
     };
+    setPortalError(null);
     patchClient({
       portals: [...client.portals, item],
       activities: [
@@ -185,6 +221,11 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
     setNewPortalUser('');
     setNewPortalPass('');
     setNewPortalExp('');
+  };
+
+  const handleDeletePortal = async (p: ClientPortalCred) => {
+    patchClient({ portals: client.portals.filter((x) => x.id !== p.id) });
+    if (p.hasSecret) await deletePortalSecret(client.clientCode, p.id);
   };
 
   const handleAddDocument = (e: React.FormEvent) => {
@@ -682,9 +723,18 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
             </form>
           </div>
 
+          {portalError && (
+            <div className="rounded-xl border border-red-400/40 bg-red-500/10 px-3.5 py-2 text-xs font-semibold text-red-600 dark:text-red-300">
+              {portalError}
+            </div>
+          )}
+
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             {client.portals.map((p) => {
               const showPw = !!visiblePasswords[p.id];
+              const passwordText = showPw
+                ? revealedSecrets[p.id] ?? (p.hasSecret ? '…' : p.password || '—')
+                : '••••••••••';
               return (
                 <div
                   key={p.id}
@@ -692,9 +742,16 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
                   style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="rounded-md bg-[#1b2566] px-2 py-0.5 text-xs font-bold text-white">
-                      {p.platform}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="rounded-md bg-[#1b2566] px-2 py-0.5 text-xs font-bold text-white">
+                        {p.platform}
+                      </span>
+                      {p.hasSecret && (
+                        <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600">
+                          Encrypted
+                        </span>
+                      )}
+                    </div>
                     <div className="flex items-center gap-1.5">
                       {p.expiry && (
                         <span className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
@@ -702,7 +759,7 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
                         </span>
                       )}
                       <button
-                        onClick={() => patchClient({ portals: client.portals.filter((x) => x.id !== p.id) })}
+                        onClick={() => handleDeletePortal(p)}
                         className="rounded p-1 text-red-500 hover:bg-red-500/10"
                       >
                         <Trash2 size={13} />
@@ -718,7 +775,7 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
                   </div>
                   <div className="mt-2 text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>Password</div>
                   <div className="flex items-center justify-between font-mono text-xs font-bold">
-                    <span>{showPw ? p.password : '••••••••••'}</span>
+                    <span>{passwordText}</span>
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => revealPortalPassword(p)}
