@@ -35,6 +35,7 @@ interface OperationsViewsProps {
   staffUsers?: StaffUser[];
   currentUserEmail?: string;
   canViewAllClients?: boolean;
+  defaultClientScope?: 'all' | 'mine';
   onNavigate: (page: PageId) => void;
   onOpenDossier: (clientId: string) => void;
   onOpenNewClient?: () => void;
@@ -65,6 +66,7 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
   staffUsers = [],
   currentUserEmail,
   canViewAllClients = true,
+  defaultClientScope,
   onNavigate,
   onOpenDossier,
   onOpenNewClient,
@@ -90,7 +92,7 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
   }, [page]);
   const [clientTab, setClientTab] = useState<'All' | 'Main' | 'Khedma'>('All');
   const [clientScope, setClientScope] = useState<'all' | 'mine' | 'unassigned'>(
-    canViewAllClients ? 'all' : 'mine'
+    defaultClientScope ?? (canViewAllClients ? 'all' : 'mine')
   );
   const [clientViewMode, setClientViewMode] = useState<'cards' | 'table'>('cards');
   const [clientBalanceFilter, setClientBalanceFilter] = useState<'All' | 'Clear' | 'Due'>('All');

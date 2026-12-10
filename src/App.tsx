@@ -1090,7 +1090,15 @@ export function App() {
 
             {activePage === 'client-dossier' && (
               <ClientDossierView
-                clients={clients}
+                clients={
+                  workspaceCtx.role === 'STAFF'
+                    ? clients.filter(
+                        (c) =>
+                          (c.accountManager ?? '').toLowerCase() ===
+                          (authSession?.email ?? '').toLowerCase()
+                      )
+                    : clients
+                }
                 selectedClientId={selectedClientId}
                 onSelectClient={setSelectedClientId}
                 invoices={effectiveInvoices}
@@ -1154,6 +1162,7 @@ export function App() {
                 staffUsers={staffUsers}
                 currentUserEmail={authSession?.email}
                 canViewAllClients={workspaceCtx.role !== 'STAFF'}
+                defaultClientScope={workspaceCtx.role === 'ADMIN' ? 'all' : 'mine'}
                 onNavigate={setActivePage}
                 onOpenDossier={openDossier}
                 onOpenNewClient={() => setClientEditor({ open: true, client: null })}

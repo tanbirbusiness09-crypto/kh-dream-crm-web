@@ -40,6 +40,13 @@ Rule: protita phase shesh hole build + deploy + verify.
 - [x] CSV / Google Sheet import with column mapping + duplicate skip
 - [ ] Saved filters + bulk actions (assign manager, status, export)
 
+## Phase 7 — Enforcement & polish
+- [x] STAFF defaults to "My Clients" in directory
+- [x] STAFF dossier dropdown limited to assigned clients
+- [ ] Server-side row-level access (RLS on crm_collections payload)
+- [ ] Portal password encryption at rest (edge function + key)
+- [ ] Client portal link/shareable statement for clients
+
 ## Deploy checklist (every phase)
 - [ ] `npm run build`
 - [ ] `git commit` + `git push` (Vercel auto-deploy)
