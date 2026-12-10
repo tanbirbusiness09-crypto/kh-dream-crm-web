@@ -1151,6 +1151,7 @@ export function App() {
                 invoices={effectiveInvoices}
                 tasks={tasks}
                 saudiEmployees={saudiEmployees}
+                companySettings={companySettings}
                 onUpdateClient={(updated) =>
                   setClients((prev) => prev.map((c) => (c.id === updated.id ? updated : c)))
                 }
@@ -1214,6 +1215,20 @@ export function App() {
                 onOpenDossier={openDossier}
                 onOpenNewClient={() => setClientEditor({ open: true, client: null })}
                 onOpenImportClients={() => setImportClientsOpen(true)}
+                onBulkUpdateClients={(ids, patch) => {
+                  setClients((prev) =>
+                    prev.map((c) => (ids.includes(c.id) ? { ...c, ...patch } : c))
+                  );
+                  logAudit('Clients Bulk Updated', 'Admin & Backups', `${ids.length} client(s) updated in bulk`);
+                }}
+                onBulkDeleteClients={(ids) => {
+                  setClients((prev) => {
+                    const next = prev.filter((c) => !ids.includes(c.id));
+                    if (ids.includes(selectedClientId) && next[0]) setSelectedClientId(next[0].id);
+                    return next;
+                  });
+                  logAudit('Clients Bulk Removed', 'Admin & Backups', `${ids.length} client(s) removed in bulk`);
+                }}
                 onEditClient={(c) => setClientEditor({ open: true, client: c })}
                 onOpenAddModal={setAddModalType}
                 onDeleteClient={(id) => {

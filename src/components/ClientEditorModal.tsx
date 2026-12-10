@@ -6,6 +6,7 @@ import {
   Globe,
   Plus,
   Save,
+  ShieldCheck,
   Trash2,
   Upload,
   Users,
@@ -36,7 +37,7 @@ import {
 import { setPortalSecret } from '../lib/portalSecrets';
 import { ClientAvatar } from './ClientAvatar';
 
-type EditorTab = 'company' | 'contact' | 'docs' | 'portals';
+type EditorTab = 'identity' | 'legal' | 'contact' | 'docs' | 'portals';
 
 const PLATFORMS: TaskPlatform[] = [
   'MISA',
@@ -103,7 +104,7 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
   onClose,
   onSave,
 }) => {
-  const [tab, setTab] = useState<EditorTab>('company');
+  const [tab, setTab] = useState<EditorTab>('identity');
   const [draft, setDraft] = useState<Omit<Client, 'id' | 'clientCode' | 'createdAt'>>(makeBlankDraft);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [storageClientId, setStorageClientId] = useState('');
@@ -129,7 +130,7 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
 
   useEffect(() => {
     if (!open) return;
-    setTab('company');
+    setTab('identity');
     setErrorMsg(null);
     if (client) {
       const { id: _id, clientCode: _code, createdAt: _created, ...rest } = client;
@@ -286,11 +287,11 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
 
   const validateDraft = (): { tab: EditorTab; message: string } | null => {
     if (!draft.companyName.trim()) {
-      return { tab: 'company', message: 'Company Name is required.' };
+      return { tab: 'identity', message: 'Company Name is required.' };
     }
     const cr = digitsOnly(draft.crNumber);
     if (draft.crNumber.trim() && cr.length !== 10) {
-      return { tab: 'company', message: 'CR Number must be exactly 10 digits.' };
+      return { tab: 'legal', message: 'CR Number must be exactly 10 digits.' };
     }
     const iqama = digitsOnly(draft.idIqama);
     if (draft.idIqama.trim() && iqama.length !== 10) {
@@ -358,11 +359,31 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
   };
 
   const tabs: { id: EditorTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'company', label: '1. Photo & Company', icon: <Building2 size={14} /> },
-    { id: 'contact', label: '2. Contact Person', icon: <Users size={14} /> },
-    { id: 'docs', label: '3. Docs & Files', icon: <FileText size={14} /> },
-    { id: 'portals', label: '4. Portals & Partners', icon: <Globe size={14} /> },
+    { id: 'identity', label: '1. Identity', icon: <Building2 size={14} /> },
+    { id: 'legal', label: '2. Legal & KYC', icon: <ShieldCheck size={14} /> },
+    { id: 'contact', label: '3. Contacts', icon: <Users size={14} /> },
+    { id: 'docs', label: '4. Documents', icon: <FileText size={14} /> },
+    { id: 'portals', label: '5. Portals & Team', icon: <Globe size={14} /> },
   ];
+
+  const stepIndex = tabs.findIndex((t) => t.id === tab);
+  const isLastStep = stepIndex === tabs.length - 1;
+
+  const goNext = () => {
+    if (tab === 'identity' && !draft.companyName.trim()) {
+      setErrorMsg('Company Name is required to continue.');
+      return;
+    }
+    setErrorMsg(null);
+    const next = tabs[stepIndex + 1];
+    if (next) setTab(next.id);
+  };
+
+  const goBack = () => {
+    setErrorMsg(null);
+    const prev = tabs[stepIndex - 1];
+    if (prev) setTab(prev.id);
+  };
 
   return (
     <div
@@ -418,7 +439,7 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
 
         {/* Scrollable Body */}
         <div className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto pe-1">
-          {tab === 'company' && (
+          {tab === 'identity' && (
             <>
               {/* Profile Picture Upload */}
               <div
@@ -481,56 +502,25 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
                     <option value="Expired">Expired</option>
                   </select>
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold uppercase" style={{ color: 'var(--text-muted)' }}>Account Manager</label>
-                  <div className="flex items-center gap-2">
-                    <select
-                      value={draft.accountManager ?? ''}
-                      onChange={(e) => {
-                        const email = e.target.value;
-                        const person = staffUsers.find((s) => s.email.toLowerCase() === email.toLowerCase());
-                        setDraft((prev) => ({
-                          ...prev,
-                          accountManager: email,
-                          accountManagerName: person?.fullName ?? (email === currentUserEmail ? currentUserName : ''),
-                        }));
-                      }}
-                      className={inputCls}
-                      style={inputStyle}
-                    >
-                      <option value="">Unassigned</option>
-                      {staffUsers.filter((s) => s.status === 'Active').map((s) => (
-                        <option key={s.id} value={s.email}>
-                          {s.fullName} · {s.role}
-                        </option>
-                      ))}
-                    </select>
-                    {currentUserEmail && draft.accountManager !== currentUserEmail && (
-                      <button
-                        type="button"
-                        onClick={() => setDraft((prev) => ({
-                          ...prev,
-                          accountManager: currentUserEmail,
-                          accountManagerName: currentUserName ?? '',
-                        }))}
-                        className="shrink-0 rounded-lg border px-2.5 py-2 text-[11px] font-bold hover:border-[#1b2566]"
-                        style={{ borderColor: 'var(--border-warm)' }}
-                      >
-                        Assign to me
-                      </button>
-                    )}
-                  </div>
-                  <div className="mt-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                    Employee responsible for this client. Staff only see their own clients by default.
-                  </div>
-                </div>
+              </div>
+            </>
+          )}
+
+          {tab === 'legal' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-bold uppercase" style={{ color: 'var(--text-muted)' }}>CR Number</label>
                   <input value={draft.crNumber} onChange={(e) => setDraft({ ...draft, crNumber: e.target.value })} placeholder="1010552211" className={inputCls} style={inputStyle} />
+                  <div className="mt-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>10 digits</div>
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-bold uppercase" style={{ color: 'var(--text-muted)' }}>MISA Number</label>
                   <input value={draft.misaNumber} onChange={(e) => setDraft({ ...draft, misaNumber: e.target.value })} placeholder="10293847" className={inputCls} style={inputStyle} />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold uppercase" style={{ color: 'var(--text-muted)' }}>Licence Type</label>
+                  <input value={draft.licenceType} onChange={(e) => setDraft({ ...draft, licenceType: e.target.value })} className={inputCls} style={inputStyle} />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-bold uppercase" style={{ color: 'var(--text-muted)' }}>Commercial Activity</label>
@@ -540,8 +530,16 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
                   <label className="mb-1 block text-xs font-bold uppercase" style={{ color: 'var(--text-muted)' }}>Short Address</label>
                   <input value={draft.shortAddress} onChange={(e) => setDraft({ ...draft, shortAddress: e.target.value })} className={inputCls} style={inputStyle} />
                 </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold uppercase" style={{ color: 'var(--text-muted)' }}>City</label>
+                  <input value={draft.city} onChange={(e) => setDraft({ ...draft, city: e.target.value })} className={inputCls} style={inputStyle} />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold uppercase" style={{ color: 'var(--text-muted)' }}>Country</label>
+                  <input value={draft.country} onChange={(e) => setDraft({ ...draft, country: e.target.value })} className={inputCls} style={inputStyle} />
+                </div>
               </div>
-            </>
+            </div>
           )}
 
           {tab === 'contact' && (
@@ -699,6 +697,51 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
 
           {tab === 'portals' && (
             <div className="space-y-4">
+              {/* Assignment */}
+              <div className="rounded-xl border p-3.5 space-y-2" style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}>
+                <div className="text-sm font-extrabold">Account Manager</div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={draft.accountManager ?? ''}
+                    onChange={(e) => {
+                      const email = e.target.value;
+                      const person = staffUsers.find((s) => s.email.toLowerCase() === email.toLowerCase());
+                      setDraft((prev) => ({
+                        ...prev,
+                        accountManager: email,
+                        accountManagerName: person?.fullName ?? (email === currentUserEmail ? currentUserName : ''),
+                      }));
+                    }}
+                    className="min-w-[220px] flex-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold outline-none"
+                    style={inputStyle}
+                  >
+                    <option value="">Unassigned</option>
+                    {staffUsers.filter((s) => s.status === 'Active').map((s) => (
+                      <option key={s.id} value={s.email}>
+                        {s.fullName} · {s.role}
+                      </option>
+                    ))}
+                  </select>
+                  {currentUserEmail && draft.accountManager !== currentUserEmail && (
+                    <button
+                      type="button"
+                      onClick={() => setDraft((prev) => ({
+                        ...prev,
+                        accountManager: currentUserEmail,
+                        accountManagerName: currentUserName ?? '',
+                      }))}
+                      className="shrink-0 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold hover:border-[#1b2566]"
+                      style={{ borderColor: 'var(--border-warm)' }}
+                    >
+                      Assign to me
+                    </button>
+                  )}
+                </div>
+                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                  Employee responsible for this client. Staff only see their own clients.
+                </div>
+              </div>
+
               {/* Portals */}
               <div className="rounded-xl border p-3.5 space-y-3" style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}>
                 <div className="text-sm font-extrabold">Government Portals ({draft.portals.length})</div>
@@ -749,18 +792,43 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="mt-4 flex justify-end gap-2 border-t pt-3.5" style={{ borderColor: 'var(--border-warm)' }}>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl border px-4 py-2 text-xs font-bold"
-            style={{ borderColor: 'var(--border-warm)' }}
-          >
-            Cancel
-          </button>
-          <button type="submit" className="brand-cta inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs">
-            <Save size={14} /> {client ? 'Save All Changes' : 'Create Client'}
-          </button>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3.5" style={{ borderColor: 'var(--border-warm)' }}>
+          <div className="text-xs font-bold" style={{ color: 'var(--text-muted)' }}>
+            Step {stepIndex + 1} of {tabs.length} · {tabs[stepIndex]?.label}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-xl border px-4 py-2 text-xs font-bold"
+              style={{ borderColor: 'var(--border-warm)' }}
+            >
+              Cancel
+            </button>
+            {stepIndex > 0 && (
+              <button
+                type="button"
+                onClick={goBack}
+                className="rounded-xl border px-4 py-2 text-xs font-bold hover:border-[#1b2566]"
+                style={{ borderColor: 'var(--border-warm)' }}
+              >
+                Back
+              </button>
+            )}
+            {!isLastStep ? (
+              <button
+                type="button"
+                onClick={goNext}
+                className="brand-cta inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs"
+              >
+                Next
+              </button>
+            ) : (
+              <button type="submit" className="brand-cta inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs">
+                <Save size={14} /> {client ? 'Save All Changes' : 'Create Client'}
+              </button>
+            )}
+          </div>
         </div>
       </form>
     </div>

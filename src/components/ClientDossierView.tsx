@@ -28,10 +28,12 @@ import {
   ClientMember,
   ClientPortalCred,
   ClientTask,
+  CompanySettings,
   Invoice,
   SaudiEmployee,
 } from '../types/crm';
 import { daysUntil, formatDisplayDate } from '../utils/crmHelpers';
+import { printClientStatement } from '../lib/clientStatement';
 import {
   deleteClientFileObject,
   isStorageReady,
@@ -48,6 +50,7 @@ interface ClientDossierViewProps {
   invoices: Invoice[];
   tasks: ClientTask[];
   saudiEmployees: SaudiEmployee[];
+  companySettings: CompanySettings;
   onUpdateClient: (client: Client) => void;
   onEditClient?: (client: Client) => void;
   onAudit?: (event: string, details: string) => void;
@@ -71,6 +74,7 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
   invoices,
   tasks,
   saudiEmployees,
+  companySettings,
   onUpdateClient,
   onEditClient,
   onAudit,
@@ -805,6 +809,17 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
         <div className="crm-card rounded-2xl p-5">
           <h3 className="mb-3 flex items-center gap-2 text-[15.5px] font-bold">
             <Receipt size={17} className="text-[#dc1e2a]" /> Client Invoices
+            <button
+              type="button"
+              onClick={() => {
+                printClientStatement(client, clientInvoices, companySettings);
+                onAudit?.('Client Statement Printed', `${client.companyName} · ${client.clientCode}`);
+              }}
+              className="ms-auto inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold hover:border-[#1b2566]"
+              style={{ borderColor: 'var(--border-warm)' }}
+            >
+              <Download size={13} /> Statement / PDF
+            </button>
           </h3>
           {clientInvoices.length === 0 ? (
             <p className="py-6 text-center text-sm" style={{ color: 'var(--text-muted)' }}>No invoices for this client.</p>

@@ -54,6 +54,54 @@ interface OperationsViewsProps {
   onDeleteService: (id: string) => void;
   onUpdateService?: (service: ServiceCatalogItem) => void;
   onResetServices: () => void;
+  onBulkUpdateClients?: (ids: string[], patch: Partial<Client>) => void;
+  onBulkDeleteClients?: (ids: string[]) => void;
+}
+
+interface SavedClientFilter {
+  id: string;
+  name: string;
+  scope: 'all' | 'mine' | 'unassigned';
+  tab: 'All' | 'Main' | 'Khedma';
+  balance: 'All' | 'Clear' | 'Due';
+  search: string;
+}
+
+const SAVED_FILTER_KEY = 'kh_client_saved_filters';
+
+function readSavedFilters(): SavedClientFilter[] {
+  try {
+    const raw = localStorage.getItem(SAVED_FILTER_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? (parsed as SavedClientFilter[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function csvCell(value: string): string {
+  const text = value ?? '';
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+function downloadClientCsv(list: Client[]) {
+  const headers = [
+    'Client Code', 'Company Name', 'Arabic Name', 'Contact Person', 'Mobile', 'Email',
+    'CR Number', 'MISA Number', 'Type', 'Status', 'Account Manager', 'City', 'Created',
+  ];
+  const lines = list.map((c) => [
+    c.clientCode, c.companyName, c.arabicName, c.name, c.phone, c.email,
+    c.crNumber, c.misaNumber, c.clientType, c.status, c.accountManagerName || c.accountManager || '',
+    c.city, c.createdAt,
+  ].map((v) => csvCell(String(v ?? ''))).join(','));
+  const csv = [headers.join(','), ...lines].join('\r\n');
+  const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `clients-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 export const OperationsViews: React.FC<OperationsViewsProps> = ({
@@ -85,6 +133,8 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
   onDeleteService,
   onUpdateService,
   onResetServices,
+  onBulkUpdateClients,
+  onBulkDeleteClients,
 }) => {
   const [search, setSearch] = useState('');
   useEffect(() => {
@@ -96,6 +146,9 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
   );
   const [clientViewMode, setClientViewMode] = useState<'cards' | 'table'>('cards');
   const [clientBalanceFilter, setClientBalanceFilter] = useState<'All' | 'Clear' | 'Due'>('All');
+  const [selectedClientIds, setSelectedClientIds] = useState<string[]>([]);
+  const [savedFilters, setSavedFilters] = useState<SavedClientFilter[]>(readSavedFilters);
+  const [activeFilterId, setActiveFilterId] = useState('');
   const [agrCat, setAgrCat] = useState<'All' | 'Formation' | 'Khedma'>('All');
   const [invStatus, setInvStatus] = useState<'All' | 'Unpaid' | 'Partial' | 'Paid' | 'Overdue'>('All');
   const [invClientFilter, setInvClientFilter] = useState<string>('All');
@@ -320,6 +373,80 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
       return name || c.accountManager || '';
     };
 
+    const toggleClient = (id: string) =>
+      setSelectedClientIds((prev) =>
+        prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+      );
+    const toggleAll = () => {
+      const visibleIds = filtered.map((c) => c.id);
+      const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedClientIds.includes(id));
+      setSelectedClientIds(allSelected ? [] : visibleIds);
+    };
+    const selectedVisible = filtered.filter((c) => selectedClientIds.includes(c.id));
+
+    const persistFilters = (next: SavedClientFilter[]) => {
+      setSavedFilters(next);
+      try {
+        localStorage.setItem(SAVED_FILTER_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+    };
+
+    const saveCurrentFilter = () => {
+      const name = window.prompt('Name this filter (e.g. Riyadh Main clients with balance due)');
+      if (!name || !name.trim()) return;
+      const preset: SavedClientFilter = {
+        id: `flt-${Date.now()}`,
+        name: name.trim(),
+        scope: clientScope,
+        tab: clientTab,
+        balance: clientBalanceFilter,
+        search,
+      };
+      persistFilters([...savedFilters.filter((f) => f.name !== preset.name), preset]);
+      setActiveFilterId(preset.id);
+    };
+
+    const applySavedFilter = (id: string) => {
+      setActiveFilterId(id);
+      const preset = savedFilters.find((f) => f.id === id);
+      if (!preset) return;
+      setClientScope(preset.scope);
+      setClientTab(preset.tab);
+      setClientBalanceFilter(preset.balance);
+      setSearch(preset.search);
+    };
+
+    const deleteSavedFilter = () => {
+      if (!activeFilterId) return;
+      persistFilters(savedFilters.filter((f) => f.id !== activeFilterId));
+      setActiveFilterId('');
+    };
+
+    const bulkAssign = (email: string) => {
+      if (!onBulkUpdateClients || !email || selectedClientIds.length === 0) return;
+      const person = staffUsers.find((s) => s.email.toLowerCase() === email.toLowerCase());
+      onBulkUpdateClients(selectedClientIds, {
+        accountManager: email,
+        accountManagerName: person?.fullName ?? '',
+      });
+      setSelectedClientIds([]);
+    };
+
+    const bulkStatus = (status: Client['status']) => {
+      if (!onBulkUpdateClients || selectedClientIds.length === 0) return;
+      onBulkUpdateClients(selectedClientIds, { status });
+      setSelectedClientIds([]);
+    };
+
+    const bulkDelete = () => {
+      if (!onBulkDeleteClients || selectedClientIds.length === 0) return;
+      if (!window.confirm(`Delete ${selectedClientIds.length} selected client(s)? This cannot be undone.`)) return;
+      onBulkDeleteClients(selectedClientIds);
+      setSelectedClientIds([]);
+    };
+
     return (
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -459,15 +586,111 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
                 className="w-full bg-transparent outline-none"
               />
             </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <select
+                value={activeFilterId}
+                onChange={(e) => applySavedFilter(e.target.value)}
+                className="rounded-xl border px-2.5 py-1.5 text-xs font-bold outline-none"
+                style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+              >
+                <option value="">Saved filters…</option>
+                {savedFilters.map((f) => (
+                  <option key={f.id} value={f.id}>{f.name}</option>
+                ))}
+              </select>
+              <button
+                onClick={saveCurrentFilter}
+                className="rounded-xl border px-2.5 py-1.5 text-xs font-bold hover:border-[#1b2566]"
+                style={{ borderColor: 'var(--border-warm)' }}
+                title="Save current filter"
+              >
+                Save filter
+              </button>
+              {activeFilterId && (
+                <button
+                  onClick={deleteSavedFilter}
+                  className="rounded-xl border px-2 py-1.5 text-xs font-bold text-red-500 hover:bg-red-500/10"
+                  style={{ borderColor: 'var(--border-warm)' }}
+                  title="Delete saved filter"
+                >
+                  <Trash2 size={13} />
+                </button>
+              )}
+            </div>
           </div>
         </div>
+
+        {selectedClientIds.length > 0 && (
+          <div className="crm-card rounded-2xl border p-4" style={{ borderColor: 'rgba(27,37,102,0.35)' }}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="text-sm font-extrabold">
+                {selectedClientIds.length} client(s) selected
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value=""
+                  onChange={(e) => bulkAssign(e.target.value)}
+                  className="rounded-xl border px-2.5 py-1.5 text-xs font-bold outline-none"
+                  style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                >
+                  <option value="">Assign manager…</option>
+                  {staffUsers.filter((s) => s.status === 'Active').map((s) => (
+                    <option key={s.id} value={s.email}>{s.fullName}</option>
+                  ))}
+                </select>
+                <select
+                  value=""
+                  onChange={(e) => bulkStatus(e.target.value as Client['status'])}
+                  className="rounded-xl border px-2.5 py-1.5 text-xs font-bold outline-none"
+                  style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                >
+                  <option value="">Set status…</option>
+                  <option value="Active">Active</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Expired">Expired</option>
+                </select>
+                <button
+                  onClick={() => downloadClientCsv(selectedVisible)}
+                  className="rounded-xl border px-2.5 py-1.5 text-xs font-bold hover:border-[#1b2566]"
+                  style={{ borderColor: 'var(--border-warm)' }}
+                >
+                  Export CSV
+                </button>
+                {onBulkDeleteClients && canViewAllClients && (
+                  <button
+                    onClick={bulkDelete}
+                    className="rounded-xl border px-2.5 py-1.5 text-xs font-bold text-red-500 hover:bg-red-500/10"
+                    style={{ borderColor: 'var(--border-warm)' }}
+                  >
+                    Delete
+                  </button>
+                )}
+                <button
+                  onClick={() => setSelectedClientIds([])}
+                  className="rounded-xl px-2.5 py-1.5 text-xs font-bold hover:bg-black/5"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {clientViewMode === 'cards' ? (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {filtered.map((c) => {
               const due = clientDue(c);
               return (
-                <div key={c.id} className="crm-card hover-lift flex flex-col justify-between gap-4 rounded-2xl p-5">
+                <div key={c.id} className="crm-card hover-lift relative flex flex-col justify-between gap-4 rounded-2xl p-5">
+                  <input
+                    type="checkbox"
+                    checked={selectedClientIds.includes(c.id)}
+                    onChange={() => toggleClient(c.id)}
+                    onClick={(e) => e.stopPropagation()}
+                    className="absolute end-4 top-4 h-4 w-4 cursor-pointer accent-[#1b2566]"
+                    title="Select client"
+                  />
                   <div className="flex items-start gap-3.5">
                     <ClientAvatar client={c} size="md" />
                     <div className="min-w-0 flex-1">
@@ -563,6 +786,15 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
               <table className="w-full text-start text-[13px]">
                 <thead>
                   <tr className="border-b text-xs font-bold uppercase" style={{ borderColor: 'var(--border-warm)', color: 'var(--text-muted)' }}>
+                    <th className="py-2.5 pe-2">
+                      <input
+                        type="checkbox"
+                        checked={filtered.length > 0 && filtered.every((c) => selectedClientIds.includes(c.id))}
+                        onChange={toggleAll}
+                        className="h-4 w-4 cursor-pointer accent-[#1b2566]"
+                        title="Select all"
+                      />
+                    </th>
                     <th className="py-2.5 pe-4 text-start">Client / Company</th>
                     <th className="py-2.5 pe-4 text-start">Type</th>
                     <th className="py-2.5 pe-4 text-start">Contact</th>
@@ -580,6 +812,14 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
                         className="border-b last:border-0 hover:bg-black/2 dark:hover:bg-white/2"
                         style={{ borderColor: 'var(--border-warm)' }}
                       >
+                        <td className="py-3 pe-2">
+                          <input
+                            type="checkbox"
+                            checked={selectedClientIds.includes(c.id)}
+                            onChange={() => toggleClient(c.id)}
+                            className="h-4 w-4 cursor-pointer accent-[#1b2566]"
+                          />
+                        </td>
                         <td className="py-3 pe-4">
                           <div className="flex items-center gap-3">
                             <ClientAvatar client={c} size="sm" />
