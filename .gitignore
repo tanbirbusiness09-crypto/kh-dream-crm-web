@@ -8,3 +8,5 @@ CRM.txt
 *.tsbuildinfo
 
 .vercel
+
+supabase/.temp/
