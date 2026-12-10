@@ -11,6 +11,7 @@ import {
   WorkspaceContext,
 } from './lib/crmDb';
 import { canAccessPage } from './lib/permissions';
+import { setWorkspaceOwnerId } from './lib/fileStorage';
 import { isSupabaseConfigured, openedFromPasswordRecovery, supabase } from './lib/supabase';
 import { InvoicePrintModal } from './components/InvoicePrintModal';
 import { NewInvoiceView } from './components/NewInvoiceView';
@@ -278,6 +279,11 @@ export function App() {
   useEffect(() => {
     workspaceCtxRef.current = workspaceCtx;
   }, [workspaceCtx]);
+
+  // Keep the file-storage helper pointed at the same workspace folder tree.
+  useEffect(() => {
+    setWorkspaceOwnerId(workspaceCtx.workspaceOwnerId || authSession?.id || '');
+  }, [workspaceCtx.workspaceOwnerId, authSession?.id]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);

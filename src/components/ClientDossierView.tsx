@@ -29,7 +29,13 @@ import {
   Invoice,
   SaudiEmployee,
 } from '../types/crm';
-import { daysUntil, formatDisplayDate, todayISO } from '../utils/crmHelpers';
+import { daysUntil, formatDisplayDate } from '../utils/crmHelpers';
+import {
+  deleteClientFileObject,
+  isStorageReady,
+  openClientFile,
+  uploadClientFile,
+} from '../lib/fileStorage';
 import { ClientAvatar } from './ClientAvatar';
 
 interface ClientDossierViewProps {
@@ -84,6 +90,8 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
 
   // File upload state
   const [fileCategory, setFileCategory] = useState('Commercial');
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const [fileError, setFileError] = useState<string | null>(null);
 
   // Member state
   const [memberName, setMemberName] = useState('');
@@ -151,18 +159,38 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
     setDocTitle('');
   };
 
-  const handleUploadFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleUploadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
-    if (!f) return;
-    const newFile: ClientFile = {
-      id: `file-${Date.now()}`,
-      name: f.name,
-      category: fileCategory,
-      size: `${Math.max(1, Math.round(f.size / 1024))} KB`,
-      uploadedAt: formatDisplayDate(todayISO()),
-    };
-    patchClient({ files: [newFile, ...clientFiles] });
     e.target.value = '';
+    if (!f) return;
+    if (!isStorageReady()) {
+      setFileError('File storage is not configured.');
+      return;
+    }
+    setUploadingFile(true);
+    setFileError(null);
+    const result = await uploadClientFile({
+      file: f,
+      category: fileCategory,
+      clientId: client.id,
+    });
+    setUploadingFile(false);
+    if (!result.file) {
+      setFileError(result.error ?? 'Upload failed. Please try again.');
+      return;
+    }
+    const uploaded = result.file;
+    patchClient({ files: [uploaded, ...clientFiles] });
+  };
+
+  const handleRemoveFile = async (f: ClientFile) => {
+    patchClient({ files: clientFiles.filter((x) => x.id !== f.id) });
+    await deleteClientFileObject(f);
+  };
+
+  const handleOpenFile = async (f: ClientFile) => {
+    const ok = await openClientFile(f);
+    if (!ok) setFileError('Could not open this file. It may have been removed.');
   };
 
   const handleAddMember = (e: React.FormEvent) => {
@@ -454,12 +482,18 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
                 <option>Tax / ZATCA</option>
                 <option>Contracts</option>
               </select>
-              <label className="brand-cta inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs">
-                <Upload size={14} /> Upload File
-                <input type="file" className="hidden" onChange={handleUploadFile} />
+              <label className={`brand-cta inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs ${uploadingFile ? 'cursor-wait opacity-70' : 'cursor-pointer'}`}>
+                <Upload size={14} /> {uploadingFile ? 'Uploading…' : 'Upload File'}
+                <input type="file" className="hidden" onChange={handleUploadFile} disabled={uploadingFile} />
               </label>
             </div>
           </div>
+
+          {fileError && (
+            <div className="rounded-xl border border-red-400/40 bg-red-500/10 px-3.5 py-2 text-xs font-semibold text-red-600 dark:text-red-300">
+              {fileError}
+            </div>
+          )}
 
           {clientFiles.length === 0 ? (
             <div className="py-10 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
@@ -476,23 +510,23 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
                   <div>
                     <div className="font-bold">{f.name}</div>
                     <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                      {f.category} · {f.size} · Uploaded {f.uploadedAt}
+                      {f.category} · {f.size} · Uploaded {formatDisplayDate(f.uploadedAt)}
+                      {f.uploadedBy ? ` · ${f.uploadedBy}` : ''}
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    {f.fileDataUrl && (
-                      <a
-                        href={f.fileDataUrl}
-                        download={f.name}
+                    {(f.storagePath || f.fileDataUrl) && (
+                      <button
+                        onClick={() => handleOpenFile(f)}
                         className="rounded-lg border p-1.5 text-[#1b2566] hover:bg-black/5 dark:text-blue-300"
                         style={{ borderColor: 'var(--border-warm)' }}
-                        title="Download"
+                        title="Open / download"
                       >
                         <Download size={14} />
-                      </a>
+                      </button>
                     )}
                     <button
-                      onClick={() => patchClient({ files: clientFiles.filter((x) => x.id !== f.id) })}
+                      onClick={() => handleRemoveFile(f)}
                       className="rounded-lg border p-1.5 text-red-500 hover:bg-red-500/10"
                       style={{ borderColor: 'var(--border-warm)' }}
                     >

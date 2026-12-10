@@ -23,10 +23,14 @@ import {
   addDaysISO,
   compressImageToDataUrl,
   daysUntil,
-  formatDisplayDate,
-  readFileAsDataUrl,
   todayISO,
 } from '../utils/crmHelpers';
+import {
+  deleteClientFileObject,
+  isStorageReady,
+  openClientFile,
+  uploadClientFile,
+} from '../lib/fileStorage';
 import { ClientAvatar } from './ClientAvatar';
 
 type EditorTab = 'company' | 'contact' | 'docs' | 'portals';
@@ -90,6 +94,8 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
   const [tab, setTab] = useState<EditorTab>('company');
   const [draft, setDraft] = useState<Omit<Client, 'id' | 'clientCode' | 'createdAt'>>(makeBlankDraft);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [storageClientId, setStorageClientId] = useState('');
+  const [uploading, setUploading] = useState(false);
 
   // Quick sub-item inputs
   const [fileCategory, setFileCategory] = useState('CR & License');
@@ -112,9 +118,12 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
     if (client) {
       const { id: _id, clientCode: _code, createdAt: _created, ...rest } = client;
       setDraft({ ...rest, files: rest.files ?? [] });
+      setStorageClientId(client.id);
     } else {
       setDraft(makeBlankDraft());
+      setStorageClientId(`draft-${Date.now().toString(36)}`);
     }
+    setUploading(false);
   }, [open, client]);
 
   if (!open) return null;
@@ -142,25 +151,36 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    let fileDataUrl: string | undefined;
-    if (file.size <= 1_500_000) {
-      try {
-        fileDataUrl = await readFileAsDataUrl(file);
-      } catch {
-        // Fallback to metadata-only if browser fails reading
-      }
-    }
-    const newFile: ClientFile = {
-      id: `f-${Date.now()}`,
-      name: file.name,
-      category: fileCategory,
-      size: `${Math.max(1, Math.round(file.size / 1024))} KB`,
-      uploadedAt: formatDisplayDate(todayISO()),
-      fileDataUrl,
-    };
-    setDraft((prev) => ({ ...prev, files: [newFile, ...(prev.files ?? [])] }));
     e.target.value = '';
+    if (!file) return;
+    if (!isStorageReady()) {
+      setErrorMsg('File storage is not configured. Please contact the administrator.');
+      return;
+    }
+    setUploading(true);
+    setErrorMsg(null);
+    const result = await uploadClientFile({
+      file,
+      category: fileCategory,
+      clientId: storageClientId || 'unassigned',
+    });
+    setUploading(false);
+    if (!result.file) {
+      setErrorMsg(result.error ?? 'Upload failed. Please try again.');
+      return;
+    }
+    const uploaded = result.file;
+    setDraft((prev) => ({ ...prev, files: [uploaded, ...(prev.files ?? [])] }));
+  };
+
+  const handleRemoveFile = async (f: ClientFile) => {
+    setDraft((prev) => ({ ...prev, files: (prev.files ?? []).filter((x) => x.id !== f.id) }));
+    await deleteClientFileObject(f);
+  };
+
+  const handleOpenFile = async (f: ClientFile) => {
+    const ok = await openClientFile(f);
+    if (!ok) setErrorMsg('Could not open this file. It may have been removed.');
   };
 
   const handleAddDoc = () => {
@@ -424,12 +444,17 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
                       <option>ID / Passport</option>
                       <option>Tax / ZATCA</option>
                     </select>
-                    <label className="brand-cta inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs">
-                      <Upload size={13} /> Upload File
-                      <input type="file" onChange={handleFileUpload} className="hidden" />
+                    <label className={`brand-cta inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs ${uploading ? 'cursor-wait opacity-70' : 'cursor-pointer'}`}>
+                      <Upload size={13} /> {uploading ? 'Uploading…' : 'Upload File'}
+                      <input type="file" onChange={handleFileUpload} disabled={uploading} className="hidden" />
                     </label>
                   </div>
                 </div>
+                {errorMsg && (
+                  <div className="rounded-lg border border-red-400/40 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-600 dark:text-red-300">
+                    {errorMsg}
+                  </div>
+                )}
                 {(draft.files ?? []).length > 0 && (
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {(draft.files ?? []).map((f) => (
@@ -439,14 +464,17 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
                           <div style={{ color: 'var(--text-muted)' }}>{f.category} · {f.size}</div>
                         </div>
                         <div className="flex items-center gap-1">
-                          {f.fileDataUrl && (
-                            <a href={f.fileDataUrl} download={f.name} className="rounded p-1 text-[#1b2566] hover:bg-black/5 dark:text-blue-300" title="Download">
-                              <Download size={13} />
-                            </a>
-                          )}
                           <button
                             type="button"
-                            onClick={() => setDraft((prev) => ({ ...prev, files: (prev.files ?? []).filter((x) => x.id !== f.id) }))}
+                            onClick={() => handleOpenFile(f)}
+                            className="rounded p-1 text-[#1b2566] hover:bg-black/5 dark:text-blue-300"
+                            title="Open / download"
+                          >
+                            <Download size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveFile(f)}
                             className="rounded p-1 text-[#dc1e2a] hover:bg-red-500/10"
                             title="Remove file"
                           >

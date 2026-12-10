@@ -120,7 +120,12 @@ export interface ClientFile {
   name: string;
   category: string;
   size: string;
+  sizeBytes?: number;
+  mimeType?: string;
+  storagePath?: string;
+  uploadedBy?: string;
   uploadedAt: string;
+  /** Legacy base64 payload kept for files uploaded before Storage support. */
   fileDataUrl?: string;
 }
 
