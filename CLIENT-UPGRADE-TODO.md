@@ -23,6 +23,8 @@ Rule: protita phase shesh hole build + deploy + verify.
 - [x] Passwords masked by default, eye toggle + copy
 - [x] No plaintext password in client list / search / export
 - [x] Audit log on reveal/copy
+- [x] Passwords stored encrypted at rest (pgcrypto vault + `portal_secret_*` RPCs)
+- [x] One-time migration of legacy plaintext portal passwords
 
 ## Phase 4 — Data quality (P1)
 - [x] Duplicate check (CR / phone / email) with warning
@@ -35,20 +37,25 @@ Rule: protita phase shesh hole build + deploy + verify.
 - [x] Document expiry badges + due reminders
 - [x] Overview tab: health summary (open tasks, unpaid, renewals)
 
-## Phase 6 — Wizard + import (P2)
-- [ ] 5-step Add Client wizard
+## Phase 6 — Wizard + import + bulk (P2)
+- [x] 5-step Add Client wizard (Identity → Legal & KYC → Contacts → Documents → Portals & Team)
 - [x] CSV / Google Sheet import with column mapping + duplicate skip
-- [ ] Saved filters + bulk actions (assign manager, status, export)
+- [x] Saved filters + bulk actions (assign manager, status, export, delete)
 
 ## Phase 7 — Enforcement & polish
 - [x] STAFF defaults to "My Clients" in directory
 - [x] STAFF dossier dropdown limited to assigned clients
-- [ ] Server-side row-level access (RLS on crm_collections payload)
-- [ ] Portal password encryption at rest (edge function + key)
-- [ ] Client portal link/shareable statement for clients
+- [x] Server-side row-level access (`crm_collection_read` / `crm_collection_write` RPCs, ownership-scoped; direct member policy dropped)
+- [x] Portal password encryption at rest (pgcrypto vault + key in Supabase Vault)
+- [x] Client statement / PDF export (print-ready, shareable with client)
+
+## SQL / infra applied
+- [x] `supabase/client-files-policies.sql` (bucket + storage policies)
+- [x] `supabase/client-access-and-secrets.sql` (access RPCs, portal vault, key)
+- [x] DROP `Active workspace members access shared collections` on `crm_collections` (members must use RPCs)
 
 ## Deploy checklist (every phase)
-- [ ] `npm run build`
-- [ ] `git commit` + `git push` (Vercel auto-deploy)
-- [ ] live verify (asset hash + feature string)
-- [ ] Supabase SQL / bucket changes documented
+- [x] `npm run build`
+- [x] `git commit` + `git push` (Vercel auto-deploy)
+- [x] live verify (asset hash + feature string)
+- [x] Supabase SQL / bucket changes documented
