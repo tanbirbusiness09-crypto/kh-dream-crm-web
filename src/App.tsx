@@ -1098,6 +1098,7 @@ export function App() {
                   setClients((prev) => prev.map((c) => (c.id === updated.id ? updated : c)))
                 }
                 onEditClient={(c) => setClientEditor({ open: true, client: c })}
+                onAudit={(event, details) => logAudit(event, 'Portal Access', details)}
               />
             )}
 

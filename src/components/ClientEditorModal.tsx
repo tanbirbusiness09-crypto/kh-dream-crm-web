@@ -217,7 +217,7 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
       id: `p-${Date.now()}`,
       platform: portalPlatform,
       username: portalUser.trim(),
-      password: portalPass.trim() || '••••••••',
+      password: portalPass.trim(),
       expiry: portalExp.trim() || undefined,
     };
     setDraft((prev) => ({ ...prev, portals: [...prev.portals, nextPortal] }));
@@ -580,7 +580,7 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
                     {PLATFORMS.map((p) => <option key={p} value={p}>{p}</option>)}
                   </select>
                   <input value={portalUser} onChange={(e) => setPortalUser(e.target.value)} placeholder="Username / ID" className="min-w-[130px] flex-1 rounded-lg border px-2.5 py-1.5 text-xs outline-none" style={inputStyle} />
-                  <input value={portalPass} onChange={(e) => setPortalPass(e.target.value)} placeholder="Password" className="min-w-[120px] flex-1 rounded-lg border px-2.5 py-1.5 text-xs outline-none" style={inputStyle} />
+                  <input type="password" autoComplete="new-password" value={portalPass} onChange={(e) => setPortalPass(e.target.value)} placeholder="Password" className="min-w-[120px] flex-1 rounded-lg border px-2.5 py-1.5 text-xs outline-none" style={inputStyle} />
                   <input value={portalExp} onChange={(e) => setPortalExp(e.target.value)} placeholder="Expiry (opt)" className="w-28 rounded-lg border px-2.5 py-1.5 text-xs outline-none" style={inputStyle} />
                   <button type="button" onClick={handleAddPortal} className="inline-flex items-center gap-1 rounded-lg bg-[#1b2566] px-3 py-1.5 text-xs font-bold text-white">
                     <Plus size={13} /> Add

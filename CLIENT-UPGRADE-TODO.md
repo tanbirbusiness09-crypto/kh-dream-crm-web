@@ -20,9 +20,9 @@ Rule: protita phase shesh hole build + deploy + verify.
 - [x] Client dossier header shows account manager
 
 ## Phase 3 — Portal credential safety (P0)
-- [ ] Passwords masked by default, eye toggle + copy
-- [ ] No plaintext password in client list / search / export
-- [ ] Audit log on reveal/copy
+- [x] Passwords masked by default, eye toggle + copy
+- [x] No plaintext password in client list / search / export
+- [x] Audit log on reveal/copy
 
 ## Phase 4 — Data quality (P1)
 - [ ] Duplicate check (CR / phone / email) with warning

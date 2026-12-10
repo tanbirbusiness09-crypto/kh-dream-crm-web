@@ -47,6 +47,7 @@ interface ClientDossierViewProps {
   saudiEmployees: SaudiEmployee[];
   onUpdateClient: (client: Client) => void;
   onEditClient?: (client: Client) => void;
+  onAudit?: (event: string, details: string) => void;
 }
 
 type DossierTab =
@@ -68,6 +69,7 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
   saudiEmployees,
   onUpdateClient,
   onEditClient,
+  onAudit,
 }) => {
   const [activeTab, setActiveTab] = useState<DossierTab>('profile');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -125,6 +127,19 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
     onUpdateClient({ ...client, ...patch });
   };
 
+  const revealPortalPassword = (p: ClientPortalCred) => {
+    const next = !visiblePasswords[p.id];
+    setVisiblePasswords((prev) => ({ ...prev, [p.id]: next }));
+    if (next) {
+      onAudit?.('Portal Password Revealed', `${p.platform} · ${client.companyName}`);
+    }
+  };
+
+  const copyPortalPassword = (p: ClientPortalCred) => {
+    copyText(`pw-${p.id}`, p.password);
+    onAudit?.('Portal Password Copied', `${p.platform} · ${client.companyName}`);
+  };
+
   const handleAddPortal = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPortalUser.trim()) return;
@@ -132,7 +147,7 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
       id: `p-${Date.now()}`,
       platform: newPlatform,
       username: newPortalUser.trim(),
-      password: newPortalPass.trim() || '••••••••',
+      password: newPortalPass.trim(),
       expiry: newPortalExp || undefined,
     };
     patchClient({ portals: [...client.portals, item] });
@@ -570,6 +585,8 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
                 style={inputStyle}
               />
               <input
+                type="password"
+                autoComplete="new-password"
                 value={newPortalPass}
                 onChange={(e) => setNewPortalPass(e.target.value)}
                 placeholder="Password"
@@ -628,12 +645,17 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
                     <span>{showPw ? p.password : '••••••••••'}</span>
                     <div className="flex items-center gap-1">
                       <button
-                        onClick={() => setVisiblePasswords((prev) => ({ ...prev, [p.id]: !prev[p.id] }))}
+                        onClick={() => revealPortalPassword(p)}
                         className="p-1 hover:opacity-75"
+                        title={showPw ? 'Hide password' : 'Reveal password'}
                       >
                         {showPw ? <EyeOff size={13} /> : <Eye size={13} />}
                       </button>
-                      <button onClick={() => copyText(`pw-${p.id}`, p.password)} className="p-1 hover:opacity-75">
+                      <button
+                        onClick={() => copyPortalPassword(p)}
+                        className="p-1 hover:opacity-75"
+                        title="Copy password"
+                      >
                         {copiedKey === `pw-${p.id}` ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
                       </button>
                     </div>
