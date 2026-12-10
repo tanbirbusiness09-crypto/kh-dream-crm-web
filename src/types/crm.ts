@@ -150,6 +150,8 @@ export interface Client {
   city: string;
   country: string;
   status: 'Active' | 'Pending' | 'Expired';
+  accountManager?: string;
+  accountManagerName?: string;
   avatarUrl?: string;
   createdAt: string;
   portals: ClientPortalCred[];

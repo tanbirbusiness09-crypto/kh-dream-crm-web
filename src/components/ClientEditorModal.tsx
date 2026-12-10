@@ -17,6 +17,7 @@ import {
   ClientFile,
   ClientMember,
   ClientPortalCred,
+  StaffUser,
   TaskPlatform,
 } from '../types/crm';
 import {
@@ -52,6 +53,9 @@ interface ClientEditorModalProps {
   open: boolean;
   client: Client | null; // null = Add New Client, non-null = Edit existing Client
   nextClientCode: string;
+  staffUsers?: StaffUser[];
+  currentUserEmail?: string;
+  currentUserName?: string;
   onClose: () => void;
   onSave: (clientData: Omit<Client, 'id' | 'clientCode' | 'createdAt'>, existingId?: string) => boolean;
 }
@@ -88,6 +92,9 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
   open,
   client,
   nextClientCode,
+  staffUsers = [],
+  currentUserEmail,
+  currentUserName,
   onClose,
   onSave,
 }) => {
@@ -120,11 +127,15 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
       setDraft({ ...rest, files: rest.files ?? [] });
       setStorageClientId(client.id);
     } else {
-      setDraft(makeBlankDraft());
+      setDraft({
+        ...makeBlankDraft(),
+        accountManager: currentUserEmail ?? '',
+        accountManagerName: currentUserName ?? '',
+      });
       setStorageClientId(`draft-${Date.now().toString(36)}`);
     }
     setUploading(false);
-  }, [open, client]);
+  }, [open, client, currentUserEmail, currentUserName]);
 
   if (!open) return null;
 
@@ -377,6 +388,49 @@ export const ClientEditorModal: React.FC<ClientEditorModalProps> = ({
                     <option value="Pending">Pending</option>
                     <option value="Expired">Expired</option>
                   </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold uppercase" style={{ color: 'var(--text-muted)' }}>Account Manager</label>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={draft.accountManager ?? ''}
+                      onChange={(e) => {
+                        const email = e.target.value;
+                        const person = staffUsers.find((s) => s.email.toLowerCase() === email.toLowerCase());
+                        setDraft((prev) => ({
+                          ...prev,
+                          accountManager: email,
+                          accountManagerName: person?.fullName ?? (email === currentUserEmail ? currentUserName : ''),
+                        }));
+                      }}
+                      className={inputCls}
+                      style={inputStyle}
+                    >
+                      <option value="">Unassigned</option>
+                      {staffUsers.filter((s) => s.status === 'Active').map((s) => (
+                        <option key={s.id} value={s.email}>
+                          {s.fullName} · {s.role}
+                        </option>
+                      ))}
+                    </select>
+                    {currentUserEmail && draft.accountManager !== currentUserEmail && (
+                      <button
+                        type="button"
+                        onClick={() => setDraft((prev) => ({
+                          ...prev,
+                          accountManager: currentUserEmail,
+                          accountManagerName: currentUserName ?? '',
+                        }))}
+                        className="shrink-0 rounded-lg border px-2.5 py-2 text-[11px] font-bold hover:border-[#1b2566]"
+                        style={{ borderColor: 'var(--border-warm)' }}
+                      >
+                        Assign to me
+                      </button>
+                    )}
+                  </div>
+                  <div className="mt-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                    Employee responsible for this client. Staff only see their own clients by default.
+                  </div>
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-bold uppercase" style={{ color: 'var(--text-muted)' }}>CR Number</label>

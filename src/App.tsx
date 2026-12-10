@@ -1148,6 +1148,9 @@ export function App() {
                 quotations={quotations}
                 invoices={effectiveInvoices}
                 services={services}
+                staffUsers={staffUsers}
+                currentUserEmail={authSession?.email}
+                canViewAllClients={workspaceCtx.role !== 'STAFF'}
                 onNavigate={setActivePage}
                 onOpenDossier={openDossier}
                 onOpenNewClient={() => setClientEditor({ open: true, client: null })}
@@ -1425,6 +1428,9 @@ export function App() {
         open={clientEditor.open}
         client={clientEditor.client}
         nextClientCode={nextSequentialCode('KHD-', clients.map((c) => c.clientCode), 101, 4)}
+        staffUsers={staffUsers}
+        currentUserEmail={authSession?.email}
+        currentUserName={authSession?.fullName}
         onClose={() => setClientEditor({ open: false, client: null })}
         onSave={(data, existingId) => {
           if (existingId) {

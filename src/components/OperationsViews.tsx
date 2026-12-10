@@ -21,6 +21,7 @@ import {
   PageId,
   Quotation,
   ServiceCatalogItem,
+  StaffUser,
 } from '../types/crm';
 
 interface OperationsViewsProps {
@@ -30,6 +31,9 @@ interface OperationsViewsProps {
   quotations: Quotation[];
   invoices: Invoice[];
   services: ServiceCatalogItem[];
+  staffUsers?: StaffUser[];
+  currentUserEmail?: string;
+  canViewAllClients?: boolean;
   onNavigate: (page: PageId) => void;
   onOpenDossier: (clientId: string) => void;
   onOpenNewClient?: () => void;
@@ -56,6 +60,9 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
   quotations,
   invoices,
   services,
+  staffUsers = [],
+  currentUserEmail,
+  canViewAllClients = true,
   onNavigate,
   onOpenDossier,
   onOpenNewClient,
@@ -79,6 +86,9 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
     setSearch('');
   }, [page]);
   const [clientTab, setClientTab] = useState<'All' | 'Main' | 'Khedma'>('All');
+  const [clientScope, setClientScope] = useState<'all' | 'mine' | 'unassigned'>(
+    canViewAllClients ? 'all' : 'mine'
+  );
   const [clientViewMode, setClientViewMode] = useState<'cards' | 'table'>('cards');
   const [clientBalanceFilter, setClientBalanceFilter] = useState<'All' | 'Clear' | 'Due'>('All');
   const [agrCat, setAgrCat] = useState<'All' | 'Formation' | 'Khedma'>('All');
@@ -264,12 +274,28 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
 
     const withBalanceCount = clients.filter((c) => clientDue(c) > 0).length;
 
+    const myEmail = (currentUserEmail ?? '').trim().toLowerCase();
+    const isMine = (c: Client) => Boolean(myEmail) && (c.accountManager ?? '').toLowerCase() === myEmail;
+    const isUnassigned = (c: Client) => !(c.accountManager ?? '').trim();
+
+    const mineCount = clients.filter(isMine).length;
+    const unassignedCount = clients.filter(isUnassigned).length;
+    const scopeCount = canViewAllClients
+      ? { all: clients.length, mine: mineCount, unassigned: unassignedCount }
+      : { all: clients.length, mine: mineCount, unassigned: unassignedCount };
+
     const filtered = clients.filter((c) => {
       const matchesType = clientTab === 'All' || c.clientType === clientTab;
       const due = clientDue(c);
       const matchesBal =
         clientBalanceFilter === 'All' ||
         (clientBalanceFilter === 'Due' ? due > 0 : due <= 0);
+      const matchesScope =
+        clientScope === 'all'
+          ? true
+          : clientScope === 'mine'
+            ? isMine(c)
+            : isUnassigned(c);
       const q = search.toLowerCase();
       const matchesQ =
         c.companyName.toLowerCase().includes(q) ||
@@ -277,9 +303,17 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
         c.clientCode.toLowerCase().includes(q) ||
         c.crNumber.includes(q) ||
         c.phone.toLowerCase().includes(q) ||
-        c.email.toLowerCase().includes(q);
-      return matchesType && matchesBal && matchesQ;
+        c.email.toLowerCase().includes(q) ||
+        (c.accountManagerName ?? '').toLowerCase().includes(q);
+      return matchesType && matchesBal && matchesScope && matchesQ;
     });
+
+    const managerLabel = (c: Client) => {
+      const name = c.accountManagerName || staffUsers.find(
+        (s) => s.email.toLowerCase() === (c.accountManager ?? '').toLowerCase()
+      )?.fullName;
+      return name || c.accountManager || '';
+    };
 
     return (
       <div className="space-y-5">
@@ -350,6 +384,40 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
                   {tab.label}
                 </button>
               ))}
+
+              <div className="mx-1 h-5 w-px" style={{ backgroundColor: 'var(--border-warm)' }} />
+
+              <button
+                onClick={() => setClientScope('mine')}
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold ${
+                  clientScope === 'mine' ? 'bg-emerald-600 text-white' : 'border'
+                }`}
+                style={clientScope !== 'mine' ? { borderColor: 'var(--border-warm)' } : undefined}
+              >
+                My Clients ({scopeCount.mine})
+              </button>
+              {canViewAllClients && (
+                <button
+                  onClick={() => setClientScope('unassigned')}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-bold ${
+                    clientScope === 'unassigned' ? 'bg-amber-500 text-white' : 'border'
+                  }`}
+                  style={clientScope !== 'unassigned' ? { borderColor: 'var(--border-warm)' } : undefined}
+                >
+                  Unassigned ({scopeCount.unassigned})
+                </button>
+              )}
+              {canViewAllClients && (
+                <button
+                  onClick={() => setClientScope('all')}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-bold ${
+                    clientScope === 'all' ? 'bg-[#1b2566] text-white' : 'border'
+                  }`}
+                  style={clientScope !== 'all' ? { borderColor: 'var(--border-warm)' } : undefined}
+                >
+                  All Clients
+                </button>
+              )}
 
               <select
                 value={clientBalanceFilter}
@@ -425,6 +493,12 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
                       <span className="truncate font-bold">{c.name}</span>
                     </div>
                     <div className="flex justify-between gap-2">
+                      <span style={{ color: 'var(--text-muted)' }}>Manager</span>
+                      <span className={`truncate font-bold ${managerLabel(c) ? '' : 'text-amber-600'}`}>
+                        {managerLabel(c) || 'Unassigned'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
                       <span style={{ color: 'var(--text-muted)' }}>Mobile</span>
                       <span className="font-bold">{c.phone}</span>
                     </div>
@@ -476,6 +550,7 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
                     <th className="py-2.5 pe-4 text-start">Client / Company</th>
                     <th className="py-2.5 pe-4 text-start">Type</th>
                     <th className="py-2.5 pe-4 text-start">Contact</th>
+                    <th className="py-2.5 pe-4 text-start">Manager</th>
                     <th className="py-2.5 pe-4 text-start">Status</th>
                     <th className="py-2.5 text-end">Actions</th>
                   </tr>
@@ -513,6 +588,15 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
                         <td className="py-3 pe-4">
                           <div>{c.phone}</div>
                           <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{c.email}</div>
+                        </td>
+                        <td className="py-3 pe-4">
+                          {managerLabel(c) ? (
+                            <span className="font-semibold">{managerLabel(c)}</span>
+                          ) : (
+                            <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-600">
+                              Unassigned
+                            </span>
+                          )}
                         </td>
                         <td className="py-3 pe-4">
                           {due > 0 ? (

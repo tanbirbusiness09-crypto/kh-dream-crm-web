@@ -13,11 +13,11 @@ Rule: protita phase shesh hole build + deploy + verify.
 - [x] Backward compatible with old base64 files
 
 ## Phase 2 — Ownership & visibility (P0)
-- [ ] `Client.accountManager` (staff email) + assigned team
-- [ ] Add Client/Edit: Account Manager select
-- [ ] Client list: manager column + "My Clients" filter
-- [ ] Staff sees "My Clients" by default (ADMIN sees all)
-- [ ] Client dossier header shows account manager
+- [x] `Client.accountManager` (staff email) + assigned team
+- [x] Add Client/Edit: Account Manager select
+- [x] Client list: manager column + "My Clients" filter
+- [x] Staff sees "My Clients" by default (ADMIN sees all)
+- [x] Client dossier header shows account manager
 
 ## Phase 3 — Portal credential safety (P0)
 - [ ] Passwords masked by default, eye toggle + copy

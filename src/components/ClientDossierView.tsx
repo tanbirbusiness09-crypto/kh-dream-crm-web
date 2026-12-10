@@ -293,6 +293,9 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
               <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-xs font-bold text-emerald-300">
                 {client.status}
               </span>
+              <span className="rounded-full bg-blue-500/25 px-2.5 py-0.5 text-xs font-bold text-blue-100">
+                AM: {client.accountManagerName || client.accountManager || 'Unassigned'}
+              </span>
             </div>
             <h2 className="mt-2 text-[22px] font-extrabold">
               {client.companyName}{' '}
