@@ -11,7 +11,7 @@ import {
   WorkspaceContext,
 } from './lib/crmDb';
 import { canAccessPage } from './lib/permissions';
-import { isSupabaseConfigured, supabase } from './lib/supabase';
+import { isSupabaseConfigured, openedFromPasswordRecovery, supabase } from './lib/supabase';
 import { InvoicePrintModal } from './components/InvoicePrintModal';
 import { NewInvoiceView } from './components/NewInvoiceView';
 import { AddEmployeeModal, NewStaffPayload } from './components/AddEmployeeModal';
@@ -124,6 +124,10 @@ class ChunkErrorBoundary extends Component<
 
 const query = new URLSearchParams(window.location.search);
 const isDemoWorkspace = query.get('demo') === '1';
+// Supabase appends `#access_token=...&type=recovery` when a reset-password
+// email link is opened. Remember it so we show the Set New Password screen
+// instead of logging the user straight into the dashboard.
+const openedFromRecoveryLink = openedFromPasswordRecovery;
 // The trend samples have their own storage so existing demo edits are preserved.
 const demoPrefix = query.get('sample') === 'trends' ? 'demo_trends_' : 'demo_';
 
@@ -243,6 +247,8 @@ export function App() {
   const [locked, setLocked] = useState(false);
   const [feedback, setFeedback] = useState<{ id: number; message: string; error: boolean; completedTaskId?: string } | null>(null);
   const [unlockPass, setUnlockPass] = useState('');
+  const [recoveryMode, setRecoveryMode] = useState(openedFromRecoveryLink);
+  const recoveryLinkRef = useRef(openedFromRecoveryLink);
 
   const [clients, setClients, saveClients] = usePersistedState<Client[]>('kh_crm_clients', isDemoWorkspace ? dashboardDemoData.clients : initialClients);
   const [selectedClientId, setSelectedClientId] = useState<string>(() => {
@@ -267,6 +273,11 @@ export function App() {
     status: 'Active',
     isOwner: true,
   });
+  const [workspaceVersion, setWorkspaceVersion] = useState(0);
+  const workspaceCtxRef = useRef(workspaceCtx);
+  useEffect(() => {
+    workspaceCtxRef.current = workspaceCtx;
+  }, [workspaceCtx]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
@@ -275,6 +286,7 @@ export function App() {
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
     supabase.auth.getSession().then(({ data }) => {
+      if (recoveryLinkRef.current) return; // keep the Set New Password screen
       if (data.session?.user) {
         const u = data.session.user;
         setAuthSession({
@@ -286,6 +298,23 @@ export function App() {
         });
       }
     });
+  }, []);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    // Opening a recovery link must not drop straight into a cached dashboard.
+    if (recoveryLinkRef.current) {
+      setAuthSession(null);
+      setRecoveryMode(true);
+    }
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        recoveryLinkRef.current = true;
+        setRecoveryMode(true);
+        setAuthSession(null);
+      }
+    });
+    return () => data.subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
@@ -338,6 +367,38 @@ export function App() {
     });
     return () => {
       cancelled = true;
+    };
+  }, [authSession?.id, authSession?.email, authSession?.provider, workspaceVersion]);
+
+  // Re-check team membership every minute / on tab focus so an employee who was
+  // just added to the workspace gets access without signing out and back in.
+  useEffect(() => {
+    if (!authSession || authSession.provider !== 'supabase') return;
+    let cancelled = false;
+    const checkAccess = async () => {
+      const ctx = await resolveWorkspaceContext(authSession.id, authSession.email);
+      if (cancelled) return;
+      const prev = workspaceCtxRef.current;
+      const changed =
+        prev.workspaceOwnerId !== ctx.workspaceOwnerId ||
+        prev.role !== ctx.role ||
+        prev.status !== ctx.status ||
+        prev.permissions.join('|') !== ctx.permissions.join('|');
+      if (!changed) return;
+      setWorkspaceCtx(ctx);
+      setWorkspaceVersion((v) => v + 1);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void checkAccess();
+    };
+    window.addEventListener('focus', onVisible);
+    document.addEventListener('visibilitychange', onVisible);
+    const timer = window.setInterval(onVisible, 60_000);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('focus', onVisible);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.clearInterval(timer);
     };
   }, [authSession?.id, authSession?.email, authSession?.provider]);
 
@@ -721,7 +782,7 @@ export function App() {
       permissions: newEmp.permissions,
       twoFA: true,
       status: 'Active',
-      lastLogin: 'Invited just now',
+      lastLogin: 'Never logged in',
     };
     saveStaffUsers([...staffUsers, created]);
     if (authSession?.provider === 'supabase') {
@@ -772,7 +833,14 @@ export function App() {
   if (!authSession) {
     return (
       <AuthView
+        recoveryMode={recoveryMode}
+        onRecoveryExit={() => {
+          recoveryLinkRef.current = false;
+          setRecoveryMode(false);
+        }}
         onAuthenticated={(user) => {
+          recoveryLinkRef.current = false;
+          setRecoveryMode(false);
           setAuthSession(user);
           setAdminName(user.fullName);
           setAdminEmail(user.email);

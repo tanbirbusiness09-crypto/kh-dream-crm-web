@@ -152,6 +152,58 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
     setTimeout(() => setSavedMsg(null), 2600);
   };
 
+  const [sendingResetId, setSendingResetId] = useState<string | null>(null);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
+
+  // Real password reset: Supabase emails a recovery link that opens the
+  // "Set New Password" screen in this app.
+  const handleStaffResetPassword = async (u: StaffUser) => {
+    if (!isSupabaseConfigured || !supabase) {
+      window.alert('Supabase connect kora nei — password reset email pathano jabe na.');
+      return;
+    }
+    setSendingResetId(u.id);
+    try {
+      const redirectTo = `${window.location.origin}${window.location.pathname}`;
+      const { error } = await supabase.auth.resetPasswordForEmail(u.email, { redirectTo });
+      if (error) throw error;
+      onLogAudit('Staff Password Reset', 'Admin & Backups', `Sent reset link to ${u.email}`);
+      flashSaved(`Reset link sent to ${u.email}`);
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : 'Reset email pathate parlam na.');
+    } finally {
+      setSendingResetId(null);
+    }
+  };
+
+  // Real session revoke: needs the `admin-staff` Edge Function (service role key
+  // never ships in the browser bundle).
+  const handleForceLogout = async (u: StaffUser) => {
+    if (!isSupabaseConfigured || !supabase) {
+      window.alert('Supabase connect kora nei — force logout kaj korbe na.');
+      return;
+    }
+    setRevokingId(u.id);
+    try {
+      const { data, error } = await supabase.functions.invoke('admin-staff', {
+        body: { action: 'revoke_sessions', email: u.email },
+      });
+      if (error) throw error;
+      if (data && typeof data === 'object' && 'error' in data && data.error) {
+        throw new Error(String(data.error));
+      }
+      onLogAudit('Force Logout Executed', 'Logins', `Revoked active sessions for ${u.username}`);
+      flashSaved(`Sessions revoked for ${u.username}`);
+    } catch (err) {
+      window.alert(
+        'Force logout fail koreche. Supabase Edge Function "admin-staff" deploy kora ache kina check korun.\n\n' +
+          (err instanceof Error ? err.message : '')
+      );
+    } finally {
+      setRevokingId(null);
+    }
+  };
+
   const tabs: { id: AdminTab; label: string; icon: React.ReactNode; badge?: number }[] = [
     { id: 'profile', label: 'My Profile', icon: <UserCog size={15} /> },
     { id: 'company', label: 'Company Settings', icon: <Building2 size={15} /> },
@@ -781,25 +833,25 @@ export const AdminCenterView: React.FC<AdminCenterViewProps> = ({
                           )}
                           <button
                             type="button"
+                            disabled={sendingResetId === u.id}
                             onClick={() => {
-                              onLogAudit('Staff Password Reset', 'Admin & Backups', `Sent reset link to ${u.email}`);
-                              flashSaved(`Password reset link sent to ${u.email}`);
+                              void handleStaffResetPassword(u);
                             }}
-                            className="rounded-lg border px-2.5 py-1 text-xs font-semibold hover:border-[#1b2566]"
+                            className="rounded-lg border px-2.5 py-1 text-xs font-semibold hover:border-[#1b2566] disabled:opacity-50"
                             style={{ borderColor: 'var(--border-warm)' }}
                           >
-                            Reset PW
+                            {sendingResetId === u.id ? 'Sending…' : 'Reset PW'}
                           </button>
                           <button
                             type="button"
+                            disabled={revokingId === u.id}
                             onClick={() => {
-                              onLogAudit('Force Logout Executed', 'Logins', `Revoked active sessions for ${u.username}`);
-                              flashSaved(`Forced logout for ${u.username}`);
+                              void handleForceLogout(u);
                             }}
-                            className="rounded-lg border px-2.5 py-1 text-xs font-semibold text-[#dc1e2a] hover:bg-[#dc1e2a]/10"
+                            className="rounded-lg border px-2.5 py-1 text-xs font-semibold text-[#dc1e2a] hover:bg-[#dc1e2a]/10 disabled:opacity-50"
                             style={{ borderColor: 'var(--border-warm)' }}
                           >
-                            Force Logout
+                            {revokingId === u.id ? 'Revoking…' : 'Force Logout'}
                           </button>
                         </div>
                       </td>

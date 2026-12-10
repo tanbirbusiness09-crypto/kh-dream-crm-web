@@ -40,6 +40,10 @@ type AuthScreen = 'login' | 'signup' | 'signup-otp' | 'forgot' | 'forgot-otp' | 
 interface AuthViewProps {
   onAuthenticated: (user: AuthSessionUser) => void;
   onDemoAccess?: () => void;
+  /** True when the page was opened from a Supabase password-recovery email link. */
+  recoveryMode?: boolean;
+  /** Called when the user finishes/leaves the recovery flow. */
+  onRecoveryExit?: () => void;
 }
 
 const LOCAL_ACCOUNTS_KEY = 'kh_crm_local_accounts';
@@ -78,8 +82,8 @@ function generate6DigitOtp(): string {
   return String(Math.floor(100000 + Math.random() * 900000));
 }
 
-export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onDemoAccess }) => {
-  const [screen, setScreen] = useState<AuthScreen>('login');
+export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onDemoAccess, recoveryMode = false, onRecoveryExit }) => {
+  const [screen, setScreen] = useState<AuthScreen>(recoveryMode ? 'reset-password' : 'login');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [mobile, setMobile] = useState('+966 50 ');
@@ -365,6 +369,13 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onDemoAcces
       if (isSupabaseConfigured && supabase) {
         const { error: updErr } = await supabase.auth.updateUser({ password: newPassword });
         if (updErr) throw updErr;
+        // A recovery link creates a temporary session. End it so the user signs
+        // in cleanly with the new password and leaves recovery mode.
+        await supabase.auth.signOut();
+        if (typeof window !== 'undefined') {
+          window.history.replaceState(null, '', window.location.pathname);
+        }
+        onRecoveryExit?.();
       } else {
         const accounts = loadLocalAccounts();
         saveLocalAccounts(
@@ -807,7 +818,11 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onDemoAcces
           <form onSubmit={handleResetPassword} className="mt-5 space-y-4">
             <div className="text-center">
               <h2 className="text-base font-extrabold text-[#0b1738] dark:text-white">Set New Password</h2>
-              <p className="mt-1 text-xs text-slate-500">Choose a strong new password for {email}</p>
+              <p className="mt-1 text-xs text-slate-500">
+                {recoveryMode
+                  ? 'Email reset link verified. Choose a new password for your account.'
+                  : `Choose a strong new password for ${email}`}
+              </p>
             </div>
             <div className="relative">
               <Lock size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -822,7 +837,24 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated, onDemoAcces
               />
             </div>
             <button type="submit" disabled={loading} className="brand-cta w-full rounded-xl py-3 text-sm">
-              {loading ? 'Updating...' : 'Update Password & Sign In'}
+              {loading ? 'Updating...' : 'Update Password'}
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                resetMessages();
+                if (isSupabaseConfigured && supabase) {
+                  await supabase.auth.signOut();
+                }
+                if (typeof window !== 'undefined') {
+                  window.history.replaceState(null, '', window.location.pathname);
+                }
+                onRecoveryExit?.();
+                setScreen('login');
+              }}
+              className="flex w-full items-center justify-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 dark:text-slate-300"
+            >
+              <ArrowLeft size={13} /> Back to Sign In
             </button>
           </form>
         )}

@@ -11,6 +11,12 @@ export const isSupabaseConfigured = Boolean(
     !supabaseAnonKey.includes('YOUR_SUPABASE_ANON_KEY')
 );
 
+// Must be read before createClient() consumes the URL hash. Supabase appends
+// `#access_token=...&type=recovery` when a password-reset link is opened.
+export const openedFromPasswordRecovery =
+  typeof window !== 'undefined' &&
+  /(^#|&)type=recovery(&|$)/.test(window.location.hash);
+
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(supabaseUrl!, supabaseAnonKey!, {
       auth: {

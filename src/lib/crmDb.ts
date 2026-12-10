@@ -33,19 +33,25 @@ export async function resolveWorkspaceContext(
     const cleanEmail = email.trim().toLowerCase();
     const { data, error } = await supabase
       .from('workspace_members')
-      .select('owner_id, role, permissions, status')
+      .select('owner_id, role, permissions, status, created_at')
       .ilike('member_email', cleanEmail)
       .order('created_at', { ascending: true })
-      .limit(1)
-      .maybeSingle();
+      .limit(10);
 
-    if (error || !data) return fallback;
+    if (error || !data || data.length === 0) return fallback;
+
+    // Prefer a workspace where this user was invited (owner_id !== userId) so an
+    // employee who once created their own empty workspace still lands in the
+    // team workspace. Fall back to their own membership row if no invite exists.
+    const data0 =
+      data.find((row) => String(row.owner_id) !== userId) ?? data[0];
+
     return {
-      workspaceOwnerId: String(data.owner_id),
-      role: (data.role as WorkspaceContext['role']) || 'STAFF',
-      permissions: Array.isArray(data.permissions) ? (data.permissions as string[]) : ['Tasks'],
-      status: data.status === 'Suspended' ? 'Suspended' : 'Active',
-      isOwner: String(data.owner_id) === userId,
+      workspaceOwnerId: String(data0.owner_id),
+      role: (data0.role as WorkspaceContext['role']) || 'STAFF',
+      permissions: Array.isArray(data0.permissions) ? (data0.permissions as string[]) : ['Tasks'],
+      status: data0.status === 'Suspended' ? 'Suspended' : 'Active',
+      isOwner: String(data0.owner_id) === userId,
     };
   } catch {
     return fallback;
