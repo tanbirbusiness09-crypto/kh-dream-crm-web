@@ -137,6 +137,25 @@ export interface ClientFile {
   fileDataUrl?: string;
 }
 
+export type ClientActivityType =
+  | 'Note'
+  | 'Call'
+  | 'Meeting'
+  | 'Document'
+  | 'File'
+  | 'Portal'
+  | 'Status'
+  | 'System';
+
+export interface ClientActivity {
+  id: string;
+  type: ClientActivityType;
+  title: string;
+  detail?: string;
+  at: string;
+  by?: string;
+}
+
 export interface Client {
   id: string;
   clientCode: string;
@@ -167,6 +186,7 @@ export interface Client {
   files?: ClientFile[];
   members: ClientMember[];
   contacts?: ClientContact[];
+  activities?: ClientActivity[];
 }
 
 export interface ClientTask {

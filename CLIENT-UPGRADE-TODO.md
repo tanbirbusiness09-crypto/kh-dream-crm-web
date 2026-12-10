@@ -31,9 +31,9 @@ Rule: protita phase shesh hole build + deploy + verify.
 - [x] Contacts array (multiple people per client)
 
 ## Phase 5 — Activity & renewals (P1)
-- [ ] Per-client activity timeline (add note, call log, status/doc/task events)
-- [ ] Document expiry badges + due reminders
-- [ ] Overview tab: health summary (open tasks, unpaid, renewals)
+- [x] Per-client activity timeline (add note, call log, status/doc/task events)
+- [x] Document expiry badges + due reminders
+- [x] Overview tab: health summary (open tasks, unpaid, renewals)
 
 ## Phase 6 — Wizard + import (P2)
 - [ ] 5-step Add Client wizard

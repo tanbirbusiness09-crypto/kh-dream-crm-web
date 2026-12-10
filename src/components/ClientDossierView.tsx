@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import {
   Client,
+  ClientActivity,
+  ClientActivityType,
   ClientDocument,
   ClientFile,
   ClientMember,
@@ -58,7 +60,8 @@ type DossierTab =
   | 'tasks'
   | 'saudization'
   | 'documents'
-  | 'members';
+  | 'members'
+  | 'activity';
 
 export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
   clients,
@@ -101,6 +104,10 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
   const [memberId, setMemberId] = useState('');
   const [memberShare, setMemberShare] = useState('50');
 
+  // Activity state
+  const [activityType, setActivityType] = useState<ClientActivityType>('Note');
+  const [activityText, setActivityText] = useState('');
+
   const client = clients.find((c) => c.id === selectedClientId) ?? clients[0];
 
   if (!client) {
@@ -116,6 +123,12 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
   const clientSaudi = saudiEmployees.filter((s) => s.clientName === client.companyName);
   const dueBalance = clientInvoices.reduce((sum, i) => sum + Math.max(0, i.total - i.paid), 0);
   const clientFiles = client.files ?? [];
+  const expiredDocs = client.documents.filter((d) => d.daysLeft < 0);
+  const expiringDocs = client.documents.filter((d) => d.daysLeft >= 0 && d.daysLeft <= 30);
+  const expiringPortals = client.portals.filter((p) => p.expiry && daysUntil(p.expiry) <= 30);
+  const clientActivities = [...(client.activities ?? [])].sort(
+    (a, b) => new Date(b.at).getTime() - new Date(a.at).getTime()
+  );
 
   const copyText = (key: string, value: string) => {
     navigator.clipboard?.writeText(value);
@@ -126,6 +139,18 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
   const patchClient = (patch: Partial<Client>) => {
     onUpdateClient({ ...client, ...patch });
   };
+
+  const makeActivity = (
+    type: ClientActivityType,
+    title: string,
+    detail?: string
+  ): ClientActivity => ({
+    id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    type,
+    title,
+    detail,
+    at: new Date().toISOString(),
+  });
 
   const revealPortalPassword = (p: ClientPortalCred) => {
     const next = !visiblePasswords[p.id];
@@ -150,7 +175,13 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
       password: newPortalPass.trim(),
       expiry: newPortalExp || undefined,
     };
-    patchClient({ portals: [...client.portals, item] });
+    patchClient({
+      portals: [...client.portals, item],
+      activities: [
+        makeActivity('Portal', 'Portal credentials added', `${item.platform} · ${item.username}`),
+        ...(client.activities ?? []),
+      ],
+    });
     setNewPortalUser('');
     setNewPortalPass('');
     setNewPortalExp('');
@@ -170,7 +201,13 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
       daysLeft,
       status,
     };
-    patchClient({ documents: [doc, ...client.documents] });
+    patchClient({
+      documents: [doc, ...client.documents],
+      activities: [
+        makeActivity('Document', 'Expiry document added', `${doc.title} · expires ${doc.expiryDate}`),
+        ...(client.activities ?? []),
+      ],
+    });
     setDocTitle('');
   };
 
@@ -195,7 +232,13 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
       return;
     }
     const uploaded = result.file;
-    patchClient({ files: [uploaded, ...clientFiles] });
+    patchClient({
+      files: [uploaded, ...clientFiles],
+      activities: [
+        makeActivity('File', 'File uploaded', `${uploaded.name} · ${uploaded.category}`),
+        ...(client.activities ?? []),
+      ],
+    });
   };
 
   const handleRemoveFile = async (f: ClientFile) => {
@@ -226,6 +269,14 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
     setMemberId('');
   };
 
+  const handleAddActivity = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activityText.trim()) return;
+    const entry = makeActivity(activityType, activityText.trim());
+    patchClient({ activities: [entry, ...(client.activities ?? [])] });
+    setActivityText('');
+  };
+
   const tabs: { id: DossierTab; label: string; count?: number }[] = [
     { id: 'profile', label: 'Company Profile' },
     { id: 'files', label: 'Company Files', count: clientFiles.length },
@@ -235,6 +286,7 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
     { id: 'saudization', label: 'Saudization', count: clientSaudi.length },
     { id: 'documents', label: 'Documents & Expiry', count: client.documents.length },
     { id: 'members', label: 'Members', count: client.members.length },
+    { id: 'activity', label: 'Activity', count: clientActivities.length },
   ];
 
   const inputStyle = {
@@ -369,7 +421,30 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
 
       {/* TAB 1: COMPANY PROFILE (Editable) */}
       {activeTab === 'profile' && (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="space-y-4">
+          {(expiredDocs.length > 0 || expiringDocs.length > 0 || expiringPortals.length > 0) && (
+            <div className="crm-card rounded-2xl border p-4" style={{ borderColor: 'rgba(220,30,42,0.35)' }}>
+              <div className="text-sm font-extrabold text-[#dc1e2a]">Attention needed</div>
+              <div className="mt-2 flex flex-wrap gap-2 text-xs font-semibold">
+                {expiredDocs.map((d) => (
+                  <span key={d.id} className="rounded-full bg-red-500/15 px-2.5 py-1 text-[#dc1e2a]">
+                    {d.title} expired {Math.abs(d.daysLeft)}d ago
+                  </span>
+                ))}
+                {expiringDocs.map((d) => (
+                  <span key={d.id} className="rounded-full bg-amber-500/15 px-2.5 py-1 text-amber-600">
+                    {d.title} expires in {d.daysLeft}d
+                  </span>
+                ))}
+                {expiringPortals.map((p) => (
+                  <span key={p.id} className="rounded-full bg-amber-500/15 px-2.5 py-1 text-amber-600">
+                    {p.platform} password expires {p.expiry}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {/* Contact Person Card */}
           <div className="crm-card rounded-2xl p-5">
             <div className="mb-4 flex items-center justify-between">
@@ -479,6 +554,7 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
             </div>
           </div>
         </div>
+      </div>
       )}
 
       {/* TAB 2: COMPANY FILES */}
@@ -946,6 +1022,75 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
               </div>
             ))}
           </div>
+        </div>
+      )}
+      {/* TAB: ACTIVITY TIMELINE */}
+      {activeTab === 'activity' && (
+        <div className="crm-card space-y-4 rounded-2xl p-5">
+          <h3 className="flex items-center gap-2 text-[15.5px] font-bold">
+            <FileText size={17} className="text-[#1b2566] dark:text-blue-300" /> Activity Timeline
+          </h3>
+          <form onSubmit={handleAddActivity} className="flex flex-wrap items-center gap-2">
+            <select
+              value={activityType}
+              onChange={(e) => setActivityType(e.target.value as ClientActivityType)}
+              className="rounded-xl border px-3 py-1.5 text-xs font-semibold outline-none"
+              style={inputStyle}
+            >
+              {(['Note', 'Call', 'Meeting'] as const).map((t) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
+            <input
+              value={activityText}
+              onChange={(e) => setActivityText(e.target.value)}
+              placeholder="Log a call, meeting or note for this client..."
+              className="min-w-[240px] flex-1 rounded-xl border px-3 py-1.5 text-xs outline-none"
+              style={inputStyle}
+            />
+            <button type="submit" className="brand-cta inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-xs">
+              <Plus size={14} /> Add Activity
+            </button>
+          </form>
+
+          {clientActivities.length === 0 ? (
+            <div className="py-10 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
+              No activity logged yet. Calls, notes and document uploads will appear here.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {clientActivities.map((a) => (
+                <div
+                  key={a.id}
+                  className="flex items-start gap-3 rounded-xl border px-4 py-3"
+                  style={{ borderColor: 'var(--border-warm)', backgroundColor: 'var(--bg-card-subtle)' }}
+                >
+                  <span className="mt-0.5 shrink-0 rounded-md bg-[#1b2566]/10 px-2 py-0.5 text-[10px] font-bold uppercase text-[#1b2566] dark:bg-blue-500/20 dark:text-blue-300">
+                    {a.type}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold">{a.title}</div>
+                    {a.detail && (
+                      <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{a.detail}</div>
+                    )}
+                    <div className="mt-0.5 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                      {new Date(a.at).toLocaleString('en-GB')}
+                      {a.by ? ` · ${a.by}` : ''}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() =>
+                      patchClient({ activities: (client.activities ?? []).filter((x) => x.id !== a.id) })
+                    }
+                    className="shrink-0 rounded p-1 text-red-500 hover:bg-red-500/10"
+                    title="Delete entry"
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
