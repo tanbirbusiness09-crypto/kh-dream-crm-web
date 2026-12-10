@@ -11,9 +11,11 @@ import {
   FolderOpen,
   Globe,
   Link2,
+  Mail,
   Plus,
   Receipt,
   Save,
+  Share2,
   ShieldCheck,
   Trash2,
   Upload,
@@ -33,7 +35,7 @@ import {
   SaudiEmployee,
 } from '../types/crm';
 import { daysUntil, formatDisplayDate } from '../utils/crmHelpers';
-import { printClientStatement } from '../lib/clientStatement';
+import { printClientStatement, shareClientStatement } from '../lib/clientStatement';
 import {
   deleteClientFileObject,
   isStorageReady,
@@ -94,6 +96,7 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
   const [visiblePasswords, setVisiblePasswords] = useState<Record<string, boolean>>({});
   const [revealedSecrets, setRevealedSecrets] = useState<Record<string, string>>({});
   const [portalError, setPortalError] = useState<string | null>(null);
+  const [statementMsg, setStatementMsg] = useState<string | null>(null);
 
   // Document & Expiry state
   const [docTitle, setDocTitle] = useState('');
@@ -809,18 +812,55 @@ export const ClientDossierView: React.FC<ClientDossierViewProps> = ({
         <div className="crm-card rounded-2xl p-5">
           <h3 className="mb-3 flex items-center gap-2 text-[15.5px] font-bold">
             <Receipt size={17} className="text-[#dc1e2a]" /> Client Invoices
-            <button
-              type="button"
-              onClick={() => {
-                printClientStatement(client, clientInvoices, companySettings);
-                onAudit?.('Client Statement Printed', `${client.companyName} · ${client.clientCode}`);
-              }}
-              className="ms-auto inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold hover:border-[#1b2566]"
-              style={{ borderColor: 'var(--border-warm)' }}
-            >
-              <Download size={13} /> Statement / PDF
-            </button>
+            <div className="ms-auto flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const ok = shareClientStatement(client, clientInvoices, companySettings, 'whatsapp');
+                  if (!ok) {
+                    setStatementMsg('No mobile number on this client — add one in Contacts first.');
+                    return;
+                  }
+                  setStatementMsg(null);
+                  onAudit?.('Client Statement Shared', `${client.companyName} · WhatsApp`);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold hover:border-emerald-600"
+                style={{ borderColor: 'var(--border-warm)' }}
+              >
+                <Share2 size={13} /> WhatsApp
+              </button>
+              {client.email && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    shareClientStatement(client, clientInvoices, companySettings, 'email');
+                    onAudit?.('Client Statement Shared', `${client.companyName} · Email`);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold hover:border-[#1b2566]"
+                  style={{ borderColor: 'var(--border-warm)' }}
+                >
+                  <Mail size={13} /> Email
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  printClientStatement(client, clientInvoices, companySettings);
+                  onAudit?.('Client Statement Printed', `${client.companyName} · ${client.clientCode}`);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold hover:border-[#1b2566]"
+                style={{ borderColor: 'var(--border-warm)' }}
+              >
+                <Download size={13} /> Statement / PDF
+              </button>
+            </div>
           </h3>
+
+          {statementMsg && (
+            <div className="mb-3 rounded-xl border border-amber-400/40 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-700 dark:text-amber-300">
+              {statementMsg}
+            </div>
+          )}
           {clientInvoices.length === 0 ? (
             <p className="py-6 text-center text-sm" style={{ color: 'var(--text-muted)' }}>No invoices for this client.</p>
           ) : (

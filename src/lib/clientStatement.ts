@@ -159,3 +159,57 @@ export function printClientStatement(
   win.document.write(html);
   win.document.close();
 }
+
+/** Short plain-text statement summary for WhatsApp / email. */
+export function buildStatementSummary(
+  client: Client,
+  invoices: Invoice[],
+  company: CompanySettings
+): string {
+  const currency = company.currency || 'SAR';
+  const rows = invoices.filter(
+    (i) => i.clientId === client.id || i.clientName === client.companyName
+  );
+  const total = rows.reduce((sum, i) => sum + (Number(i.total) || 0), 0);
+  const paid = rows.reduce((sum, i) => sum + (Number(i.paid) || 0), 0);
+  const balance = Math.max(0, total - paid);
+  return [
+    `${client.companyName} — Statement of Account`,
+    `Client code: ${client.clientCode}`,
+    `Invoices: ${rows.length}`,
+    `Total invoiced: ${money(total, currency)}`,
+    `Total received: ${money(paid, currency)}`,
+    `Outstanding balance: ${money(balance, currency)}`,
+    '',
+    `${company.companyName || 'KH Dream'} · CR ${company.crNumber || '—'}`,
+  ].join('\n');
+}
+
+function whatsappNumber(phone: string): string {
+  const digits = (phone || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('966')) return digits;
+  if (digits.startsWith('0')) return `966${digits.slice(1)}`;
+  return digits.length === 9 ? `966${digits}` : digits;
+}
+
+/** Opens WhatsApp (or email) with the statement summary prewritten. */
+export function shareClientStatement(
+  client: Client,
+  invoices: Invoice[],
+  company: CompanySettings,
+  channel: 'whatsapp' | 'email' = 'whatsapp'
+): boolean {
+  const text = buildStatementSummary(client, invoices, company);
+  if (channel === 'email') {
+    if (!client.email) return false;
+    const subject = encodeURIComponent(`Statement of Account — ${client.companyName}`);
+    window.open(`mailto:${client.email}?subject=${subject}&body=${encodeURIComponent(text)}`, '_blank');
+    return true;
+  }
+  const number = whatsappNumber(client.phone);
+  if (!number) return false;
+  window.open(`https://wa.me/${number}?text=${encodeURIComponent(text)}`, '_blank');
+  return true;
+}
+
